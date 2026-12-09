@@ -10,7 +10,15 @@ takes over at the next start; the one before stays in the boot menu.
 Getting Hoeen OS
 ----------------
 
-The installer of Hoeen OS isn't done yet. From a Fedora Atomic desktop (Silverblue, Kinoite, Bluefin, Bazzite …):
+The installer is on the [releases page](https://github.com/HoeenOS/Hoeen/releases/latest):
+`hoeen-os-<version>-x86_64.iso`, 1.3 GB, for a USB stick (Fedora Media Writer, GNOME Disks → Restore Disk Image, or
+`dd`). It is Fedora's installer: choose the language, the keyboard, the time zone and the disk (with or without
+encryption), and it fetches the newest Hoeen OS from its registry, so it needs the internet (a cable, or Wi-Fi under
+Network & Host Name). The first start then asks for the user, as a new Mac does. Installation Destination's Automatic
+takes the disk's free space: to replace what is on it, or to make room beside Windows, tick "Free up space by removing
+or shrinking existing partitions".
+
+From a Fedora Atomic desktop (Silverblue, Kinoite, Bluefin, Bazzite …) instead:
 
     rpm-ostree rebase ostree-unverified-registry:ghcr.io/hoeenos/hoeen:latest
     systemctl reboot
@@ -37,7 +45,8 @@ GitHub builds the image (`.github/workflows/image.yml`): after each push to `mai
 Tuesday (so that Fedora's and Universal Blue's fixes come also when Hoeen didn't change), and by hand (Actions → Image →
 Run workflow). `Image-Hoeen/publish.sh` signs it and puts it up as `:<version>` (Fedora's version and the build's time,
 e.g. `45.20261209.0156`) and, once all of it is up, as `:latest`. Unchanged steps of the build keep their layers, so an
-update of Hoeen's own apps is a few hundred MB, not the whole image.
+update of Hoeen's own apps is a few hundred MB, not the whole image. For a release, GitHub puts the installer ISO on
+its page (`.github/workflows/iso.yml`, `Image-Hoeen/iso/build-iso.sh`).
 
 The parts
 ---------

@@ -1,0 +1,31 @@
+/* Anaconda in Hoeen's look (named in /etc/anaconda/conf.d/90-hoeen.conf): the sidebar and the spokes' top bar from
+ * Hoeen's dark wallpaper (Desktop-Hoeen/branding/wallpaper-dark.svg), its white logo with the name in Inter */
+
+@define-color hoeen #0c1330;
+
+.logo-sidebar {
+    background-image: url('/usr/share/anaconda/pixmaps/hoeen/sidebar-bg.jpg');
+    background-color: @hoeen;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.logo {
+    background-image: url('/usr/share/anaconda/pixmaps/hoeen/sidebar-logo.png');
+    background-position: 50% 28px;
+    background-repeat: no-repeat;
+    background-color: transparent;
+}
+
+.product-logo {
+    background-image: none;
+    background-color: transparent;
+}
+
+AnacondaSpokeWindow #nav-box {
+    background-color: @hoeen;
+    background-image: url('/usr/share/anaconda/pixmaps/hoeen/topbar-bg.jpg');
+    background-repeat: no-repeat;
+    background-size: cover;
+    color: white;
+}

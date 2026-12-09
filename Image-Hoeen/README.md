@@ -74,6 +74,13 @@ already are, and shows what works on Fedora and what needs work.
   rpm-ostree itself); a VM made from an older image lacks it and needs a new disk once. `vm.sh disk`
   fetches through it too (root's podman keeps the layers it has). The VM has a second, empty disk (`data.qcow2`) for
   the drives inside a computer (the file systems tested on it: Hardware Hoeen's README, Drives).
+- `iso/`: the installer. `iso/build-iso.sh VERSION` makes `work/iso/hoeen-os-VERSION-x86_64.iso` (1.3 GB) from
+  Fedora's network install image (Everything netinst, pinned by its checksum) with `iso/hoeen.ks` (Anaconda fetches
+  `ghcr.io/hoeenos/hoeen:latest`, `ostreecontainer`; then `bootc switch --enforce-container-sigpolicy`, so updates
+  need Hoeen's signature) and `iso/updates/` (Anaconda's updates image: no user or root page, since the first start
+  makes the user; Hoeen's name, logo and wallpaper). Without root: mkksiso's mkefiboot needs loop devices, so the
+  changed boot menu goes into Fedora's UEFI boot image with mtools instead. A release gets it from
+  `.github/workflows/iso.yml`. An offline ISO with the image in it would be about 6 GB, more than a release file may be.
 - `vm-tests/`: things for testing in the VM that are not part of the image. `vm-tests/notifications`: a launcher on
   the desktop for each kind of desktop notification (normal, low, critical, buttons, resident, transient, image,
   sound, progress, many at once, long text, an app's own, Do Not Disturb), installed into the VM user's home with its

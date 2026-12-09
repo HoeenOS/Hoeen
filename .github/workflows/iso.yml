@@ -1,0 +1,40 @@
+# Hoeen OS's installer for each release: Fedora's network install image with Hoeen's kickstart, name and look
+# (Image-Hoeen/iso/build-iso.sh), put on the release as its download, with its checksum. It installs the newest image
+# from the registry, so it doesn't age with the release. By hand: Actions → ISO → Run workflow, with the release's tag.
+name: ISO
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release (its tag, e.g. v1.0.0) to put the ISO on'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q podman
+
+      - name: The ISO
+        run: OUT="$RUNNER_TEMP/iso" ./Image-Hoeen/iso/build-iso.sh "${TAG#v}"
+
+      - name: On the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP"/iso/*.iso "$RUNNER_TEMP"/iso/*.sha256 --clobber
