@@ -4,7 +4,7 @@
 
 pkgname=hoeen-calendar
 _basever=1.0
-pkgver=1.0.20261117.1855
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -32,12 +32,12 @@ package() {
 
   install -Dm755 "$src/hoeen-calendar" "$pkgdir/usr/bin/hoeen-calendar"
   install -Dm755 "$src/hoeen-calendar-events" "$pkgdir/usr/lib/hoeen-calendar/hoeen-calendar-events"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Calendar.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Calendar.desktop"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Calendar.gschema.xml" \
-    "$pkgdir/usr/share/glib-2.0/schemas/io.github.rettungsreifen.Calendar.gschema.xml"
-  install -Dm644 "$src/data/io.github.rettungsreifen.CalendarEvents.service" \
-    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.CalendarEvents.service"
+  install -Dm644 "$src/data/io.github.hoeenos.Calendar.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Calendar.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Calendar.gschema.xml" \
+    "$pkgdir/usr/share/glib-2.0/schemas/io.github.hoeenos.Calendar.gschema.xml"
+  install -Dm644 "$src/data/io.github.hoeenos.CalendarEvents.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.hoeenos.CalendarEvents.service"
   # reminders from the login on
   install -Dm644 "$src/data/hoeen-calendar-events.desktop" "$pkgdir/etc/xdg/autostart/hoeen-calendar-events.desktop"
 }

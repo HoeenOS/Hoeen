@@ -33,7 +33,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Graphene, Gtk
 
 from . import engine, history, review, rules, sounds  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Chess'
+APP_ID = 'io.github.hoeenos.Chess'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAVED = os.path.join(GLib.get_user_data_dir(), 'hoeen-chess', 'game.json')
 SETTINGS = os.path.join(GLib.get_user_config_dir(), 'hoeen-chess', 'settings.json')

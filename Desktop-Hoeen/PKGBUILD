@@ -8,7 +8,7 @@
 
 pkgbase=hoeen-desktop
 pkgname=(hoeen-shell hoeen-look hoeen-defaults hoeen-desktop hoeen-keyring)
-pkgver=1.20261209.0127
+pkgver=1.20261209.2217
 pkgrel=1
 arch=(any)
 url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
@@ -115,7 +115,7 @@ package_hoeen-shell() {
   done
 
   # the login screen runs in GDM's greeter (GDM's dconf profile with a system database, our settings in it)
-  local login="$ext/login-screen-hoeen@rettungsreifen"
+  local login="$ext/login-screen-hoeen@hoeenos"
   install -Dm644 -t "$login" "$_root/Login-Screen-Hoeen/"{metadata.json,extension.js,stylesheet.css}
   install -Dm644 "$srcdir/out/login-wallpaper.jpg" "$login/wallpaper.jpg"
   install -Dm644 "$startdir/data/gdm-profile" "$pkgdir/etc/dconf/profile/gdm"

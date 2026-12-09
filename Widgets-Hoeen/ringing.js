@@ -14,7 +14,7 @@ import {formatHM} from './widgets.js';
 const SOUND = 'alarm-clock-elapsed';
 const SOUND_EVERY_MSEC = 3000;
 const RING_SECONDS = 10 * 60;
-const CLOCK_APP = 'io.github.rettungsreifen.Clock.desktop';
+const CLOCK_APP = 'io.github.hoeenos.Clock.desktop';
 
 export class AlarmRinger {
     constructor(alarms) {

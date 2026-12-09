@@ -30,10 +30,10 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 import quickshare_send  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.AirShareSend'
-BUS_NAME = 'io.github.rettungsreifen.AirShare'
-OBJECT_PATH = '/io/github/rettungsreifen/AirShare'
-INTERFACE = 'io.github.rettungsreifen.AirShare1'
+APP_ID = 'io.github.hoeenos.AirShareSend'
+BUS_NAME = 'io.github.hoeenos.AirShare'
+OBJECT_PATH = '/io/github/hoeenos/AirShare'
+INTERFACE = 'io.github.hoeenos.AirShare1'
 SEND_TO_PEER = os.environ.get('HOEEN_AIRSHARE_SEND_TO_PEER', '/usr/lib/omdrop/send-to-peer')
 LOOK_AGAIN_SEC = 15
 # the phone link (GSConnect, KDE Connect's protocol): paired phones it is connected to take files too

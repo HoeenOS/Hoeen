@@ -18,7 +18,7 @@ from .sidebar import Sidebar  # noqa: E402
 from .week import WeekView  # noqa: E402
 from .year import YearView  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Calendar'
+APP_ID = 'io.github.hoeenos.Calendar'
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIEWS = [('day', 'Day'), ('week', 'Week'), ('month', 'Month'), ('year', 'Year')]
 

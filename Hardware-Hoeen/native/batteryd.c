@@ -31,18 +31,18 @@
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 
-#define BUS_NAME "io.github.rettungsreifen.Batteries"
-#define OBJECT_PATH "/io/github/rettungsreifen/Batteries"
-#define INTERFACE "io.github.rettungsreifen.Batteries1"
+#define BUS_NAME "io.github.hoeenos.Batteries"
+#define OBJECT_PATH "/io/github/hoeenos/Batteries"
+#define INTERFACE "io.github.hoeenos.Batteries1"
 #define UPOWER "org.freedesktop.UPower"
 #define UPOWER_PATH "/org/freedesktop/UPower"
 #define UPOWER_DEVICE "org.freedesktop.UPower.Device"
 #define DISPLAY_DEVICE "/org/freedesktop/UPower/devices/DisplayDevice"
 #define BLUEZ "org.bluez"
 #define BLUEZ_DEVICE "org.bluez.Device1"
-#define EARBUDS "io.github.rettungsreifen.Earbuds"
-#define EARBUDS_PATH "/io/github/rettungsreifen/Earbuds"
-#define EARBUDS_INTERFACE "io.github.rettungsreifen.Earbuds1"
+#define EARBUDS "io.github.hoeenos.Earbuds"
+#define EARBUDS_PATH "/io/github/hoeenos/Earbuds"
+#define EARBUDS_INTERFACE "io.github.hoeenos.Earbuds1"
 
 #define TYPE_LINE_POWER 1
 #define TYPE_HEADSET 17

@@ -1,10 +1,10 @@
 # Login Screen Hoeen in GDM's greeter (package hoeen-shell): the extension, the blurred wallpaper, the font
 [org/gnome/shell]
-enabled-extensions=['login-screen-hoeen@rettungsreifen']
+enabled-extensions=['login-screen-hoeen@hoeenos']
 
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/gnome-shell/extensions/login-screen-hoeen@rettungsreifen/wallpaper.jpg'
-picture-uri-dark='file:///usr/share/gnome-shell/extensions/login-screen-hoeen@rettungsreifen/wallpaper.jpg'
+picture-uri='file:///usr/share/gnome-shell/extensions/login-screen-hoeen@hoeenos/wallpaper.jpg'
+picture-uri-dark='file:///usr/share/gnome-shell/extensions/login-screen-hoeen@hoeenos/wallpaper.jpg'
 picture-options='zoom'
 
 [org/gnome/desktop/interface]

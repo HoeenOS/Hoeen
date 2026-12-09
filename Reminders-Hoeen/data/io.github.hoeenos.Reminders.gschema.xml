@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Reminders Hoeen. The reminders themselves are in evolution-data-server's task lists. -->
 <schemalist>
-  <schema id="io.github.rettungsreifen.Reminders" path="/io/github/rettungsreifen/Reminders/">
+  <schema id="io.github.hoeenos.Reminders" path="/io/github/hoeenos/Reminders/">
     <key name="selected" type="s">
       <default>'today'</default>
       <summary>The list shown last: today, scheduled, all, flagged, completed or a task list's id</summary>

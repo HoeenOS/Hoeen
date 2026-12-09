@@ -62,7 +62,7 @@ the terminal, every log kept in `~/.cache/airshare-hoeen/logs/`.
 How it fits together
 --------------------
 
-- `daemon/hoeen-airshared`: user service on the session bus (`io.github.rettungsreifen.AirShare1`: `GetState` as
+- `daemon/hoeen-airshared`: user service on the session bus (`io.github.hoeenos.AirShare1`: `GetState` as
   JSON, `Start`, `Stop`, `SetWindow` in minutes, `SetProtocol("apple"|"android", enabled)`, `Accept(id)`,
   `Decline(id)`, signals `Changed` and `Transfer(JSON)`), D-Bus activated by the extension. For AirDrop, `Start` runs
   the helper through pkexec (omdrop-owl's polkit action lets the active session do it without a password), then starts
@@ -77,7 +77,7 @@ How it fits together
 - `data/hoeen-airshare-receiver.service`: the AirDrop receiver as the user, never enabled, hardened like omdrop's own
   unit: it may write only `~/Downloads` (another download folder gets a drop-in) and `~/.omdrop`. Its name and folder
   come from `~/.config/hoeen-airshare/receiver.toml`, which the service writes before each start.
-- `extension/`: the switch (`airshare-hoeen@rettungsreifen`), hidden when the service is not installed.
+- `extension/`: the switch (`airshare-hoeen@hoeenos`), hidden when the service is not installed.
 - `daemon/hoeen-airshare-send`, `daemon/quickshare_send.py`: sending (below).
 
 **Sending** (since 2026-11-19): `hoeen-airshare-send FILE…`, a window like macOS's AirDrop sheet, opened by Share in

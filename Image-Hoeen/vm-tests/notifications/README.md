@@ -27,7 +27,7 @@ Things GNOME Shell does that these show (its `messageTray.js` / `notificationDae
 - Notifications that name their app (the `desktop-entry` hint, or a sender whose process belongs to an app) are
   removed the moment that program ends. The test's notifications are therefore sent like `notify-send`'s, tied to no
   app: they stay, each start is its own group in the list. Only "App-Benachrichtigung" comes from an app (a hidden
-  launcher `io.github.rettungsreifen.NotificationTest.desktop`); GNotifications stay after the app ended.
+  launcher `io.github.hoeenos.NotificationTest.desktop`); GNotifications stay after the app ended.
 - Banners sit below the bar since November 2026 (Glass Panel Hoeen's stylesheet): the floating bar takes no room from
   the screen, so GNOME put them at the very top, over the clock.
 

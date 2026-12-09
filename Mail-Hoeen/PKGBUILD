@@ -3,7 +3,7 @@
 
 pkgname=hoeen-mail
 _basever=1.0
-pkgver=1.0.20261119.1855
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -28,6 +28,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-mail/hoeenmail "$share/hoeenmail"
 
   install -Dm755 "$src/hoeen-mail" "$pkgdir/usr/bin/hoeen-mail"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Mail.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Mail.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Mail.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Mail.desktop"
 }

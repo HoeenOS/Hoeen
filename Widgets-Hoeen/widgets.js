@@ -59,12 +59,12 @@ function spacer() {
 
 /* ---------- times, the apps the widgets belong to ---------- */
 
-export const CLOCK_APP = 'io.github.rettungsreifen.Clock.desktop';
-export const CALENDAR_APP = 'io.github.rettungsreifen.Calendar.desktop';
-export const WEATHER_APP = 'io.github.rettungsreifen.Weather.desktop';
-export const REMINDERS_APP = 'io.github.rettungsreifen.Reminders.desktop';
-export const NOTES_APP = 'io.github.rettungsreifen.Notes.desktop';
-export const VITALS_APP = 'io.github.rettungsreifen.Vitals.desktop';
+export const CLOCK_APP = 'io.github.hoeenos.Clock.desktop';
+export const CALENDAR_APP = 'io.github.hoeenos.Calendar.desktop';
+export const WEATHER_APP = 'io.github.hoeenos.Weather.desktop';
+export const REMINDERS_APP = 'io.github.hoeenos.Reminders.desktop';
+export const NOTES_APP = 'io.github.hoeenos.Notes.desktop';
+export const VITALS_APP = 'io.github.hoeenos.Vitals.desktop';
 const WHITE = [1, 1, 1];
 const GREEN = [0.188, 0.82, 0.345];
 const RED = [1.0, 0.271, 0.227];

@@ -4,7 +4,7 @@
 
 pkgname=hoeen-epic
 _basever=1.0
-pkgver=1.0.20261207.0301
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -28,8 +28,8 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-epic/hoeenepic "$share/hoeenepic"
 
   install -Dm755 "$src/hoeen-epic" "$pkgdir/usr/bin/hoeen-epic"
-  install -Dm644 "$src/data/io.github.rettungsreifen.EpicGames.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.EpicGames.desktop"
-  install -Dm644 "$src/data/icons/hicolor/scalable/apps/io.github.rettungsreifen.EpicGames.svg" \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.rettungsreifen.EpicGames.svg"
+  install -Dm644 "$src/data/io.github.hoeenos.EpicGames.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.EpicGames.desktop"
+  install -Dm644 "$src/data/icons/hicolor/scalable/apps/io.github.hoeenos.EpicGames.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.hoeenos.EpicGames.svg"
 }

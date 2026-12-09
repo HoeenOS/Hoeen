@@ -3,7 +3,7 @@
 
 pkgname=hoeen-chess
 _basever=1.2
-pkgver=1.2.20261117.0817
+pkgver=1.2.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -35,6 +35,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-chess/hoeenchess "$share/hoeenchess"
 
   install -Dm755 "$src/hoeen-chess" "$pkgdir/usr/bin/hoeen-chess"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Chess.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Chess.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Chess.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Chess.desktop"
 }

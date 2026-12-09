@@ -4,7 +4,7 @@
 <!-- Install Hoeen runs hoeen-install as root. The package is for Hoeen's live system only, whose user has no
      password: there it may without asking; elsewhere an administrator has to allow it. -->
 <policyconfig>
-  <action id="io.github.rettungsreifen.Installer.install">
+  <action id="io.github.hoeenos.Installer.install">
     <description>Install Hoeen onto a disk</description>
     <message>Installing Hoeen erases a disk</message>
     <defaults>

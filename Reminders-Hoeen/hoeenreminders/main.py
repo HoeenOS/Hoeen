@@ -13,7 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 from . import store as st  # noqa: E402
 from .listview import ListPage  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Reminders'
+APP_ID = 'io.github.hoeenos.Reminders'
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLORS = ['#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#64d2ff', '#0a84ff', '#bf5af2', '#ac8e68']
 

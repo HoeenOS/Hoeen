@@ -15,7 +15,7 @@ export const Integrations = class {
 
   hookCompiz(hook = true) {
     let compiz = Main.extensionManager.lookup(
-      'magic-lamp-hoeen@rettungsreifen'
+      'magic-lamp-hoeen@hoeenos'
     );
     if (compiz && compiz.stateObj) {
       let stateObj = compiz.stateObj;
@@ -148,7 +148,7 @@ export const Integrations = class {
       });
     }
 
-    let bms = Main.extensionManager.lookup('blur-hoeen@rettungsreifen');
+    let bms = Main.extensionManager.lookup('blur-hoeen@hoeenos');
     this._bms = bms;
     if (bms && bms.stateObj && bms.metadata.version >= 70) {
       let obj = bms.stateObj;

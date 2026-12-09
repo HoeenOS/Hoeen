@@ -713,10 +713,10 @@ export default class Dash2DockLiteExt extends Extension {
       'extension-state-changed',
       (manager, extension) => {
         switch (extension.uuid) {
-          case 'magic-lamp-hoeen@rettungsreifen':
+          case 'magic-lamp-hoeen@hoeenos':
             this.integrations.hookCompiz(extension.state == 1);
             break;
-          case 'blur-hoeen@rettungsreifen':
+          case 'blur-hoeen@hoeenos':
             this.integrations.hookBms(extension.state == 1);
             if (extension.state == 1) {
               this.animate();

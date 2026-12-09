@@ -2,7 +2,7 @@
 # Removes what install.sh added; GDM's login screen is back to how it was after the next start.
 set -euo pipefail
 
-UUID=login-screen-hoeen@rettungsreifen
+UUID=login-screen-hoeen@hoeenos
 PROFILE=/etc/dconf/profile/gdm
 MARK='# added by Login Screen Hoeen'
 

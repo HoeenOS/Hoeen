@@ -5,7 +5,7 @@
 # its settings are carried over when Wobbly Windows Hoeen has none of its own yet.
 set -euo pipefail
 
-UUID=wobbly-windows-hoeen@rettungsreifen
+UUID=wobbly-windows-hoeen@hoeenos
 OLD_UUID=compiz-windows-effect@hermes83.github.com
 OLD_SETTINGS=/org/gnome/shell/extensions/com/github/hermes83/compiz-windows-effect/
 SETTINGS=/org/gnome/shell/extensions/wobbly-windows-hoeen/

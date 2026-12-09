@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<interface domain="blur-hoeen@rettungsreifen">
+<interface domain="blur-hoeen@hoeenos">
   <template class="Dash" parent="AdwPreferencesPage">
     <property name="name">dash</property>
     <property name="title" translatable="yes">Dash</property>

@@ -22,12 +22,12 @@ SETTLE = int(os.environ.get('SETTLE', 120))        # after the login, before mea
 IDLE = int(os.environ.get('IDLE', 180))            # the window of doing nothing
 APP_START = 10                                    # seconds an app gets to start before it is measured
 APP_IDLE = 15                                     # seconds of the app open and untouched
-APPS = ['io.github.rettungsreifen.Files', 'io.github.rettungsreifen.TextEditor', 'io.github.rettungsreifen.Calculator',
-        'io.github.rettungsreifen.Clock', 'io.github.rettungsreifen.Calendar', 'io.github.rettungsreifen.Weather',
-        'io.github.rettungsreifen.Reminders', 'io.github.rettungsreifen.Notes', 'io.github.rettungsreifen.Preview',
-        'io.github.rettungsreifen.Player', 'io.github.rettungsreifen.Contacts', 'io.github.rettungsreifen.Backup',
-        'io.github.rettungsreifen.Chess', 'io.github.rettungsreifen.Fusion', 'io.github.rettungsreifen.DiskUtility',
-        'io.github.rettungsreifen.Vitals', 'io.github.rettungsreifen.Passwords', 'org.gnome.Settings']
+APPS = ['io.github.hoeenos.Files', 'io.github.hoeenos.TextEditor', 'io.github.hoeenos.Calculator',
+        'io.github.hoeenos.Clock', 'io.github.hoeenos.Calendar', 'io.github.hoeenos.Weather',
+        'io.github.hoeenos.Reminders', 'io.github.hoeenos.Notes', 'io.github.hoeenos.Preview',
+        'io.github.hoeenos.Player', 'io.github.hoeenos.Contacts', 'io.github.hoeenos.Backup',
+        'io.github.hoeenos.Chess', 'io.github.hoeenos.Fusion', 'io.github.hoeenos.DiskUtility',
+        'io.github.hoeenos.Vitals', 'io.github.hoeenos.Passwords', 'org.gnome.Settings']
 ME = os.getuid()
 SELF = os.getpid()
 results = {'started': time.strftime('%Y-%m-%d %H:%M:%S')}

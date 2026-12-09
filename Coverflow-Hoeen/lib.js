@@ -40,7 +40,7 @@ export function debug(message) {
 
   // Find the index of the extension directory (e.g. desktopcube@schneegans.github.com)
   // in the stack entry. We do not want to print the entire absolute file path.
-  const extensionRoot = stack[0].indexOf('coverflow-hoeen@rettungsreifen');
+  const extensionRoot = stack[0].indexOf('coverflow-hoeen@hoeenos');
 
   console.log('[' + stack[0].slice(extensionRoot) + '] ' + message);
   console.log(new Error().stack);

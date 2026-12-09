@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Weather Hoeen. Widgets Hoeen's Weather widget shows its first place when the widget has none of its own. -->
 <schemalist>
-  <schema id="io.github.rettungsreifen.Weather" path="/io/github/rettungsreifen/Weather/">
+  <schema id="io.github.hoeenos.Weather" path="/io/github/hoeenos/Weather/">
     <key name="places" type="s">
       <default>'[]'</default>
       <summary>The places, in order (JSON: [{name, label, latitude, longitude}])</summary>

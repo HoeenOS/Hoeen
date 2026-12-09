@@ -10,9 +10,9 @@
 
 G_BEGIN_DECLS
 
-#define CC_RGB_BUS_NAME "io.github.rettungsreifen.Rgb"
-#define CC_RGB_OBJECT_PATH "/io/github/rettungsreifen/Rgb"
-#define CC_RGB_INTERFACE "io.github.rettungsreifen.Rgb1"
+#define CC_RGB_BUS_NAME "io.github.hoeenos.Rgb"
+#define CC_RGB_OBJECT_PATH "/io/github/hoeenos/Rgb"
+#define CC_RGB_INTERFACE "io.github.hoeenos.Rgb1"
 
 /* OpenRGB mode flags */
 #define CC_RGB_HAS_SPEED (1 << 0)

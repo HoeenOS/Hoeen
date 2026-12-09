@@ -19,7 +19,7 @@
 #include "cc-widgets-resources.h"
 #include "shell/cc-application.h"
 
-#define WIDGETS_UUID "widgets-hoeen@rettungsreifen"
+#define WIDGETS_UUID "widgets-hoeen@hoeenos"
 #define WIDGETS_SCHEMA "org.gnome.shell.extensions.widgets-hoeen"
 #define GEOCODING_URL "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=8&language=%s&format=json"
 

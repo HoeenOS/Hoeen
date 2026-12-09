@@ -3,7 +3,7 @@
 
 pkgname=hoeen-preview
 _basever=1.0
-pkgver=1.0.20261119.1839
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -33,6 +33,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-preview/hoeenpreview "$share/hoeenpreview"
 
   install -Dm755 "$src/hoeen-preview" "$pkgdir/usr/bin/hoeen-preview"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Preview.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Preview.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Preview.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Preview.desktop"
 }

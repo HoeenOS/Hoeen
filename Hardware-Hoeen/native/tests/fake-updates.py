@@ -3,7 +3,7 @@
 # changes are sent as Changed signals
 import os, sys
 from gi.repository import Gio, GLib
-NAME = 'io.github.rettungsreifen.Updates'
+NAME = 'io.github.hoeenos.Updates'
 XML = f'<node><interface name="{NAME}"><method name="GetStatus"><arg type="s" direction="out"/></method><signal name="Changed"><arg type="s"/></signal></interface></node>'
 path = sys.argv[1]
 state = {'conn': None, 'mtime': 0}
@@ -13,11 +13,11 @@ def poll():
     m = os.stat(path).st_mtime_ns
     if m != state['mtime'] and state['conn']:
         state['mtime'] = m
-        state['conn'].emit_signal(None, '/io/github/rettungsreifen/Updates', NAME, 'Changed', GLib.Variant('(s)', (open(path).read(),)))
+        state['conn'].emit_signal(None, '/io/github/hoeenos/Updates', NAME, 'Changed', GLib.Variant('(s)', (open(path).read(),)))
     return True
 def acquired(conn, name):
     state['conn'] = conn
-    conn.register_object('/io/github/rettungsreifen/Updates', Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
+    conn.register_object('/io/github/hoeenos/Updates', Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
 Gio.bus_own_name(Gio.BusType.SYSTEM, NAME, 0, acquired, None, None)
 GLib.timeout_add(200, poll)
 GLib.MainLoop().run()

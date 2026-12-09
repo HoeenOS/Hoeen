@@ -14,12 +14,12 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 from . import forecast as fc  # noqa: E402
 from .page import WeatherPage, degrees, set_sky  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Weather'
+APP_ID = 'io.github.hoeenos.Weather'
 SCHEMA = APP_ID
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFRESH_SECONDS = 15 * 60
 WIDGETS_SCHEMA = 'org.gnome.shell.extensions.widgets-hoeen'
-WIDGETS_DIR = os.path.join(GLib.get_user_data_dir(), 'gnome-shell', 'extensions', 'widgets-hoeen@rettungsreifen',
+WIDGETS_DIR = os.path.join(GLib.get_user_data_dir(), 'gnome-shell', 'extensions', 'widgets-hoeen@hoeenos',
                            'schemas')
 
 

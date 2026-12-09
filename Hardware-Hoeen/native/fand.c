@@ -29,10 +29,10 @@
 #include <glib-unix.h>
 #include <json-glib/json-glib.h>
 
-#define BUS_NAME "io.github.rettungsreifen.Fans"
-#define OBJECT_PATH "/io/github/rettungsreifen/Fans"
-#define INTERFACE "io.github.rettungsreifen.Fans1"
-#define POLKIT_ACTION "io.github.rettungsreifen.fans.configure"
+#define BUS_NAME "io.github.hoeenos.Fans"
+#define OBJECT_PATH "/io/github/hoeenos/Fans"
+#define INTERFACE "io.github.hoeenos.Fans1"
+#define POLKIT_ACTION "io.github.hoeenos.fans.configure"
 #define DETECT "/usr/lib/hardware-hoeen/hoeen-fan-detect"
 
 #define INTERVAL_MS 1000

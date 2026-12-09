@@ -3,7 +3,7 @@
 
 pkgname=hoeen-contacts
 _basever=1.0
-pkgver=1.0.20261117.1855
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -26,6 +26,6 @@ package() {
   install -Dm644 -t "$share/hoeencontacts" "$src"/hoeencontacts/*.py "$src"/hoeencontacts/style.css
   python -m compileall -q -d /usr/share/hoeen-contacts/hoeencontacts "$share/hoeencontacts"
   install -Dm755 "$src/hoeen-contacts" "$pkgdir/usr/bin/hoeen-contacts"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Contacts.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Contacts.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Contacts.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Contacts.desktop"
 }

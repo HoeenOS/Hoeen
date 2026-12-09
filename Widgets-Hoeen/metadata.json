@@ -1,5 +1,5 @@
 {
-  "uuid": "widgets-hoeen@rettungsreifen",
+  "uuid": "widgets-hoeen@hoeenos",
   "name": "Widgets Hoeen",
   "description": "macOS-like desktop widgets (weather, clock, calendar, timer, alarms, world clock, reminders, music, Vitals sensors, batteries; they open Clock, Calendar, Weather and Reminders Hoeen, and the Clock's alarms ring from here) in the glass look of the MacTahoe theme, a Dynamic Island in the top bar (music, a running timer, files coming in over Air Share, a device that starts charging or runs low, and headphones that connect with their batteries) and a glass bubble with the batteries of connected devices.",
   "shell-version": [

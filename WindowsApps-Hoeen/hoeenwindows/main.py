@@ -25,7 +25,7 @@ from . import compat, drive  # noqa: E402
 from .exe import Program  # noqa: E402
 from .i18n import _  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.WindowsApps'
+APP_ID = 'io.github.hoeenos.WindowsApps'
 FALLBACK_ICON = 'application-x-ms-dos-executable'
 
 

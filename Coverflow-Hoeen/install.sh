@@ -5,7 +5,7 @@
 # settings are carried over when Coverflow Hoeen has none of its own yet.
 set -euo pipefail
 
-UUID=coverflow-hoeen@rettungsreifen
+UUID=coverflow-hoeen@hoeenos
 OLD_UUID=CoverflowAltTab@palatis.blogspot.com
 OLD_SETTINGS=/org/gnome/shell/extensions/coverflowalttab/
 SETTINGS=/org/gnome/shell/extensions/coverflow-hoeen/

@@ -18,9 +18,9 @@ from gi.repository import Gio, GLib, GLibUnix
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from earbuds import AUDIO_ICONS, Earbuds  # noqa: E402 -- beside this script
 
-BUS_NAME = 'io.github.rettungsreifen.Earbuds'
-OBJECT_PATH = '/io/github/rettungsreifen/Earbuds'
-INTERFACE = 'io.github.rettungsreifen.Earbuds1'
+BUS_NAME = 'io.github.hoeenos.Earbuds'
+OBJECT_PATH = '/io/github/hoeenos/Earbuds'
+INTERFACE = 'io.github.hoeenos.Earbuds1'
 INTERFACE_XML = f'''
 <node>
   <interface name="{INTERFACE}">

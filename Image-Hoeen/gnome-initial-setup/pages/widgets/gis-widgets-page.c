@@ -33,9 +33,9 @@
  * folders. The setup's user writes them; they reach the new user with the rest of its dconf database
  * (gnome-initial-setup-copy-worker). */
 #define EXTENSIONS_DIR "/usr/share/gnome-shell/extensions"
-#define WIDGETS_UUID "widgets-hoeen@rettungsreifen"
+#define WIDGETS_UUID "widgets-hoeen@hoeenos"
 #define WIDGETS_SCHEMA "org.gnome.shell.extensions.widgets-hoeen"
-#define VITALS_UUID "Vitals-Hoeen@rettungsreifen"
+#define VITALS_UUID "Vitals-Hoeen@hoeenos"
 #define VITALS_SCHEMA "org.gnome.shell.extensions.vitals"
 
 /* the widgets on offer, in the order they are placed on the desktop, in Hoeen's sizes; "on" ones are switched on

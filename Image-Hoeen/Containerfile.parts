@@ -9,7 +9,7 @@
 # (Containerfile) takes the stages' /out from that cache. Those versions also come in as DEPS: when they change
 # (Fedora's Wine got newer: the base stays the same), podman's own cache can't hand back the layers built before.
 
-ARG BASE=ghcr.io/ublue-os/silverblue-main:beta
+ARG BASE=ghcr.io/ublue-os/silverblue-main:45
 # how many compilers run at once (build.sh: half the cores)
 ARG JOBS=4
 

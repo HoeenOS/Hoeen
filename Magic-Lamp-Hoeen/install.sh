@@ -5,7 +5,7 @@
 # and its settings are carried over when Magic Lamp Hoeen has none of its own yet.
 set -euo pipefail
 
-UUID=magic-lamp-hoeen@rettungsreifen
+UUID=magic-lamp-hoeen@hoeenos
 OLD_UUID=compiz-alike-magic-lamp-effect@hermes83.github.com
 OLD_SETTINGS=/org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-lamp-effect/
 SETTINGS=/org/gnome/shell/extensions/magic-lamp-hoeen/

@@ -121,7 +121,7 @@
           <object class="AdwActionRow" id="lamp-app-animation-row">
             <property name="visible">true</property>
             <property name="title" translatable="yes">Lamp Animation</property>
-            <property name="subtitle" translatable="yes">Add genie on a lamp animation on minimizing windows. Requires the [magic-lamp-hoeen@rettungsreifen] extension. WARNING! This feature is UNSTABLE. Changing this setting may require extension restart.</property>
+            <property name="subtitle" translatable="yes">Add genie on a lamp animation on minimizing windows. Requires the [magic-lamp-hoeen@hoeenos] extension. WARNING! This feature is UNSTABLE. Changing this setting may require extension restart.</property>
             <property name="activatable-widget">lamp-app-animation</property>
             <child>
               <object class="GtkSwitch" id="lamp-app-animation">

@@ -4,7 +4,7 @@ After=systemd-modules-load.service
 
 [Service]
 Type=dbus
-BusName=io.github.rettungsreifen.Fans
+BusName=io.github.hoeenos.Fans
 ExecStart=/usr/lib/hardware-hoeen/hoeen-fand
 # hands every fan back to the BIOS / graphics driver, also after a crash
 ExecStopPost=/usr/lib/hardware-hoeen/hoeen-fand --restore

@@ -1,0 +1,34 @@
+# Hoeen OS for computers with an NVIDIA graphics card: the image (Containerfile) and NVIDIA's driver on top, in a
+# layer of its own, so both images share every other layer (switching to this one, and its updates, bring only what
+# changed). The driver is NVIDIA's open one (cards from Turing on: GeForce GTX 16, RTX 20 and newer), built by
+# Universal Blue for the exact kernel of the image and signed with its key (akmods-nvidia-open); its own installer
+# puts it in, as Universal Blue's image template does since its NVIDIA images were retired (November 2026).
+#
+# build.sh --nvidia builds it after the image: HOEEN is that image, AKMODS Universal Blue's driver packages for its
+# kernel (by digest, so a newer driver for the same kernel makes this layer anew).
+
+ARG HOEEN=localhost/hoeen:latest
+ARG AKMODS
+FROM ${AKMODS} AS akmods
+
+FROM ${HOEEN}
+ARG AKMODS
+# IMAGE_NAME: not Silverblue's, which adds supergfxctl (a daemon for switching graphics on some laptops; GNOME starts
+# an app on the NVIDIA card itself when asked). The initramfs: NVIDIA's driver is loaded in it after the computer's
+# own graphics (Intel's and AMD's, which Hoeen's lean initramfs leaves out otherwise: a browser on such a laptop would
+# not get the right card), as its installer sets it up
+RUN --mount=type=bind,from=akmods,source=/rpms,target=/tmp/akmods-rpms \
+    echo "NVIDIA's driver from $AKMODS" && \
+    IMAGE_NAME=hoeen /tmp/akmods-rpms/ublue-os/nvidia-install.sh && \
+    printf '%s\n' "# Hoeen for NVIDIA: the computer's own graphics in the initramfs too (99-nvidia.conf loads them first)" \
+        'omit_drivers=${omit_drivers//" i915 "/" "}' 'omit_drivers=${omit_drivers//" amdgpu "/" "}' \
+        > /usr/lib/dracut/dracut.conf.d/91-hoeen-nvidia.conf && \
+    kernel=$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core) && \
+    DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$kernel" --reproducible --zstd --add ostree \
+        -f "/usr/lib/modules/$kernel/initramfs.img" && \
+    chmod 0600 "/usr/lib/modules/$kernel/initramfs.img" && \
+    dnf clean all && \
+    rm -rf /var/lib/dnf /var/cache/libdnf5 /var/cache/ldconfig/aux-cache /var/log/dnf5.log* /run/dnf && \
+    bootc container lint
+LABEL org.opencontainers.image.title="Hoeen OS for NVIDIA" \
+      org.opencontainers.image.description="Hoeen OS with NVIDIA's driver for its graphics cards"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<interface domain="blur-hoeen@rettungsreifen">
+<interface domain="blur-hoeen@hoeenos">
   <template class="ApplicationRow" parent="AdwExpanderRow">
     <property name="title" translatable="yes">Window Name</property>
 

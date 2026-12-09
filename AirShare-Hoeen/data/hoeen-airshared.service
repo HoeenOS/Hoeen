@@ -5,7 +5,7 @@ After=graphical-session.target
 
 [Service]
 Type=dbus
-BusName=io.github.rettungsreifen.AirShare
+BusName=io.github.hoeenos.AirShare
 ExecStart=/usr/lib/airshare-hoeen/hoeen-airshared
 # stopping gives Wi-Fi back, which takes the AirDrop helper a few seconds
 TimeoutStopSec=60

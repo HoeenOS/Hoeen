@@ -5,7 +5,7 @@ After=graphical-session.target
 
 [Service]
 Type=dbus
-BusName=io.github.rettungsreifen.Earbuds
+BusName=io.github.hoeenos.Earbuds
 ExecStart=/usr/lib/hardware-hoeen/hoeen-earbuds
 Restart=on-failure
 RestartSec=5

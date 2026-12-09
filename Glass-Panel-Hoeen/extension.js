@@ -29,7 +29,7 @@ const COVERING_TYPES = [
 // exponential ease-out that EASE_OUT_EXPO reproduces exactly. Speed and frame rate are read from Dash2Dock.
 const DASH2DOCK = 'dash2dock-lite@icedman.github.com';
 // our fork of it (the same inside), taken when it is there
-const DOCK_HOEEN = 'dock-hoeen@rettungsreifen';
+const DOCK_HOEEN = 'dock-hoeen@hoeenos';
 
 // the one that runs (one installed but turned off has no docks)
 function dockExtension() {

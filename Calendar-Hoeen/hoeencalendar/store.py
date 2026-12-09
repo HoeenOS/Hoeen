@@ -15,7 +15,7 @@ except ValueError:
     gi.require_version('ICalGLib', '3.0')
 from gi.repository import ECal, EDataServer, Gio, GLib, GObject, ICalGLib  # noqa: E402
 
-SCHEMA = 'io.github.rettungsreifen.Calendar'
+SCHEMA = 'io.github.hoeenos.Calendar'
 CALENDAR = EDataServer.SOURCE_EXTENSION_CALENDAR
 CHANGED_DELAY_MSEC = 200
 DEFAULT_COLOR = '#62a0ea'

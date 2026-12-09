@@ -3,7 +3,7 @@
  * Software Update, in the System panel as on macOS: whether Hoeen OS is up to date, an update to fetch or one that
  * waits for a restart (with Restart Now), the driver for an NVIDIA graphics card, automatic updates, going back to the
  * version before, and the packages added from .rpm files. All of it goes through Hoeen's software update service
- * (io.github.rettungsreifen.Updates: Hardware Hoeen's hoeen-updated, as root), which asks for an administrator's
+ * (io.github.hoeenos.Updates: Hardware Hoeen's hoeen-updated, as root), which asks for an administrator's
  * password where needed; its status comes as JSON, anew with every change (the signal Changed).
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -16,8 +16,8 @@
 
 #include "cc-software-update-page.h"
 
-#define UPDATES_NAME "io.github.rettungsreifen.Updates"
-#define UPDATES_PATH "/io/github/rettungsreifen/Updates"
+#define UPDATES_NAME "io.github.hoeenos.Updates"
+#define UPDATES_PATH "/io/github/hoeenos/Updates"
 
 struct _CcSoftwareUpdatePage
 {

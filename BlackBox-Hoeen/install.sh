@@ -18,10 +18,10 @@ fi
 # the earlier name: the new package takes its place, your color schemes and keys move along, and the chosen schemes
 # keep their colors under their new names (changed while the old package still has the settings schema)
 for key in theme-dark theme-light; do
-    value=$(gsettings get io.github.rettungsreifen.Terminal "$key" 2>/dev/null || true)
+    value=$(gsettings get io.github.hoeenos.Terminal "$key" 2>/dev/null || true)
     case $value in
-        "'MacTahoe Dark'") gsettings set io.github.rettungsreifen.Terminal "$key" 'Hoeen Dark' ;;
-        "'MacTahoe Light'") gsettings set io.github.rettungsreifen.Terminal "$key" 'Hoeen Light' ;;
+        "'MacTahoe Dark'") gsettings set io.github.hoeenos.Terminal "$key" 'Hoeen Dark' ;;
+        "'MacTahoe Light'") gsettings set io.github.hoeenos.Terminal "$key" 'Hoeen Light' ;;
     esac
 done
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/mactahoe-terminal"

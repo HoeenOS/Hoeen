@@ -3,7 +3,7 @@
 
 pkgname=hoeen-camera
 _basever=1.0
-pkgver=1.0.20261016.1223
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -28,6 +28,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-camera/hoeencamera "$share/hoeencamera"
 
   install -Dm755 "$src/hoeen-camera" "$pkgdir/usr/bin/hoeen-camera"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Camera.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Camera.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Camera.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Camera.desktop"
 }

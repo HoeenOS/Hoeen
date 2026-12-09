@@ -47,13 +47,19 @@ already are, and shows what works on Fedora and what needs work.
     it start the making of the new user's Windows drive, `image/files/usr/share/polkit-1/rules.d`; its dconf
     profile, `image/files/etc/dconf/profile`, adds Hoeen's settings (dark) and the database `hoeen-setup`: the login
     screen's blurred wallpaper behind the glass), Fedora's `background-logo` extension out.
-  - `--pull` takes the newest base image, `--base IMAGE` another one. Until Fedora 45 is out (late October 2026) the
-    base is its beta (`silverblue-main:beta`, GNOME 51 like ours); then `silverblue-main:45`.
-- `./build.sh --nvidia` builds the image for computers with an NVIDIA graphics card (`localhost/hoeen-nvidia:latest`, on
-  Universal Blue's `silverblue-nvidia`, NVIDIA's driver signed with its key). Hoeen's software update service (Hardware
-  Hoeen's `hoeen-updated`, GNOME Settings → System → Software Update) switches a computer with such a card to it by
-  itself, as an update, when that image is published beside the normal one; with Secure Boot it asks for the driver's
-  key at the next start. `./publish.sh --nvidia` publishes it (GitHub's workflow doesn't build it yet).
+  - `--pull` takes the newest base image, `--base IMAGE` another one. The base is `silverblue-main:45` (Fedora 45,
+    GNOME 51 like ours; Universal Blue makes it anew every day): the next Fedora by its number in `Containerfile` and
+    `Containerfile.parts` (its `beta` tag is the next Fedora's while that is being made, and stands still after).
+- `./build.sh --nvidia` also builds the image for computers with an NVIDIA graphics card
+  (`localhost/hoeen-nvidia:latest`, `Containerfile.nvidia`): the image with NVIDIA's open driver on top, in one layer
+  of its own (all others are the normal image's, so switching and updates bring only what changed). The driver is
+  Universal Blue's build for the image's exact kernel (`ghcr.io/ublue-os/akmods-nvidia-open:main-45-<kernel>`,
+  signed with its key), put in by its own installer, as Universal Blue's image template does since it retired its
+  NVIDIA images (November 2026). It serves the cards from Turing on (GeForce GTX 16, RTX 20 and newer); older ones
+  keep Fedora's own driver. Hoeen's software update service (Hardware Hoeen's `hoeen-updated`, GNOME Settings → System
+  → Software Update) switches a computer with such a card to it by itself, as an update; with Secure Boot it asks for
+  the driver's key at the next start. `./publish.sh --nvidia` publishes it; GitHub's workflow builds and publishes
+  both.
 - The image's last stage is layered by how often things change: the base (`image/setup-base.sh`: packages, Wine,
   the name, the boot splash and its initramfs, about 2.5 GB) first, then GNOME Settings and the first start's setup,
   then our parts (the payload) and the quick rest (`image/setup.sh`). A change of our apps rebuilds and sends only

@@ -26,9 +26,9 @@ import {GameReaper} from './games.js';
 const QUICK_SETTINGS_COLUMNS = 2;
 
 // the fan service of Hardware Hoeen, which names the fans in GNOME Settings (system bus, readable by everyone)
-const FANS_BUS_NAME = 'io.github.rettungsreifen.Fans';
-const FANS_OBJECT_PATH = '/io/github/rettungsreifen/Fans';
-const FANS_INTERFACE = 'io.github.rettungsreifen.Fans1';
+const FANS_BUS_NAME = 'io.github.hoeenos.Fans';
+const FANS_OBJECT_PATH = '/io/github/hoeenos/Fans';
+const FANS_INTERFACE = 'io.github.hoeenos.Fans1';
 // hwmon chips of graphics cards, whose fans are not the mainboard's
 const GPU_CHIPS = ['amdgpu', 'radeon', 'nouveau', 'i915', 'xe'];
 
@@ -1020,7 +1020,7 @@ export default class VitalsExtension extends Extension {
         vitalsMenu = null;
     }
 
-    // for other extensions, through Main.extensionManager.lookup('Vitals-Hoeen@rettungsreifen').stateObj; see
+    // for other extensions, through Main.extensionManager.lookup('Vitals-Hoeen@hoeenos').stateObj; see
     // VitalsMenuButton.watchSensors(). Watchers end with disable(); watch again once the extension is back.
     sensorApiReady() {
         return !!vitalsMenu;

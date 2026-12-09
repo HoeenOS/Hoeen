@@ -3,7 +3,7 @@
    MacTahoe's shell theme (user-theme loads it there) and Glass Panel Hoeen's glass (its quick settings tiles, menus
    and dialogs). The setup runs no extensions: what they add by code is done here */
 @import url("file:///usr/share/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css");
-@import url("file:///usr/share/gnome-shell/extensions/glass-panel-hoeen@rettungsreifen/stylesheet.css");
+@import url("file:///usr/share/gnome-shell/extensions/glass-panel-hoeen@hoeenos/stylesheet.css");
 
 /* (!important: St ranks the imported sheets' rules above this file's) */
 

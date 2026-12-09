@@ -362,7 +362,7 @@
           <object class="AdwActionRow">
             <property name="visible">true</property>
             <property name="title" translatable="yes">Background Blur</property>
-            <property name="subtitle" translatable="yes">Add background blur with current wallpaper. Requires the [blur-hoeen@rettungsreifen] extension. WARNING! This feature is UNSTABLE.</property>
+            <property name="subtitle" translatable="yes">Add background blur with current wallpaper. Requires the [blur-hoeen@hoeenos] extension. WARNING! This feature is UNSTABLE.</property>
             <property name="activatable-widget">blur-background</property>
             <child>
               <object class="GtkSwitch" id="blur-background">

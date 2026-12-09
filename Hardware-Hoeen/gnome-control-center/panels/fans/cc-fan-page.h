@@ -10,9 +10,9 @@
 
 G_BEGIN_DECLS
 
-#define CC_FANS_BUS_NAME "io.github.rettungsreifen.Fans"
-#define CC_FANS_OBJECT_PATH "/io/github/rettungsreifen/Fans"
-#define CC_FANS_INTERFACE "io.github.rettungsreifen.Fans1"
+#define CC_FANS_BUS_NAME "io.github.hoeenos.Fans"
+#define CC_FANS_OBJECT_PATH "/io/github/hoeenos/Fans"
+#define CC_FANS_INTERFACE "io.github.hoeenos.Fans1"
 
 /* fan curves offered as presets, also used by the fan profiles of the panel */
 typedef struct {

@@ -20,7 +20,7 @@ The kinds and what GNOME Shell does with them (from its messageTray.js / notific
 All but "app" are sent as notify-send does: named "Benachrichtigungstest", with their own icon, but tied to no app.
 GNOME Shell removes the notifications of an app (one it knows by its launcher, the "desktop-entry" hint) the moment the
 program that sent them ends; ours end right after sending, so their notifications would be gone in a second. "app"
-comes from the hidden launcher install.sh makes (io.github.rettungsreifen.NotificationTest): GNotifications stay.
+comes from the hidden launcher install.sh makes (io.github.hoeenos.NotificationTest): GNotifications stay.
 Each start is its own group in the list. Kinds with buttons wait up to two minutes for a press."""
 
 import sys
@@ -30,7 +30,7 @@ import gi
 gi.require_version('Gio', '2.0')
 from gi.repository import Gio, GLib  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.NotificationTest'
+APP_ID = 'io.github.hoeenos.NotificationTest'
 APP_NAME = 'Benachrichtigungstest'
 WAIT_SECONDS = 120
 LOGO = '/usr/share/pixmaps/hoeen-logo.svg'

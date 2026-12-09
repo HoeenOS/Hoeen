@@ -21,8 +21,8 @@ and once it has started, so that from then on it takes only images signed with H
     systemctl reboot
 
 The image is big (about 5 GB to download, 11 GB on the disk), the first start asks for the desktop's widgets and
-Vitals in the top bar. Computers with an NVIDIA graphics card are switched to `ghcr.io/hoeenos/hoeen-nvidia` by Hoeen's
-update service once that image is published beside the normal one.
+Vitals in the top bar. Computers with an NVIDIA graphics card (GeForce GTX 16, RTX 20 and newer) are switched to
+`ghcr.io/hoeenos/hoeen-nvidia`, the same with NVIDIA's driver, by Hoeen's update service.
 
 Updates
 -------
@@ -85,15 +85,6 @@ Each folder is one part with its own README; most also run on another GNOME desk
 | `Installer-Hoeen`, `ISO-Hoeen`, `VM-Hoeen` | the Arch Linux system Hoeen was before (installer, live ISO, VM): kept until the installer of Hoeen OS is done |
 | `Image-Hoeen` | Hoeen OS: the system image (Fedora Atomic, bootc) on Universal Blue's GNOME image, its publishing as the update, and a VM of it |
 | `reFind-Hoeen` | the boot menu: only the logo when Hoeen is alone on the computer, an icon menu when it shares it with Windows or macOS |
-
-Coming from the MacTahoe names (MacTahoe Glass Panel, MacTahoe Widgets, Vitals MacTahoe, MacTahoe Hardware, MacTahoe
-AirDrop, OpenRGB MacTahoe, mactahoe-terminal …): run
-
-    ./migrate-to-hoeen.sh
-
-once, then log out and back in. It installs every part under its new name in the right order (the extensions last, so
-the desktop keeps its look until then) and carries the settings over: the widgets and their places, Vitals, the fan
-curves, the RGB lighting, the battery history, Air Share's window, the terminal's color schemes.
 
 The forks
 ---------

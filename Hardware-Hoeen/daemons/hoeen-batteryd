@@ -28,11 +28,11 @@ from gi.repository import Gio, GLib, GLibUnix
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from earbuds import Earbuds  # noqa: E402 -- beside this script
 
-BUS_NAME = 'io.github.rettungsreifen.Batteries'
-OBJECT_PATH = '/io/github/rettungsreifen/Batteries'
+BUS_NAME = 'io.github.hoeenos.Batteries'
+OBJECT_PATH = '/io/github/hoeenos/Batteries'
 INTERFACE_XML = '''
 <node>
-  <interface name="io.github.rettungsreifen.Batteries1">
+  <interface name="io.github.hoeenos.Batteries1">
     <method name="GetDevices">
       <arg type="s" name="devices" direction="out"/>
     </method>
@@ -266,7 +266,7 @@ class BatteryService:
 
     def _emit_changed(self):
         self.changed_id = 0
-        self.connection.emit_signal(None, OBJECT_PATH, 'io.github.rettungsreifen.Batteries1', 'Changed', None)
+        self.connection.emit_signal(None, OBJECT_PATH, 'io.github.hoeenos.Batteries1', 'Changed', None)
         return GLib.SOURCE_REMOVE
 
     def get_devices(self):

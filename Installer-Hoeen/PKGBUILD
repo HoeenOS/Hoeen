@@ -4,7 +4,7 @@
 
 pkgname=hoeen-installer
 _basever=1.0
-pkgver=1.0.20261015.1615
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -30,8 +30,8 @@ package() {
 
   install -Dm755 "$src/hoeen-installer" "$pkgdir/usr/bin/hoeen-installer"
   install -Dm755 "$src/hoeen-install" "$pkgdir/usr/lib/hoeen-installer/hoeen-install"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Installer.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Installer.desktop"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Installer.policy" \
-    "$pkgdir/usr/share/polkit-1/actions/io.github.rettungsreifen.Installer.policy"
+  install -Dm644 "$src/data/io.github.hoeenos.Installer.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Installer.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Installer.policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.hoeenos.Installer.policy"
 }

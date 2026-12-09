@@ -3,7 +3,7 @@
 
 pkgname=hoeen-player
 _basever=1.0
-pkgver=1.0.20261016.1223
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -30,6 +30,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-player/hoeenplayer "$share/hoeenplayer"
 
   install -Dm755 "$src/hoeen-player" "$pkgdir/usr/bin/hoeen-player"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Player.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Player.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Player.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Player.desktop"
 }

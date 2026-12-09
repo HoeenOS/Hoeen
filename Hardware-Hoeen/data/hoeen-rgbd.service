@@ -10,7 +10,7 @@ PartOf=graphical-session.target
 # only in the sessions of people (not the login screen's, not the first start's setup)
 ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
 Type=dbus
-BusName=io.github.rettungsreifen.Rgb
+BusName=io.github.hoeenos.Rgb
 ExecStart=/usr/lib/hardware-hoeen/hoeen-rgbd
 Restart=on-failure
 RestartSec=3

@@ -15,7 +15,7 @@ def group(process):
     name, cmd = process.get('name', ''), process.get('cmd', '')
     if process.get('kernel'):
         return 'Kernel'
-    if 'hoeen' in cmd or 'rettungsreifen' in cmd or name.startswith('hoeen'):
+    if 'hoeen' in cmd or 'hoeenos' in cmd or name.startswith('hoeen'):
         return 'Hoeen (unsere Dienste/Apps)'
     if name in ('gnome-shell', 'Xwayland', 'mutter-x11-frames') or name.startswith('gjs'):
         return 'GNOME Shell'

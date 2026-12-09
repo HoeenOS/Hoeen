@@ -35,7 +35,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import anticheat  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.EpicGames'
+APP_ID = 'io.github.hoeenos.EpicGames'
 DOWNLOAD = ('https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/'
             'EpicGamesLauncher-x86_64.AppImage')
 FOLDER = os.path.join(GLib.get_user_data_dir(), 'hoeen-epic')

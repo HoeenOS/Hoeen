@@ -49,7 +49,7 @@ fi
 check "a setting saved under the driver's name is taken over" "echo \"\$c\" | python3 -c 'import json,sys; f=[f for f in json.load(sys.stdin)[\"fans\"] if f[\"id\"]==\"it8689/pwm1\"]; sys.exit(0 if f and f[0][\"settings\"][\"mode\"]==\"fixed\" and f[0][\"settings\"][\"percent\"]==60 else 1)'"
 
 # driving: on a private bus, no polkit
-call() { gdbus call --session --dest io.github.rettungsreifen.Fans --object-path /io/github/rettungsreifen/Fans --method "io.github.rettungsreifen.Fans1.$1" "${@:2}"; }
+call() { gdbus call --session --dest io.github.hoeenos.Fans --object-path /io/github/hoeenos/Fans --method "io.github.hoeenos.Fans1.$1" "${@:2}"; }
 export -f call
 v() { cat "$H/$1"; }
 env -u DISPLAY -u WAYLAND_DISPLAY HOEEN_NO_NVML=1 HOEEN_FAND_IDLE=3 dbus-run-session -- bash -c "

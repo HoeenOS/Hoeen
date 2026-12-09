@@ -40,7 +40,7 @@ it.
 | File | What it does |
 |---|---|
 | `hoeen-reminders` | starts the app (from here or from `/usr/share/hoeen-reminders`) |
-| `hoeen-reminders-service` | notifications when reminders are due, the widget's data (`io.github.rettungsreifen.Reminders.Service`) |
+| `hoeen-reminders-service` | notifications when reminders are due, the widget's data (`io.github.hoeenos.Reminders.Service`) |
 | `hoeenreminders/store.py` | lists and reminders from evolution-data-server, the smart lists, saving, ticking off, repeating |
 | `hoeenreminders/main.py` | the application, the window, the sidebar |
 | `hoeenreminders/listview.py` | a list with its reminders, adding |

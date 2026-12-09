@@ -45,6 +45,6 @@ export const CoverflowLogger = new GObject.registerClass({
     }
 
     prepareMessage(msg) {
-        return `[coverflow-hoeen@rettungsreifen]${msg}`;
+        return `[coverflow-hoeen@hoeenos]${msg}`;
     }
 });

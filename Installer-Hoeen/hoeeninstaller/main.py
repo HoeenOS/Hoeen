@@ -15,7 +15,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .i18n import _, german  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Installer'
+APP_ID = 'io.github.hoeenos.Installer'
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the packaged one (pkexec's rule names it), else the checkout's
 BACKEND = '/usr/lib/hoeen-installer/hoeen-install'

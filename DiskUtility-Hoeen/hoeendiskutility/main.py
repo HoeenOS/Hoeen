@@ -21,7 +21,7 @@ gi.require_version('Adw', '1')
 gi.require_version('UDisks', '2.0')
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, UDisks  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.DiskUtility'
+APP_ID = 'io.github.hoeenos.DiskUtility'
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLORS = ['#0a84ff', '#30d158', '#ff9f0a', '#bf5af2', '#ff375f', '#64d2ff', '#ffd60a', '#ac8e68']
 SYSTEM_MOUNTS = ('/', '/boot', '/boot/efi', '/efi', '/home', '/usr', '/var')

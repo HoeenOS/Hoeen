@@ -1,4 +1,4 @@
 [D-BUS Service]
-Name=io.github.rettungsreifen.AirShare
+Name=io.github.hoeenos.AirShare
 Exec=/usr/lib/airshare-hoeen/hoeen-airshared
 SystemdService=hoeen-airshared.service

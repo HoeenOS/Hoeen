@@ -1092,9 +1092,9 @@ index 8d7cbe7..77518b3 100644
  #include "shell/cc-object-storage.h"
  
 +/* Hoeen: how long wireless devices' batteries still last, from the Hoeen battery service */
-+#define BATTERIES_BUS_NAME "io.github.rettungsreifen.Batteries"
-+#define BATTERIES_OBJECT_PATH "/io/github/rettungsreifen/Batteries"
-+#define BATTERIES_INTERFACE "io.github.rettungsreifen.Batteries1"
++#define BATTERIES_BUS_NAME "io.github.hoeenos.Batteries"
++#define BATTERIES_OBJECT_PATH "/io/github/hoeenos/Batteries"
++#define BATTERIES_INTERFACE "io.github.hoeenos.Batteries1"
 +
  /* This enum represents the availability of power actions, ordered from least
   * to most available so that the code can compare w/ inequality operators */

@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Reminders Hoeen's service: a notification when a reminder with a time is due (with Completed and Open; one missed
 while the computer slept still comes, up to 15 minutes late), and the reminders for Widgets Hoeen's Reminders
-widget. On the session bus as io.github.rettungsreifen.Reminders.Service, started at login or by D-Bus.
+widget. On the session bus as io.github.hoeenos.Reminders.Service, started at login or by D-Bus.
 
   GetReminders(s list, i limit) -> s   JSON {title, color, count, items: [{uid, list, summary, dueText, overdue,
                                        flagged, priority, color, ...}]} of a list: today, scheduled, all, flagged
@@ -26,10 +26,10 @@ from gi.repository import Gio, GLib, GLibUnix  # noqa: E402
 
 from hoeenreminders import store as st  # noqa: E402
 
-NAME = 'io.github.rettungsreifen.Reminders.Service'
-PATH = '/io/github/rettungsreifen/Reminders/Service'
-INTERFACE = 'io.github.rettungsreifen.Reminders1'
-APP = 'io.github.rettungsreifen.Reminders'
+NAME = 'io.github.hoeenos.Reminders.Service'
+PATH = '/io/github/hoeenos/Reminders/Service'
+INTERFACE = 'io.github.hoeenos.Reminders1'
+APP = 'io.github.hoeenos.Reminders'
 NOTIFICATIONS = 'org.freedesktop.Notifications'
 CHECK_SECONDS = 30
 LATE_SECONDS = 15 * 60

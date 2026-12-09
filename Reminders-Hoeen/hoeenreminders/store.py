@@ -14,7 +14,7 @@ except ValueError:
     gi.require_version('ICalGLib', '3.0')
 from gi.repository import ECal, EDataServer, Gio, GLib, GObject, ICalGLib  # noqa: E402
 
-SCHEMA = 'io.github.rettungsreifen.Reminders'
+SCHEMA = 'io.github.hoeenos.Reminders'
 TASK_LIST = EDataServer.SOURCE_EXTENSION_TASK_LIST
 FLAG = 'X-HOEEN-FLAGGED'
 CHANGED_DELAY_MSEC = 150

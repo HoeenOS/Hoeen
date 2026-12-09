@@ -4,7 +4,7 @@
     "github": "aunetx",
     "kofi": "aunetx"
   },
-  "gettext-domain": "blur-hoeen@rettungsreifen",
+  "gettext-domain": "blur-hoeen@hoeenos",
   "name": "Blur Hoeen",
   "original-authors": [
     "me@aunetx.dev"
@@ -23,7 +23,7 @@
     "51"
   ],
   "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
-  "uuid": "blur-hoeen@rettungsreifen",
+  "uuid": "blur-hoeen@hoeenos",
   "version": 75,
   "forked-from": {
     "uuid": "blur-my-shell@aunetx",

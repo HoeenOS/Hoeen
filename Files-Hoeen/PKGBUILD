@@ -3,7 +3,7 @@
 
 pkgname=hoeen-files
 _basever=1.0
-pkgver=1.0.20261119.1839
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -33,11 +33,11 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-files/hoeenfiles "$share/hoeenfiles"
 
   install -Dm755 "$src/hoeen-files" "$pkgdir/usr/bin/hoeen-files"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Files.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Files.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Files.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Files.desktop"
   # archives opened from the desktop or other apps expand in Files (its Archive Utility, not in the app grid)
-  install -Dm644 "$src/data/io.github.rettungsreifen.Files.Archives.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Files.Archives.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Files.Archives.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Files.Archives.desktop"
   # "Show in Folder" in other apps (org.freedesktop.FileManager1): Files instead of Nautilus, which stays installed for
   # the file chooser; this folder comes first in XDG_DATA_DIRS (Desktop Hoeen's environment.d), also for dbus-broker
   install -Dm644 "$src/data/org.freedesktop.FileManager1.service" \

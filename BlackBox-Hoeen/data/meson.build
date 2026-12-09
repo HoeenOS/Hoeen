@@ -3,8 +3,8 @@ subdir('icons')
 install_subdir('schemes', install_dir: join_paths(get_option('datadir'), 'hoeen-terminal'))
 
 desktop_file = i18n.merge_file(
-  input: 'io.github.rettungsreifen.Terminal.desktop.in',
-  output: 'io.github.rettungsreifen.Terminal.desktop',
+  input: 'io.github.hoeenos.Terminal.desktop.in',
+  output: 'io.github.hoeenos.Terminal.desktop',
   type: 'desktop',
   po_dir: '../po',
   install: true,
@@ -17,8 +17,8 @@ if desktop_utils.found()
 endif
 
 appstream_file = i18n.merge_file(
-  input: 'io.github.rettungsreifen.Terminal.metainfo.xml.in',
-  output: 'io.github.rettungsreifen.Terminal.metainfo.xml',
+  input: 'io.github.hoeenos.Terminal.metainfo.xml.in',
+  output: 'io.github.hoeenos.Terminal.metainfo.xml',
   po_dir: '../po',
   install: true,
   install_dir: join_paths(get_option('datadir'), 'metainfo'),
@@ -45,7 +45,7 @@ if host_machine.system() == 'linux'
 endif
 
 install_data(
-  'io.github.rettungsreifen.Terminal.gschema.xml',
+  'io.github.hoeenos.Terminal.gschema.xml',
   install_dir: join_paths(get_option('datadir'), 'glib-2.0/schemas'),
 )
 

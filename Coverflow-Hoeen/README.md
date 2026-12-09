@@ -8,7 +8,7 @@ A fork of [Coverflow Alt-Tab](https://github.com/dsheeler/CoverflowAltTab) by Pa
 (GPL-3.0: its files say so in their headers, `LICENSE` is the GPL's text). The code is Coverflow Alt-Tab's; what is
 ours:
 
-- its own name and settings (`coverflow-hoeen@rettungsreifen`, `org.gnome.shell.extensions.coverflow-hoeen`), so it
+- its own name and settings (`coverflow-hoeen@hoeenos`, `org.gnome.shell.extensions.coverflow-hoeen`), so it
   can take Coverflow Alt-Tab's place,
 - its defaults are the settings of the desktop it was made on (the background color in the accent blue),
 - its background keeps the name Blur Hoeen looks for (`coverflow-alt-tab-background-group`), so the blur works with it.

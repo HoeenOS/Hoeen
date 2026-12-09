@@ -40,9 +40,9 @@ const UPOWER_LINE_POWER = 1;
 const UPOWER_KINDS = {5: 'Mouse', 6: 'Keyboard', 8: 'Phone', 10: 'Tablet', 12: 'Game Controller', 13: 'Pen',
     14: 'Touchpad', 17: 'Headset', 18: 'Speakers', 19: 'Headphones', 22: 'Remote Control'};
 // Hardware Hoeen's battery service estimates how long they last
-const BATTERIES = 'io.github.rettungsreifen.Batteries';
-const BATTERIES_PATH = '/io/github/rettungsreifen/Batteries';
-const BATTERIES_INTERFACE = 'io.github.rettungsreifen.Batteries1';
+const BATTERIES = 'io.github.hoeenos.Batteries';
+const BATTERIES_PATH = '/io/github/hoeenos/Batteries';
+const BATTERIES_INTERFACE = 'io.github.hoeenos.Batteries1';
 
 let GTop, hasGTop = true;
 try {

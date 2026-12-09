@@ -79,7 +79,7 @@ public class Terminal.Settings : SettingsBinder {
   private static Settings instance = null;
 
   private Settings () {
-    base ("io.github.rettungsreifen.Terminal");
+    base ("io.github.hoeenos.Terminal");
   }
 
   public static Settings get_default () {
@@ -107,7 +107,7 @@ public class Terminal.SearchSettings : SettingsBinder {
   private static SearchSettings instance = null;
 
   private SearchSettings () {
-    base ("io.github.rettungsreifen.Terminal.terminal.search");
+    base ("io.github.hoeenos.Terminal.terminal.search");
   }
 
   public static SearchSettings get_default () {

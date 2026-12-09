@@ -17,7 +17,7 @@ The greeter runs as GDM's own user, with its own settings, and cannot read your 
 
 It asks for your password (sudo) and
 
-- copies the extension to `/usr/share/gnome-shell/extensions/login-screen-hoeen@rettungsreifen`
+- copies the extension to `/usr/share/gnome-shell/extensions/login-screen-hoeen@hoeenos`
 - puts a blurred and dimmed copy of your current wallpaper next to the extension (needs ImageMagick), and uses your clock format and, when your interface font is installed only for you (SF Pro Display), a copy of it in `/usr/local/share/fonts/hoeen-login-screen`
 - adds `/etc/dconf/profile/gdm` (GDM's profile plus `system-db:gdm`) and `/etc/dconf/db/gdm.d/90-hoeen-login-screen` with these settings, then runs `dconf update`
 

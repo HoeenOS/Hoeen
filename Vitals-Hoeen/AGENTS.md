@@ -1,10 +1,10 @@
 # Vitals — agent notes
 
-GNOME Shell extension (`Vitals-Hoeen@rettungsreifen`, a fork of `Vitals@CoreCoding.com`) that polls hardware sensors asynchronously and shows them in the top bar. Runtime is GJS ES modules (Shell 45–50). Official getting-started and practices: [Creating an extension](https://gjs.guide/extensions/development/creating.html), [Anatomy](https://gjs.guide/extensions/overview/anatomy.html), [Imports](https://gjs.guide/extensions/overview/imports-and-modules.html), [Debugging](https://gjs.guide/extensions/development/debugging.html), [Best practices](https://gjs.guide/extensions/review-guidelines/best-practices.html).
+GNOME Shell extension (`Vitals-Hoeen@hoeenos`, a fork of `Vitals@CoreCoding.com`) that polls hardware sensors asynchronously and shows them in the top bar. Runtime is GJS ES modules (Shell 45–50). Official getting-started and practices: [Creating an extension](https://gjs.guide/extensions/development/creating.html), [Anatomy](https://gjs.guide/extensions/overview/anatomy.html), [Imports](https://gjs.guide/extensions/overview/imports-and-modules.html), [Debugging](https://gjs.guide/extensions/development/debugging.html), [Best practices](https://gjs.guide/extensions/review-guidelines/best-practices.html).
 
 ## Layout
 
-The install directory **must match** `metadata.json` `uuid`. User install: `~/.local/share/gnome-shell/extensions/Vitals-Hoeen@rettungsreifen/`.
+The install directory **must match** `metadata.json` `uuid`. User install: `~/.local/share/gnome-shell/extensions/Vitals-Hoeen@hoeenos/`.
 
 Required: `metadata.json`, `extension.js`. This repo also uses `prefs.js`, `stylesheet.css`, `schemas/`, `locale/`, helpers, and icons.
 
@@ -42,7 +42,7 @@ headless test shell (child killed, a process named steam with the same variable 
 `Sensors._queryDeviceBatteries()` (from `_queryBattery`, only while the menu is open or a `_battery_*` key is wanted):
 UPower devices over the system bus (not line power, not the computer's own battery = `PowerSupply`), one `battery`
 row per device labelled by its model, plus `<model> Time Left` from Hardware Hoeen's
-`io.github.rettungsreifen.Batteries1.GetEstimates` (seconds, -1 = still estimating). Rows of devices that went away
+`io.github.hoeenos.Batteries1.GetEstimates` (seconds, -1 = still estimating). Rows of devices that went away
 are sent as `disabled` (grayed); only rows that were shown before, else a new row would format "disabled". The
 group value is the lowest level when the sysfs battery read failed (`_systemBattery === false`).
 
@@ -82,7 +82,7 @@ Settings: schema id lives in metadata; entry points use `this.getSettings()` wit
 
 GJS caches loaded modules. **Code changes require a new gnome-shell process**, not just disable/enable.
 
-- Wayland: `dbus-run-session gnome-shell --devkit --wayland` (GNOME 49+; needs `mutter-devkit`). GNOME 48 and earlier: `--nested --wayland`. Then `gnome-extensions enable Vitals-Hoeen@rettungsreifen` inside that session.
+- Wayland: `dbus-run-session gnome-shell --devkit --wayland` (GNOME 49+; needs `mutter-devkit`). GNOME 48 and earlier: `--nested --wayland`. Then `gnome-extensions enable Vitals-Hoeen@hoeenos` inside that session.
 - X11: Alt+F2 → `restart`, then enable. Wayland sessions cannot restart in-place; log out.
 - Logs: `journalctl -f -o cat /usr/bin/gnome-shell`. Use `console.debug` / `warn` / `error`; keep volume low (journal is system-wide). `SHELL_DEBUG=backtrace-warnings` adds JS stacks. Looking Glass: Alt+F2 → `lg`.
 

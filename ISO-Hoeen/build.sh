@@ -117,7 +117,7 @@ favorites=$(sed -n 's/^favorite-apps=\[\(.*\)\]$/\1/p' "$ROOT/Desktop-Hoeen/defa
 install -Dm644 /dev/stdin "$air/etc/dconf/db/hoeen.d/60-live" <<EOF
 # Hoeen's live system (ISO-Hoeen/build.sh), after Hoeen's defaults
 [org/gnome/shell]
-favorite-apps=['io.github.rettungsreifen.Installer.desktop',$favorites]
+favorite-apps=['io.github.hoeenos.Installer.desktop',$favorites]
 
 [org/gnome/desktop/input-sources]
 sources=[('xkb', '$LIVE_XKB')]
@@ -128,8 +128,8 @@ lock-enabled=false
 [org/gnome/desktop/session]
 idle-delay=uint32 0
 EOF
-install -Dm644 "$ROOT/Installer-Hoeen/data/io.github.rettungsreifen.Installer.desktop" \
-    "$air/etc/xdg/autostart/io.github.rettungsreifen.Installer.desktop"
+install -Dm644 "$ROOT/Installer-Hoeen/data/io.github.hoeenos.Installer.desktop" \
+    "$air/etc/xdg/autostart/io.github.hoeenos.Installer.desktop"
 
 # the build installs from our repository without checking it (built and signed here; this computer's pacman doesn't
 # know Hoeen's key and would fail even with "Optional"); the live system has it from the stick, checked with

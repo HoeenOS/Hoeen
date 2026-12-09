@@ -3,7 +3,7 @@
 # (a certificate Apple devices may remember this computer by) and the received files.
 set -euo pipefail
 
-UUID=airshare-hoeen@rettungsreifen
+UUID=airshare-hoeen@hoeenos
 DEST=~/.local/share/gnome-shell/extensions/$UUID
 
 if [ "$(id -u)" = 0 ]; then

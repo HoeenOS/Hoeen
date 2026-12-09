@@ -1,5 +1,5 @@
 [D-BUS Service]
-Name=io.github.rettungsreifen.Fans
+Name=io.github.hoeenos.Fans
 Exec=/bin/false
 User=root
 SystemdService=hoeen-fand.service

@@ -24,7 +24,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gst, GstPlay, Gtk  # noqa: E402
 
 from .mpris import Mpris  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Player'
+APP_ID = 'io.github.hoeenos.Player'
 HERE = os.path.dirname(os.path.abspath(__file__))
 RATES = ('0.5', '0.75', '1.0', '1.25', '1.5', '2.0')
 
@@ -385,7 +385,7 @@ class PlayerWindow(Adw.ApplicationWindow):
         return 'Playing' if self.state in (GstPlay.PlayState.PLAYING, GstPlay.PlayState.BUFFERING) else 'Paused'
 
     def track_id(self):
-        return f'/io/github/rettungsreifen/Player/Track/{self.index}'
+        return f'/io/github/hoeenos/Player/Track/{self.index}'
 
     def metadata(self):
         file = self.playlist[self.index]

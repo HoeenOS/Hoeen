@@ -33,8 +33,8 @@ check "the line power and the display device are left out" "! echo \"\$c\" | gre
 # as a service, with BlueZ: the earbuds' helper started by D-Bus activation
 addr=$(system_bus)
 mkdir -p "$T/services"
-printf '[D-BUS Service]\nName=io.github.rettungsreifen.Earbuds\nExec=/usr/bin/env EARBUDS_LOG=%s python3 %s\n' \
-    "$T/earbuds.log" "$HERE/tests/fake-earbuds.py" > "$T/services/io.github.rettungsreifen.Earbuds.service"
+printf '[D-BUS Service]\nName=io.github.hoeenos.Earbuds\nExec=/usr/bin/env EARBUDS_LOG=%s python3 %s\n' \
+    "$T/earbuds.log" "$HERE/tests/fake-earbuds.py" > "$T/services/io.github.hoeenos.Earbuds.service"
 cat > "$T/session.conf" <<CONF
 <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
@@ -42,7 +42,7 @@ cat > "$T/session.conf" <<CONF
 <policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy>
 </busconfig>
 CONF
-call() { gdbus call --session --dest io.github.rettungsreifen.Batteries --object-path /io/github/rettungsreifen/Batteries --method "io.github.rettungsreifen.Batteries1.$1"; }
+call() { gdbus call --session --dest io.github.hoeenos.Batteries --object-path /io/github/hoeenos/Batteries --method "io.github.hoeenos.Batteries1.$1"; }
 export -f call
 env -u DISPLAY -u WAYLAND_DISPLAY DBUS_SYSTEM_BUS_ADDRESS=$addr XDG_STATE_HOME=$T/svc dbus-run-session --config-file="$T/session.conf" -- bash -c "
     '$HERE/hoeen-batteryd' & sleep 3

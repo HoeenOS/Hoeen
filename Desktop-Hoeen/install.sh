@@ -10,7 +10,7 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/hoeen-desktop
-LOGIN=/usr/share/gnome-shell/extensions/login-screen-hoeen@rettungsreifen
+LOGIN=/usr/share/gnome-shell/extensions/login-screen-hoeen@hoeenos
 MARK='# added by Login Screen Hoeen'
 
 if [ "$(id -u)" = 0 ]; then

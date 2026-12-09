@@ -19,9 +19,9 @@ import time
 from gi.repository import Gio, GLib
 
 PYTHON_RGBD, C_RGBD, WORK = sys.argv[1:4]
-BUS_NAME = 'io.github.rettungsreifen.Rgb'
-OBJECT_PATH = '/io/github/rettungsreifen/Rgb'
-INTERFACE = 'io.github.rettungsreifen.Rgb1'
+BUS_NAME = 'io.github.hoeenos.Rgb'
+OBJECT_PATH = '/io/github/hoeenos/Rgb'
+INTERFACE = 'io.github.hoeenos.Rgb1'
 SYSTEMCTL_LOG = os.environ['HOEEN_TEST_SYSTEMCTL_LOG']
 
 # ---------- the fake server ----------

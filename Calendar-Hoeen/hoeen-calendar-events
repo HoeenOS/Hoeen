@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Calendar Hoeen's events for Widgets Hoeen's Calendar widget, on the session bus as
-io.github.rettungsreifen.CalendarEvents (started at login, or by D-Bus when the widget asks). GNOME Shell keeps
+io.github.hoeenos.CalendarEvents (started at login, or by D-Bus when the widget asks). GNOME Shell keeps
 calendars out of its own process; this reads them with the Calendar app's code, from the same evolution-data-server,
 without the calendars hidden in the app.
 
@@ -27,8 +27,8 @@ from gi.repository import Gio, GLib, GLibUnix  # noqa: E402
 
 from hoeencalendar import store as st  # noqa: E402
 
-NAME = 'io.github.rettungsreifen.CalendarEvents'
-PATH = '/io/github/rettungsreifen/CalendarEvents'
+NAME = 'io.github.hoeenos.CalendarEvents'
+PATH = '/io/github/hoeenos/CalendarEvents'
 INTERFACE = NAME + '1'
 XML = f'''
 <node>
@@ -47,7 +47,7 @@ XML = f'''
 REMINDER_CHECK_SECONDS = 30
 REMINDER_LATE_SECONDS = 15 * 60
 NOTIFICATIONS = 'org.freedesktop.Notifications'
-APP = 'io.github.rettungsreifen.Calendar'
+APP = 'io.github.hoeenos.Calendar'
 
 
 def until_text(seconds):

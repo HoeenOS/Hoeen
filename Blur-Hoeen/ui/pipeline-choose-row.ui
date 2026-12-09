@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<interface domain="blur-hoeen@rettungsreifen">
+<interface domain="blur-hoeen@hoeenos">
   <template class="PipelineChooseRow" parent="AdwActionRow">
     <property name="title" translatable="yes">Pipeline</property>
     <property name="subtitle" translatable="yes">The pipeline to be used with this component.</property>

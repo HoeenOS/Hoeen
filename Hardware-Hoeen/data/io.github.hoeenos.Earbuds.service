@@ -1,4 +1,4 @@
 [D-BUS Service]
-Name=io.github.rettungsreifen.Earbuds
+Name=io.github.hoeenos.Earbuds
 Exec=/usr/lib/hardware-hoeen/hoeen-earbuds
 SystemdService=hoeen-earbuds.service

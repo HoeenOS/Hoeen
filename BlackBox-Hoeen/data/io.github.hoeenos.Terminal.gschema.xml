@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="hoeen-terminal">
-  <schema id="io.github.rettungsreifen.Terminal" path="/io/github/rettungsreifen/Terminal/">
+  <schema id="io.github.hoeenos.Terminal" path="/io/github/hoeenos/Terminal/">
     <!-- Hoeen: window size, remembering it and easy copy/paste are the settings Black Box had on this desktop;
          font, color schemes, opacity and padding give it the look of the MacTahoe theme -->
     <key name="window-width" type="u">
@@ -166,8 +166,8 @@
     </key>
   </schema>
 
-  <schema id="io.github.rettungsreifen.Terminal.terminal.search"
-    path="/io/github/rettungsreifen/Terminal/terminal/search/">
+  <schema id="io.github.hoeenos.Terminal.terminal.search"
+    path="/io/github/hoeenos/Terminal/terminal/search/">
     <key name="wrap-around" type="b">
       <default>true</default>
       <summary>Whether clicking next on the last search result should return to the first</summary>

@@ -21,7 +21,7 @@ from gi.repository import Gio, GLib, GLibUnix
 BLUEZ = 'org.bluez'
 DEVICE = 'org.bluez.Device1'
 ADAPTER = 'org.bluez.Adapter1'
-PROFILE_PATH = '/io/github/rettungsreifen/Batteries/profile'
+PROFILE_PATH = '/io/github/hoeenos/Batteries/profile'
 PROFILE_XML = '''
 <node>
   <interface name="org.bluez.Profile1">

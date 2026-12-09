@@ -40,7 +40,7 @@ Fork of [Vitals](https://github.com/corecoding/Vitals) whose dropdown is built f
 
 ![Vitals Hoeen](vitals-hoeen.png)
 
-Sensors, preferences and the top bar work as in upstream Vitals. The fork has its own UUID (`Vitals-Hoeen@rettungsreifen`) but keeps the `org.gnome.shell.extensions.vitals` settings schema, so an existing Vitals configuration carries over. Disable the original Vitals while using this one.
+Sensors, preferences and the top bar work as in upstream Vitals. The fork has its own UUID (`Vitals-Hoeen@hoeenos`) but keeps the `org.gnome.shell.extensions.vitals` settings schema, so an existing Vitals configuration carries over. Disable the original Vitals while using this one.
 
 
 The system monitor: the Vitals app
@@ -172,7 +172,7 @@ Vitals is a GNOME Shell extension for displaying your computer's temperature, vo
 Other GNOME Shell extensions can show Vitals' sensors without reading them again (Widgets Hoeen's Vitals widget does):
 
 ```js
-const vitals = Main.extensionManager.lookup('Vitals-Hoeen@rettungsreifen')?.stateObj;
+const vitals = Main.extensionManager.lookup('Vitals-Hoeen@hoeenos')?.stateObj;
 if (vitals?.sensorApiReady()) {
     const id = vitals.watchSensors(['_processor_usage_', '__temperature_max__'], readings => {
         // the readings that changed: {key, label, value (text as in the menu), number, format, type, style}

@@ -4,7 +4,7 @@
 # Run it again after changing the wallpaper.
 set -euo pipefail
 
-UUID=login-screen-hoeen@rettungsreifen
+UUID=login-screen-hoeen@hoeenos
 SRC=$(cd "$(dirname "$0")" && pwd)
 EXT=/usr/share/gnome-shell/extensions/$UUID
 PROFILE=/etc/dconf/profile/gdm
@@ -20,18 +20,6 @@ BRIGHTNESS=0.8
 if [ "$(id -u)" = 0 ]; then
     echo "Run this as your normal user; it uses sudo itself." >&2
     exit 1
-fi
-
-# MacTahoe Login Screen, the earlier name: its files go (its profile line is taken over)
-OLD_UUID=mactahoe-login-screen@rettungsreifen
-OLD_MARK='# added by MacTahoe Login Screen'
-if [ -e "/usr/share/gnome-shell/extensions/$OLD_UUID" ] || [ -e /etc/dconf/db/gdm.d/90-mactahoe-login-screen ]; then
-    echo "Replacing MacTahoe Login Screen"
-    sudo rm -rf "/usr/share/gnome-shell/extensions/$OLD_UUID" /usr/local/share/fonts/mactahoe-login-screen
-    sudo rm -f /etc/dconf/db/gdm.d/90-mactahoe-login-screen
-    if [ -e "$PROFILE" ] && grep -qx "$OLD_MARK" "$PROFILE"; then
-        sudo sed -i "s/^$OLD_MARK\$/$MARK/" "$PROFILE"
-    fi
 fi
 
 # your wallpaper (the dark one when the dark style is on), clock format and interface font

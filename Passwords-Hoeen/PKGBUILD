@@ -3,7 +3,7 @@
 
 pkgname=hoeen-passwords
 _basever=1.0
-pkgver=1.0.20261119.1800
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -36,11 +36,11 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-passwords/hoeenpasswords "$share/hoeenpasswords"
 
   install -Dm755 "$src/hoeen-passwords" "$pkgdir/usr/bin/hoeen-passwords"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Passwords.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Passwords.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Passwords.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Passwords.desktop"
   # what a .kdbx file is (KeePassXC's package says it too, where it is installed)
-  install -Dm644 "$src/data/io.github.rettungsreifen.Passwords.xml" \
-    "$pkgdir/usr/share/mime/packages/io.github.rettungsreifen.Passwords.xml"
+  install -Dm644 "$src/data/io.github.hoeenos.Passwords.xml" \
+    "$pkgdir/usr/share/mime/packages/io.github.hoeenos.Passwords.xml"
 
   # the browsers: KeePassXC-Browser's native messaging host is Passwords' proxy (Firefox; Chromium, Chrome, Edge),
   # and Firefox installs the extension

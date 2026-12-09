@@ -3,7 +3,7 @@
 
 pkgname=hoeen-photos
 _basever=1.0
-pkgver=1.0.20261119.1839
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -31,6 +31,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-photos/hoeenphotos "$share/hoeenphotos"
 
   install -Dm755 "$src/hoeen-photos" "$pkgdir/usr/bin/hoeen-photos"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Photos.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Photos.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Photos.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Photos.desktop"
 }

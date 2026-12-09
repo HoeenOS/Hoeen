@@ -20,7 +20,7 @@ locale.setlocale(locale.LC_NUMERIC, '')
 DECIMAL = locale.localeconv()['decimal_point'] or '.'
 GROUP = locale.localeconv()['thousands_sep'] or ('.' if DECIMAL == ',' else ',')
 
-APP_ID = 'io.github.rettungsreifen.Calculator'
+APP_ID = 'io.github.hoeenos.Calculator'
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 BASIC = [

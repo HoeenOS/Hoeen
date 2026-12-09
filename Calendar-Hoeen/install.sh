@@ -9,7 +9,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/hoeen-calendar
 APPS=${XDG_DATA_HOME:-$HOME/.local/share}/applications
-APP_ID=io.github.rettungsreifen.Calendar
+APP_ID=io.github.hoeenos.Calendar
 
 if [ "$(id -u)" = 0 ]; then
     echo "Run this as your normal user; it uses sudo itself." >&2

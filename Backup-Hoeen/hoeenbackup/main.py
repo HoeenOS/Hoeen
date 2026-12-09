@@ -24,7 +24,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from . import engine  # noqa: E402
 from .i18n import _  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Backup'
+APP_ID = 'io.github.hoeenos.Backup'
 HERE = os.path.dirname(os.path.abspath(__file__))
 UDISKS = 'org.freedesktop.UDisks2'
 

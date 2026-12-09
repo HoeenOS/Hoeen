@@ -25,7 +25,7 @@ from . import accounts as account_store  # noqa: E402
 from . import engine, message as messages  # noqa: E402
 from .store import Store  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Mail'
+APP_ID = 'io.github.hoeenos.Mail'
 HERE = os.path.dirname(os.path.abspath(__file__))
 FETCH_EVERY = 3 * 60
 READ_AFTER_MS = 1200

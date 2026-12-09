@@ -94,7 +94,7 @@ Install from this checkout:
 
     ./install.sh
 
-Then log out and back in. In the settings (the gear in the widget gallery, or `gnome-extensions prefs widgets-hoeen@rettungsreifen`) choose the
+Then log out and back in. In the settings (the gear in the widget gallery, or `gnome-extensions prefs widgets-hoeen@hoeenos`) choose the
 weather's place, which widgets to show and whether the Dynamic Island and the battery bubble are on; *Restore the Default Widgets* brings
 back the first arrangement. With Hardware Hoeen's GNOME
 Settings the settings are its Widgets page (`gnome-control-center widgets`), and both open that instead of the extension's own window.

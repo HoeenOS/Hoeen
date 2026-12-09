@@ -5,7 +5,7 @@
 # stays installed), and its settings are carried over when Tray Hoeen has none of its own yet.
 set -euo pipefail
 
-UUID=tray-hoeen@rettungsreifen
+UUID=tray-hoeen@hoeenos
 OLD_UUID=appindicatorsupport@rgcjonas.gmail.com
 OLD_SETTINGS=/org/gnome/shell/extensions/appindicator/
 SETTINGS=/org/gnome/shell/extensions/tray-hoeen/

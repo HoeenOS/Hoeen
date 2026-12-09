@@ -1,5 +1,5 @@
 {
-  "uuid": "search-hoeen@rettungsreifen",
+  "uuid": "search-hoeen@hoeenos",
   "name": "Search Hoeen",
   "description": "A search window like macOS's Spotlight: Super+Space, type, Enter. Finds apps, settings, files in the home folder, calculates, and searches the web; also what other apps' search providers find.",
   "shell-version": [

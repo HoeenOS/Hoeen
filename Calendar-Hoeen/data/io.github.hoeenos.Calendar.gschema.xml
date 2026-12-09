@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Calendar Hoeen. Which calendars are hidden counts for Widgets Hoeen's Calendar widget too. -->
 <schemalist>
-  <schema id="io.github.rettungsreifen.Calendar" path="/io/github/rettungsreifen/Calendar/">
+  <schema id="io.github.hoeenos.Calendar" path="/io/github/hoeenos/Calendar/">
     <key name="view" type="s">
       <choices>
         <choice value="day"/>

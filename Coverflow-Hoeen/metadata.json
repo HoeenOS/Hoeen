@@ -4,13 +4,13 @@
     "paypal": "DanielSheeler",
     "liberapay": "dsheeler"
   },
-  "gettext-domain": "coverflow-hoeen@rettungsreifen",
+  "gettext-domain": "coverflow-hoeen@hoeenos",
   "name": "Coverflow Hoeen",
   "settings-schema": "org.gnome.shell.extensions.coverflow-hoeen",
   "shell-version": [
     "51"
   ],
-  "uuid": "coverflow-hoeen@rettungsreifen",
+  "uuid": "coverflow-hoeen@hoeenos",
   "description": "Alt+Tab of the Hoeen desktop: the windows in a cover flow (or a timeline), with Blur Hoeen's blur behind them, set up like the desktop it was made on. A fork of Coverflow Alt-Tab by palatis, dmo60, dsheeler and others (GPL-3.0).",
   "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
   "forked-from": {

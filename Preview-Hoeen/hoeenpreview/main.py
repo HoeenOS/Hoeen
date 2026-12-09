@@ -40,7 +40,7 @@ from gi.repository import (Adw, Gdk, GdkPixbuf, Gio, GLib, Gly, GlyGtk4, GObject
 from . import livetext  # noqa: E402
 from .markup import MarkupEditor  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Preview'
+APP_ID = 'io.github.hoeenos.Preview'
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMAGE_TYPES = list(Gly.Loader.get_mime_types())
 BOTH_WAYS = GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE

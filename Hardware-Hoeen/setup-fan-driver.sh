@@ -64,8 +64,8 @@ bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
 
 def call(method, *args):
     params = GLib.Variant('(ss)', args) if args else None
-    reply = bus.call_sync('io.github.rettungsreifen.Fans', '/io/github/rettungsreifen/Fans',
-                          'io.github.rettungsreifen.Fans1', method, params, None, Gio.DBusCallFlags.NONE, -1, None)
+    reply = bus.call_sync('io.github.hoeenos.Fans', '/io/github/hoeenos/Fans',
+                          'io.github.hoeenos.Fans1', method, params, None, Gio.DBusCallFlags.NONE, -1, None)
     return json.loads(reply.unpack()[0]) if method == 'GetState' else None
 
 def first_fan():

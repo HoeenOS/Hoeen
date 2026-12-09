@@ -10,5 +10,5 @@ Actions=trash
 
 [Desktop Action trash]
 Name=Empty Trash
-Exec={extension_path}/dock-hoeen@rettungsreifen/apps/empty-trash.sh
+Exec={extension_path}/dock-hoeen@hoeenos/apps/empty-trash.sh
 Terminal=true

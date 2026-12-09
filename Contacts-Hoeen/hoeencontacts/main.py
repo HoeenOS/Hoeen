@@ -21,7 +21,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango  #
 from . import store as st  # noqa: E402
 from .i18n import _  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Contacts'
+APP_ID = 'io.github.hoeenos.Contacts'
 HERE = os.path.dirname(os.path.abspath(__file__))
 PHOTO_SIZE = 512
 BOTH_WAYS = GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE

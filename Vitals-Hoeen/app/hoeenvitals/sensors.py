@@ -51,8 +51,8 @@ class Hardware:
         """the names of the fans in GNOME Settings' Fans page (Hardware Hoeen's fan service), when it runs"""
         try:
             bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
-            reply = bus.call_sync('io.github.rettungsreifen.Fans', '/io/github/rettungsreifen/Fans',
-                                  'io.github.rettungsreifen.Fans1', 'GetState', None, GLib.VariantType('(s)'),
+            reply = bus.call_sync('io.github.hoeenos.Fans', '/io/github/hoeenos/Fans',
+                                  'io.github.hoeenos.Fans1', 'GetState', None, GLib.VariantType('(s)'),
                                   Gio.DBusCallFlags.NO_AUTO_START, 2000, None)
             state = json.loads(reply.unpack()[0])
             for sensor in state.get('sensors', []):

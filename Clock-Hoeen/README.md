@@ -47,4 +47,4 @@ Keys: Ctrl+N a city or an alarm (on their pages), Alt+1 … Alt+4 the pages, Ctr
 | `hoeenclock/alarms.py` | alarms and their editor |
 | `hoeenclock/stopwatch.py`, `hoeenclock/timer.py` | the stopwatch and the timer |
 | `hoeenclock/face.py` | the drawn clock face and the timer's ring |
-| `data/io.github.rettungsreifen.Clock.gschema.xml` | the settings: world clocks, alarms (JSON), timer, stopwatch |
+| `data/io.github.hoeenos.Clock.gschema.xml` | the settings: world clocks, alarms (JSON), timer, stopwatch |

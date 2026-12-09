@@ -1,7 +1,8 @@
-# Hoeen OS's image, built and published by GitHub as the update of every installed Hoeen: after a push to main that
-# changes what goes into it, every Tuesday (so Fedora's and Universal Blue's fixes reach installed systems also when
-# Hoeen itself didn't change), and by hand (Actions → Image → Run workflow). Signed with Hoeen's key, the secrets
-# SIGNING_KEY and SIGNING_PASSPHRASE: installed systems take nothing else (Image-Hoeen/publish.sh).
+# Hoeen OS's image and the same with NVIDIA's driver (for computers with an NVIDIA graphics card), built and published
+# by GitHub as the update of every installed Hoeen: after a push to main that changes what goes into them, every
+# Tuesday (so Fedora's and Universal Blue's fixes reach installed systems also when Hoeen itself didn't change), and by
+# hand (Actions → Image → Run workflow). Signed with Hoeen's key, the secrets SIGNING_KEY and SIGNING_PASSPHRASE:
+# installed systems take nothing else (Image-Hoeen/publish.sh).
 name: Image
 
 on:
@@ -54,11 +55,12 @@ jobs:
 
       - name: Room for the image
         run: |
-          # the base alone is about 9 GB, building needs about 25: the runner's toolchains go
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache \
-              /usr/local/share/boost /usr/share/swift /usr/local/share/powershell /usr/local/lib/node_modules
+          # the base alone is about 9 GB, building needs about 25: the runner's toolchains go, while the next steps run
+          # (deleting them takes minutes; the image step waits for it)
           sudo docker image prune --all --force > /dev/null || true
-          df -h /
+          nohup sh -c 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+              /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift /usr/local/share/powershell \
+              /usr/local/lib/node_modules; touch "$RUNNER_TEMP/room"' > /dev/null 2>&1 &
 
       - name: Tools
         run: |
@@ -123,9 +125,11 @@ jobs:
 
       - name: The image
         run: |
+          while [ ! -e "$RUNNER_TEMP/room" ]; do sleep 5; done
+          df -h /
           # shellcheck disable=SC2086
           sudo --preserve-env=XDG_CACHE_HOME,HOEEN_REPO_DIR,HOEEN_LAYER_CACHE,JOBS,BUILD_MEMORY \
-              ./Image-Hoeen/build.sh $BUILD_ARGS
+              ./Image-Hoeen/build.sh --nvidia $BUILD_ARGS
 
       - name: Keeping the compiled parts
         # also when the image failed: the parts built before that aren't compiled again next time
@@ -155,6 +159,9 @@ jobs:
           umask 077
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/hoeen.private"
           printf '%s' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/hoeen.passphrase"
-          sudo --preserve-env=REGISTRY_TOKEN,REGISTRY_USER SIGNING_KEY_FILE="$RUNNER_TEMP/hoeen.private" \
-              SIGNING_PASSPHRASE_FILE="$RUNNER_TEMP/hoeen.passphrase" ./Image-Hoeen/publish.sh
+          for variant in '' --nvidia; do
+            # shellcheck disable=SC2086
+            sudo --preserve-env=REGISTRY_TOKEN,REGISTRY_USER SIGNING_KEY_FILE="$RUNNER_TEMP/hoeen.private" \
+                SIGNING_PASSPHRASE_FILE="$RUNNER_TEMP/hoeen.passphrase" ./Image-Hoeen/publish.sh $variant
+          done
           rm -f "$RUNNER_TEMP/hoeen.private" "$RUNNER_TEMP/hoeen.passphrase"

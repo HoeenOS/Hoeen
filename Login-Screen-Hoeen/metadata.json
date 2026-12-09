@@ -1,5 +1,5 @@
 {
-  "uuid": "login-screen-hoeen@rettungsreifen",
+  "uuid": "login-screen-hoeen@hoeenos",
   "name": "Login Screen Hoeen",
   "description": "macOS-like GDM login screen, matching Lock Screen Hoeen: your wallpaper on every monitor, date and a large clock at the top and avatar, name and password field at the bottom of the main monitor. Runs in GDM's greeter only; GNOME's own authentication is left untouched.",
   "session-modes": [

@@ -297,7 +297,7 @@ export const MusicModel = GObject.registerClass({
 
 /* ---------- weather ---------- */
 
-const WEATHER_SCHEMA = 'io.github.rettungsreifen.Weather';
+const WEATHER_SCHEMA = 'io.github.hoeenos.Weather';
 
 // the settings of one of the Hoeen apps (Clock, Weather …), null while it isn't installed
 function appSettings(id) {
@@ -429,7 +429,7 @@ export const WeatherModel = GObject.registerClass({
 
 /* ---------- Vitals ---------- */
 
-const VITALS_UUID = 'Vitals-Hoeen@rettungsreifen';
+const VITALS_UUID = 'Vitals-Hoeen@hoeenos';
 const VITALS_HISTORY = 40;
 
 // The sensors the Vitals widgets show, read by the Vitals Hoeen extension (one reader for the panel and the
@@ -571,9 +571,9 @@ const UPOWER_DEVICE = 'org.freedesktop.UPower.Device';
 const UPOWER_DISPLAY_DEVICE = '/org/freedesktop/UPower/devices/DisplayDevice';
 const UPOWER_LINE_POWER = 1;
 const UPOWER_CHARGING = 1;
-const BATTERIES = 'io.github.rettungsreifen.Batteries';
-const BATTERIES_PATH = '/io/github/rettungsreifen/Batteries';
-const BATTERIES_INTERFACE = 'io.github.rettungsreifen.Batteries1';
+const BATTERIES = 'io.github.hoeenos.Batteries';
+const BATTERIES_PATH = '/io/github/hoeenos/Batteries';
+const BATTERIES_INTERFACE = 'io.github.hoeenos.Batteries1';
 const BATTERY_CHANGED_DELAY_MSEC = 150;
 
 export const BATTERY_LOW = 20;
@@ -747,7 +747,7 @@ export const BatteriesModel = GObject.registerClass({
 
 /* ---------- Clock Hoeen: world clocks, alarms ---------- */
 
-const CLOCK_SCHEMA = 'io.github.rettungsreifen.Clock';
+const CLOCK_SCHEMA = 'io.github.hoeenos.Clock';
 // an alarm missed while the computer slept or the shell restarted still rings this long after its time
 const ALARM_LATE_SECONDS = 15 * 60;
 const ALARM_CHECK_MAX_MSEC = 60 * 1000;
@@ -939,9 +939,9 @@ export const AlarmsModel = GObject.registerClass({
 
 /* ---------- Calendar Hoeen: events for the Calendar widget ---------- */
 
-const CALENDAR_EVENTS = 'io.github.rettungsreifen.CalendarEvents';
-const CALENDAR_EVENTS_PATH = '/io/github/rettungsreifen/CalendarEvents';
-const CALENDAR_EVENTS_INTERFACE = 'io.github.rettungsreifen.CalendarEvents1';
+const CALENDAR_EVENTS = 'io.github.hoeenos.CalendarEvents';
+const CALENDAR_EVENTS_PATH = '/io/github/hoeenos/CalendarEvents';
+const CALENDAR_EVENTS_INTERFACE = 'io.github.hoeenos.CalendarEvents1';
 const CALENDAR_REFRESH_SECONDS = 15 * 60;
 
 function localMidnight(dt) {
@@ -1067,9 +1067,9 @@ export const CalendarEventsModel = GObject.registerClass({
 
 /* ---------- Reminders Hoeen ---------- */
 
-const REMINDERS = 'io.github.rettungsreifen.Reminders.Service';
-const REMINDERS_PATH = '/io/github/rettungsreifen/Reminders/Service';
-const REMINDERS_INTERFACE = 'io.github.rettungsreifen.Reminders1';
+const REMINDERS = 'io.github.hoeenos.Reminders.Service';
+const REMINDERS_PATH = '/io/github/hoeenos/Reminders/Service';
+const REMINDERS_INTERFACE = 'io.github.hoeenos.Reminders1';
 
 // Reminders Hoeen's reminders, from its service (D-Bus started): asked only while a Reminders widget wants them.
 // 'changed' when they changed; lists is what the widgets' menu offers.

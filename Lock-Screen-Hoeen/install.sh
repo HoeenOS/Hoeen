@@ -1,18 +1,30 @@
 #!/bin/bash
 # Installs Lock Screen Hoeen for this user: a link to this checkout, and the extension in the
-# list of enabled extensions (GNOME Shell finds a new extension only when it starts: log out and back in). Replaces
-# MacTahoe Lock Screen (the earlier name).
+# list of enabled extensions (GNOME Shell finds a new extension only when it starts: log out and back in).
 set -euo pipefail
 
-UUID=lock-screen-hoeen@rettungsreifen
-OLD_UUID=mactahoe-lock-screen@rettungsreifen
+UUID=lock-screen-hoeen@hoeenos
 SRC=$(cd "$(dirname "$0")" && pwd)
 EXTENSIONS=~/.local/share/gnome-shell/extensions
 DEST=$EXTENSIONS/$UUID
 
 
 mkdir -p "$EXTENSIONS"
-[ -L "$EXTENSIONS/$OLD_UUID" ] && rm "$EXTENSIONS/$OLD_UUID"
+enabled=$(gsettings get org.gnome.shell enabled-extensions)
+# a link to this folder under another name (an earlier UUID of the extension) goes; in the list of enabled extensions
+# the new name takes its place
+for link in "$EXTENSIONS"/*; do
+    [ -L "$link" ] && [ "$link" != "$DEST" ] && [ "$(readlink -f "$link")" = "$(readlink -f "$SRC")" ] || continue
+    old=$(basename "$link")
+    rm "$link"
+    if [[ $enabled == *"'$UUID'"* ]]; then
+        enabled=${enabled//", '$old'"/}
+        enabled=${enabled//"'$old', "/}
+        enabled=${enabled//"'$old'"/}
+    else
+        enabled=${enabled//"'$old'"/"'$UUID'"}
+    fi
+done
 if [ -L "$DEST" ]; then
     ln -sfn "$SRC" "$DEST"
 elif [ -e "$DEST" ]; then
@@ -21,12 +33,7 @@ elif [ -e "$DEST" ]; then
 else
     ln -s "$SRC" "$DEST"
 fi
-
-# in the list of enabled extensions: in the old one's place, or added
-enabled=$(gsettings get org.gnome.shell enabled-extensions)
-if [[ $enabled == *"'$OLD_UUID'"* ]]; then
-    enabled=${enabled//"'$OLD_UUID'"/"'$UUID'"}
-elif [[ $enabled != *"'$UUID'"* ]]; then
+if [[ $enabled != *"'$UUID'"* ]]; then
     if [[ $enabled == "@as []" || $enabled == "[]" ]]; then
         enabled="['$UUID']"
     else

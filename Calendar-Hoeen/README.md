@@ -46,7 +46,7 @@ the app closes).
 | File | What it does |
 |---|---|
 | `hoeen-calendar` | starts the app (from here or from `/usr/share/hoeen-calendar`) |
-| `hoeen-calendar-events` | the events service for the Calendar widget (`io.github.rettungsreifen.CalendarEvents`) |
+| `hoeen-calendar-events` | the events service for the Calendar widget (`io.github.hoeenos.CalendarEvents`) |
 | `hoeencalendar/store.py` | calendars and events from evolution-data-server: occurrences, new, changed (one or all), deleted, importing |
 | `hoeencalendar/main.py` | the application and its window |
 | `hoeencalendar/month.py`, `week.py`, `year.py` | the views (drawn), the small month |

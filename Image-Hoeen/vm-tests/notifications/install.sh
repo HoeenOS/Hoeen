@@ -7,7 +7,7 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-ID=io.github.rettungsreifen.NotificationTest
+ID=io.github.hoeenos.NotificationTest
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 PROGRAM_DIR=$DATA/hoeen-notification-test
 PROGRAM=$PROGRAM_DIR/notification-test.py

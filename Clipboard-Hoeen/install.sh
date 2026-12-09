@@ -4,7 +4,7 @@
 # extension only when it starts, so it works after logging out and back in. (hoeen-shell brings it on new systems.)
 set -euo pipefail
 
-UUID=clipboard-hoeen@rettungsreifen
+UUID=clipboard-hoeen@hoeenos
 SRC=$(cd "$(dirname "$0")" && pwd)
 EXTENSIONS=~/.local/share/gnome-shell/extensions
 DEST=$EXTENSIONS/$UUID

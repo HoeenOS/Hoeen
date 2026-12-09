@@ -3,7 +3,7 @@
 
 pkgname=hoeen-calculator
 _basever=1.0
-pkgver=1.0.20261117.1855
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -27,6 +27,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-calculator/hoeencalculator "$share/hoeencalculator"
 
   install -Dm755 "$src/hoeen-calculator" "$pkgdir/usr/bin/hoeen-calculator"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Calculator.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Calculator.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Calculator.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Calculator.desktop"
 }

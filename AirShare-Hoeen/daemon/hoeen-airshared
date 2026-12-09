@@ -34,9 +34,9 @@ from gi.repository import Gio, GLib, GLibUnix
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from quickshare import QuickShareServer  # noqa: E402 -- beside this script
 
-BUS_NAME = 'io.github.rettungsreifen.AirShare'
-OBJECT_PATH = '/io/github/rettungsreifen/AirShare'
-INTERFACE = 'io.github.rettungsreifen.AirShare1'
+BUS_NAME = 'io.github.hoeenos.AirShare'
+OBJECT_PATH = '/io/github/hoeenos/AirShare'
+INTERFACE = 'io.github.hoeenos.AirShare1'
 INTERFACE_XML = f'''
 <node>
   <interface name="{INTERFACE}">
@@ -72,7 +72,7 @@ PROFILES = ('/etc/omdrop/owl-profiles', '/usr/lib/omdrop/owl-profiles')
 RECEIVER_UNIT = 'hoeen-airshare-receiver.service'
 IFACE = 'awdl0'
 NET = os.environ.get('HOEEN_AIRSHARE_SYSFS_NET', '/sys/class/net')
-APP_ID = 'io.github.rettungsreifen.AirShare'
+APP_ID = 'io.github.hoeenos.AirShare'
 ICON = 'hoeen-airshare-symbolic'
 
 CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), 'hoeen-airshare')

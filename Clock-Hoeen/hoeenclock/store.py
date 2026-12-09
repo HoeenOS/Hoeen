@@ -8,8 +8,8 @@ from functools import lru_cache
 
 from gi.repository import Gio, GLib
 
-SCHEMA = 'io.github.rettungsreifen.Clock'
-WIDGETS_UUID = 'widgets-hoeen@rettungsreifen'
+SCHEMA = 'io.github.hoeenos.Clock'
+WIDGETS_UUID = 'widgets-hoeen@hoeenos'
 USEC = 1_000_000
 
 

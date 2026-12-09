@@ -3,7 +3,7 @@
 
 pkgname=hoeen-disk-utility
 _basever=1.0
-pkgver=1.0.20261117.1855
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -29,6 +29,6 @@ package() {
   python -m compileall -q -d /usr/share/hoeen-disk-utility/hoeendiskutility "$share/hoeendiskutility"
 
   install -Dm755 "$src/hoeen-disk-utility" "$pkgdir/usr/bin/hoeen-disk-utility"
-  install -Dm644 "$src/data/io.github.rettungsreifen.DiskUtility.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.DiskUtility.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.DiskUtility.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.DiskUtility.desktop"
 }

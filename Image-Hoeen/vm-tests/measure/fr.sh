@@ -4,8 +4,8 @@
 # GNOME Settings' pages start them again and get answers. Run two minutes or more after login, in the VM's terminal:
 # curl -s http://10.0.2.2:8765/fr.sh | bash
 L=/usr/lib/hardware-hoeen
-call() { gdbus call --"$1" --dest "io.github.rettungsreifen.$2" --object-path "/io/github/rettungsreifen/$2" \
-    --method "io.github.rettungsreifen.${2}1.GetState"; }
+call() { gdbus call --"$1" --dest "io.github.hoeenos.$2" --object-path "/io/github/hoeenos/$2" \
+    --method "io.github.hoeenos.${2}1.GetState"; }
 {
 echo "== $(cut -d. -f1 /proc/uptime) s after boot"
 echo "== programs"; for p in hoeen-fand hoeen-rgbd hoeen-fan-detect; do echo "$p: $(file -b "$L/$p" | cut -d, -f1)"; done

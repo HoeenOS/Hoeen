@@ -2,7 +2,7 @@
 <!-- Clock Hoeen. The world clocks, alarms and the timer are also read by Widgets Hoeen (its Clock, Timer, Alarms and
      World Clock widgets); the alarms and the timer ring from there, so also while the app is closed. -->
 <schemalist>
-  <schema id="io.github.rettungsreifen.Clock" path="/io/github/rettungsreifen/Clock/">
+  <schema id="io.github.hoeenos.Clock" path="/io/github/hoeenos/Clock/">
     <key name="world-clocks" type="s">
       <default>'[]'</default>
       <summary>The world clocks, in order (JSON: [{name, country, tz}], tz an IANA time zone like "Asia/Tokyo")</summary>

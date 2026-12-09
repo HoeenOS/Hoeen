@@ -24,7 +24,7 @@ gi.require_version('GdkPixbuf', '2.0')
 gi.require_version('Graphene', '1.0')
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gst, Graphene, Gtk  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Camera'
+APP_ID = 'io.github.hoeenos.Camera'
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST = os.environ.get('HOEEN_CAMERA_TEST') == '1'
 STRIP = 24  # how many of the newest photos and videos the strip shows

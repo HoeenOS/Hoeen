@@ -16,7 +16,7 @@ BOTH_WAYS = GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREAT
 
 from . import store as notes  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Notes'
+APP_ID = 'io.github.hoeenos.Notes'
 HERE = os.path.dirname(os.path.abspath(__file__))
 from .store import CHECKED, UNCHECKED  # noqa: E402
 

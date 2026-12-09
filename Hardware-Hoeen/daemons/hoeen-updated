@@ -7,7 +7,7 @@
 # Runs as root on the system bus, started when asked (D-Bus activation) and ending after an idle minute; only on
 # systems booted from an image (/run/ostree-booted). Looking for and fetching updates needs no password (updates are
 # signed images, as on macOS for an administrator); going back and adding or removing packages ask for an
-# administrator's (polkit: io.github.rettungsreifen.updates.*). Updates themselves are installed at the next start: the
+# administrator's (polkit: io.github.hoeenos.updates.*). Updates themselves are installed at the next start: the
 # image is staged, the version before stays in the boot menu.
 #
 # --notify (in every user's session, hoeen-update-notify.service): a notification when an update is ready, with
@@ -22,19 +22,19 @@ import time
 
 from gi.repository import Gio, GLib, GLibUnix
 
-BUS_NAME = 'io.github.rettungsreifen.Updates'
-OBJECT_PATH = '/io/github/rettungsreifen/Updates'
-ACTION_UPDATE = 'io.github.rettungsreifen.updates.update'      # look for, fetch updates; automatic updates
-ACTION_ADMIN = 'io.github.rettungsreifen.updates.administer'   # go back, add or remove packages
+BUS_NAME = 'io.github.hoeenos.Updates'
+OBJECT_PATH = '/io/github/hoeenos/Updates'
+ACTION_UPDATE = 'io.github.hoeenos.updates.update'      # look for, fetch updates; automatic updates
+ACTION_ADMIN = 'io.github.hoeenos.updates.administer'   # go back, add or remove packages
 STATE = '/var/lib/hoeen-updated/state.json'
 CONFIG = '/etc/rpm-ostreed.conf'
 IDLE = 60                       # seconds without a call before it ends (D-Bus starts it again when asked)
-# Universal Blue's NVIDIA images sign the driver with this key; Secure Boot loads it once it is enrolled (MOK)
+# Universal Blue signs NVIDIA's driver (akmods) with this key; Secure Boot loads it once it is enrolled (MOK)
 NVIDIA_KEY = 'etc/pki/akmods/certs/akmods-ublue.der'
 MOK_PASSWORD = 'hoeen'
 INTERFACE_XML = '''
 <node>
-  <interface name="io.github.rettungsreifen.Updates">
+  <interface name="io.github.hoeenos.Updates">
     <method name="GetStatus"><arg type="s" name="status" direction="out"/></method>
     <method name="Check"/>
     <method name="Update"/>
@@ -85,7 +85,9 @@ def nvidia_image(image):
 
 
 def has_nvidia_card():
-    """an NVIDIA graphics card (PCI vendor 10de, class display: VGA or 3D controller)"""
+    """an NVIDIA graphics card the image with NVIDIA's driver serves (PCI vendor 10de, class display: VGA or 3D
+    controller): its driver is NVIDIA's open one, for the cards from Turing on (GeForce GTX 16 and RTX 20 and newer,
+    PCI device 1e00 and up); an older card keeps Fedora's own driver (nouveau)"""
     base = '/sys/bus/pci/devices'
     try:
         devices = os.listdir(base)
@@ -97,9 +99,11 @@ def has_nvidia_card():
                 vendor = f.read().strip()
             with open(os.path.join(base, device, 'class')) as f:
                 kind = f.read().strip()
-        except OSError:
+            with open(os.path.join(base, device, 'device')) as f:
+                model = int(f.read().strip(), 16)
+        except (OSError, ValueError):
             continue
-        if vendor == '0x10de' and kind[:6] in ('0x0300', '0x0302'):
+        if vendor == '0x10de' and kind[:6] in ('0x0300', '0x0302') and model >= 0x1e00:
             return True
     return False
 
@@ -454,7 +458,7 @@ def run_service():
             invocation.return_value(GLib.Variant('(s)', (json.dumps(service.status()),)))
             return
         if service.busy:
-            invocation.return_dbus_error('io.github.rettungsreifen.Updates.Busy', f'Busy: {service.busy}')
+            invocation.return_dbus_error('io.github.hoeenos.Updates.Busy', f'Busy: {service.busy}')
             return
         args = params.unpack()
         work = {'Check': (ACTION_UPDATE, service.check), 'Update': (ACTION_UPDATE, service.update),
@@ -466,12 +470,12 @@ def run_service():
 
         def authorized(yes):
             if not yes:
-                invocation.return_dbus_error('io.github.rettungsreifen.Updates.NotAuthorized', 'Not authorized')
+                invocation.return_dbus_error('io.github.hoeenos.Updates.NotAuthorized', 'Not authorized')
                 return
             try:
                 start()
             except (ValueError, OSError) as error:
-                invocation.return_dbus_error('io.github.rettungsreifen.Updates.Error', str(error))
+                invocation.return_dbus_error('io.github.hoeenos.Updates.Error', str(error))
                 return
             invocation.return_value(None)
         check_authorization(connection, sender, action, authorized)

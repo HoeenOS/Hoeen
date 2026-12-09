@@ -4,7 +4,7 @@
 
 pkgname=hoeen-reminders
 _basever=1.0
-pkgver=1.0.20261117.1855
+pkgver=1.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -35,11 +35,11 @@ package() {
 
   install -Dm755 "$src/hoeen-reminders" "$pkgdir/usr/bin/hoeen-reminders"
   install -Dm755 "$src/hoeen-reminders-service" "$pkgdir/usr/lib/hoeen-reminders/hoeen-reminders-service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Reminders.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Reminders.desktop"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Reminders.gschema.xml" \
-    "$pkgdir/usr/share/glib-2.0/schemas/io.github.rettungsreifen.Reminders.gschema.xml"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Reminders.Service.service" \
-    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Reminders.Service.service"
+  install -Dm644 "$src/data/io.github.hoeenos.Reminders.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.Reminders.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.Reminders.gschema.xml" \
+    "$pkgdir/usr/share/glib-2.0/schemas/io.github.hoeenos.Reminders.gschema.xml"
+  install -Dm644 "$src/data/io.github.hoeenos.Reminders.Service.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.hoeenos.Reminders.Service.service"
   install -Dm644 "$src/data/hoeen-reminders-service.desktop" "$pkgdir/etc/xdg/autostart/hoeen-reminders-service.desktop"
 }

@@ -25,7 +25,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gly, GlyGtk4, GObject, Gtk, Pango
 from . import importer  # noqa: E402
 from .library import Dates, Photo, Store, Thumbnails, pictures_folder, scan, screenshots_folder  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Photos'
+APP_ID = 'io.github.hoeenos.Photos'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIZES = (110, 165, 240)         # the grid's tile sizes (Ctrl + / −)
 SPACING = 3

@@ -2608,7 +2608,7 @@
  },
  "apps": [
   {
-   "id": "io.github.rettungsreifen.Files",
+   "id": "io.github.hoeenos.Files",
    "executable": "hoeen-files",
    "found": true,
    "memory": {
@@ -2628,7 +2628,7 @@
    "seconds": 28.01272136800003
   },
   {
-   "id": "io.github.rettungsreifen.TextEditor",
+   "id": "io.github.hoeenos.TextEditor",
    "executable": "hoeen-text-editor",
    "found": true,
    "memory": {
@@ -2648,7 +2648,7 @@
    "seconds": 28.02015043900002
   },
   {
-   "id": "io.github.rettungsreifen.Calculator",
+   "id": "io.github.hoeenos.Calculator",
    "executable": "hoeen-calculator",
    "found": true,
    "memory": {
@@ -2668,7 +2668,7 @@
    "seconds": 28.011393197000018
   },
   {
-   "id": "io.github.rettungsreifen.Clock",
+   "id": "io.github.hoeenos.Clock",
    "executable": "hoeen-clock",
    "found": true,
    "memory": {
@@ -2688,7 +2688,7 @@
    "seconds": 28.011541144999967
   },
   {
-   "id": "io.github.rettungsreifen.Calendar",
+   "id": "io.github.hoeenos.Calendar",
    "executable": "hoeen-calendar",
    "found": true,
    "memory": {
@@ -2708,7 +2708,7 @@
    "seconds": 28.022109613999987
   },
   {
-   "id": "io.github.rettungsreifen.Weather",
+   "id": "io.github.hoeenos.Weather",
    "executable": "hoeen-weather",
    "found": true,
    "memory": {
@@ -2728,7 +2728,7 @@
    "seconds": 28.02289444400003
   },
   {
-   "id": "io.github.rettungsreifen.Reminders",
+   "id": "io.github.hoeenos.Reminders",
    "executable": "hoeen-reminders",
    "found": true,
    "memory": {
@@ -2748,7 +2748,7 @@
    "seconds": 28.011750562999964
   },
   {
-   "id": "io.github.rettungsreifen.Notes",
+   "id": "io.github.hoeenos.Notes",
    "executable": "hoeen-notes",
    "found": true,
    "memory": {
@@ -2768,7 +2768,7 @@
    "seconds": 28.01115733300003
   },
   {
-   "id": "io.github.rettungsreifen.Preview",
+   "id": "io.github.hoeenos.Preview",
    "executable": "hoeen-preview",
    "found": true,
    "memory": {
@@ -2788,7 +2788,7 @@
    "seconds": 28.01119428800007
   },
   {
-   "id": "io.github.rettungsreifen.Player",
+   "id": "io.github.hoeenos.Player",
    "executable": "hoeen-player",
    "found": true,
    "memory": {
@@ -2808,7 +2808,7 @@
    "seconds": 28.01218630699998
   },
   {
-   "id": "io.github.rettungsreifen.Contacts",
+   "id": "io.github.hoeenos.Contacts",
    "executable": "hoeen-contacts",
    "found": true,
    "memory": {
@@ -2828,7 +2828,7 @@
    "seconds": 28.009776157000033
   },
   {
-   "id": "io.github.rettungsreifen.Backup",
+   "id": "io.github.hoeenos.Backup",
    "executable": "hoeen-backup",
    "found": true,
    "memory": {
@@ -2848,7 +2848,7 @@
    "seconds": 28.007437244000016
   },
   {
-   "id": "io.github.rettungsreifen.Chess",
+   "id": "io.github.hoeenos.Chess",
    "executable": "hoeen-chess",
    "found": true,
    "memory": {
@@ -2868,7 +2868,7 @@
    "seconds": 28.01733442300008
   },
   {
-   "id": "io.github.rettungsreifen.Fusion",
+   "id": "io.github.hoeenos.Fusion",
    "executable": "hoeen-fusion",
    "found": true,
    "memory": {
@@ -2888,7 +2888,7 @@
    "seconds": 28.007893058000036
   },
   {
-   "id": "io.github.rettungsreifen.DiskUtility",
+   "id": "io.github.hoeenos.DiskUtility",
    "executable": "hoeen-disk-utility",
    "found": true,
    "memory": {
@@ -2908,7 +2908,7 @@
    "seconds": 28.02180624199991
   },
   {
-   "id": "io.github.rettungsreifen.Vitals",
+   "id": "io.github.hoeenos.Vitals",
    "executable": "hoeen-vitals",
    "found": true,
    "memory": {
@@ -2928,7 +2928,7 @@
    "seconds": 28.01171398000008
   },
   {
-   "id": "io.github.rettungsreifen.Passwords",
+   "id": "io.github.hoeenos.Passwords",
    "executable": "hoeen-passwords",
    "found": true,
    "memory": {

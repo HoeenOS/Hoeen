@@ -6,7 +6,7 @@
 # the boot menu's look):
 # their /out, from build.sh's cache, as the named build contexts <stage>-out. Compiled only when one changed.
 
-ARG BASE=ghcr.io/ublue-os/silverblue-main:beta
+ARG BASE=ghcr.io/ublue-os/silverblue-main:45
 
 # ---------- the image: what changes seldom first, in layers of their own, so that a change of our apps redoes only
 # the last steps (and a VM fetches only those): the base (packages, Wine, the name, the boot splash with the

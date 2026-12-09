@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Copyright 2022 Paulo Queiroz -->
 <component type="desktop">
-  <id>io.github.rettungsreifen.Terminal</id>
+  <id>io.github.hoeenos.Terminal</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
@@ -48,7 +48,7 @@
     </screenshot>
   </screenshots>
 
-  <launchable type="desktop-id">io.github.rettungsreifen.Terminal.desktop</launchable>
+  <launchable type="desktop-id">io.github.hoeenos.Terminal.desktop</launchable>
 
   <categories>
     <category>Utility</category>

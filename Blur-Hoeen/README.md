@@ -8,7 +8,7 @@ choose.
 A fork of aunetx's [Blur my Shell](https://github.com/aunetx/blur-my-shell) (GPL-3.0, see `LICENSE`). The code is Blur
 my Shell's; what is ours:
 
-- its own name and settings (`blur-hoeen@rettungsreifen`, `org.gnome.shell.extensions.blur-hoeen` with the same
+- its own name and settings (`blur-hoeen@hoeenos`, `org.gnome.shell.extensions.blur-hoeen` with the same
   sub-schemas: `.overview`, `.panel`, `.dash-to-dock`, `.coverflow-alt-tab` …), so it can take Blur my Shell's place,
 - its defaults are the settings of the desktop it was made on (the top bar's blur is off there: Glass Panel Hoeen
   draws the bar's glass itself),

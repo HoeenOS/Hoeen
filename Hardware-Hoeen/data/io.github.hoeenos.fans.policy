@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <action id="io.github.rettungsreifen.fans.configure">
+  <action id="io.github.hoeenos.fans.configure">
     <description>Change fan speeds and fan curves</description>
     <description xml:lang="de">Lüfterdrehzahlen und Lüfterkurven ändern</description>
     <message>Authentication is required to change the fan settings</message>

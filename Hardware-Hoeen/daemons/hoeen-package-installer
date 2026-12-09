@@ -15,8 +15,8 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-BUS_NAME = 'io.github.rettungsreifen.Updates'
-OBJECT_PATH = '/io/github/rettungsreifen/Updates'
+BUS_NAME = 'io.github.hoeenos.Updates'
+OBJECT_PATH = '/io/github/hoeenos/Updates'
 
 GERMAN = {
     'Install “{name}”?': '„{name}“ installieren?',
@@ -207,7 +207,7 @@ class InstallerWindow(Adw.ApplicationWindow):
 
 class InstallerApp(Adw.Application):
     def __init__(self):
-        super().__init__(application_id='io.github.rettungsreifen.PackageInstaller',
+        super().__init__(application_id='io.github.hoeenos.PackageInstaller',
                          flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.NON_UNIQUE)
 
     def do_activate(self):

@@ -10,7 +10,7 @@
   ],
   "gettext-domain": "AppIndicatorExtension",
   "settings-schema": "org.gnome.shell.extensions.tray-hoeen",
-  "uuid": "tray-hoeen@rettungsreifen",
+  "uuid": "tray-hoeen@hoeenos",
   "name": "Tray Hoeen",
   "description": "The tray of the Hoeen desktop: the icons of apps that live in the background (Windows apps', Discord's, Steam's: AppIndicators, KDE's StatusNotifierItems and the old tray icons) in the top bar, with their menus. A fork of Ubuntu's AppIndicator and KStatusNotifierItem Support (GPL-2.0).",
   "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",

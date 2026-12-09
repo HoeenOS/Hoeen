@@ -29,7 +29,7 @@ except (ImportError, ValueError):
     EDataServer = None
 
 CONFIG = os.path.join(GLib.get_user_config_dir(), 'hoeen-mail', 'accounts.json')
-SCHEMA = Secret.Schema.new('io.github.rettungsreifen.Mail', Secret.SchemaFlags.NONE,
+SCHEMA = Secret.Schema.new('io.github.hoeenos.Mail', Secret.SchemaFlags.NONE,
                            {'account': Secret.SchemaAttributeType.STRING})
 ISPDB = 'https://autoconfig.thunderbird.net/v1.1/'
 

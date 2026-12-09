@@ -20,7 +20,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 from . import procs, sensors  # noqa: E402
 from .graph import Graph  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Vitals'
+APP_ID = 'io.github.hoeenos.Vitals'
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFRESH = 2  # seconds
 # Vitals' icons: next to the app when packaged, else the extension's in the checkout

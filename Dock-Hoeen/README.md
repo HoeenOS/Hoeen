@@ -8,7 +8,7 @@ comes back when the pointer pushes against the bottom edge).
 A fork of icedman's [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) (GPL-3.0, see `LICENSE`; its own
 README is `README.original.md`). The code is Dash2Dock's; what is ours:
 
-- its own name and settings (`dock-hoeen@rettungsreifen`, `org.gnome.shell.extensions.dock-hoeen`), so it can take
+- its own name and settings (`dock-hoeen@hoeenos`, `org.gnome.shell.extensions.dock-hoeen`), so it can take
   Dash2Dock's place,
 - its defaults are the settings of the desktop it was made on: the glass background, the size, the gap to the bottom
   edge, intellihide, the animations (a new install looks like that desktop),

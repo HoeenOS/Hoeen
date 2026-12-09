@@ -16,7 +16,7 @@ from .stopwatch import StopwatchPage  # noqa: E402
 from .timer import TimerPage  # noqa: E402
 from .world import WorldPage  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Clock'
+APP_ID = 'io.github.hoeenos.Clock'
 PAGES = [
     ('world', 'World Clock', 'globe-symbolic'),
     ('alarms', 'Alarms', 'alarm-symbolic'),

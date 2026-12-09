@@ -17,11 +17,11 @@ import sys
 
 from gi.repository import Gio, GLib
 
-BUS_NAME = 'io.github.rettungsreifen.Rgb'
-OBJECT_PATH = '/io/github/rettungsreifen/Rgb'
+BUS_NAME = 'io.github.hoeenos.Rgb'
+OBJECT_PATH = '/io/github/hoeenos/Rgb'
 INTERFACE_XML = '''
 <node>
-  <interface name="io.github.rettungsreifen.Rgb1">
+  <interface name="io.github.hoeenos.Rgb1">
     <method name="GetState">
       <arg type="s" name="state" direction="out"/>
     </method>
@@ -661,11 +661,11 @@ def run_service(service):
                 service.load_profile(params.unpack()[0])
             invocation.return_value(None)
         except (OSError, OpenRGBError, ValueError, KeyError, TypeError) as e:
-            invocation.return_dbus_error('io.github.rettungsreifen.Rgb1.Error', str(e))
+            invocation.return_dbus_error('io.github.hoeenos.Rgb1.Error', str(e))
 
     def on_bus_acquired(connection, _name):
         connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
-        service.on_devices_changed = lambda: connection.emit_signal(None, OBJECT_PATH, 'io.github.rettungsreifen.Rgb1',
+        service.on_devices_changed = lambda: connection.emit_signal(None, OBJECT_PATH, 'io.github.hoeenos.Rgb1',
                                                                     'DevicesChanged', None)
 
     loop = GLib.MainLoop()

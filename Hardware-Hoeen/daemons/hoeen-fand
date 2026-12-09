@@ -18,12 +18,12 @@ import time
 
 from gi.repository import Gio, GLib, GLibUnix
 
-BUS_NAME = 'io.github.rettungsreifen.Fans'
-OBJECT_PATH = '/io/github/rettungsreifen/Fans'
-POLKIT_ACTION = 'io.github.rettungsreifen.fans.configure'
+BUS_NAME = 'io.github.hoeenos.Fans'
+OBJECT_PATH = '/io/github/hoeenos/Fans'
+POLKIT_ACTION = 'io.github.hoeenos.fans.configure'
 INTERFACE_XML = '''
 <node>
-  <interface name="io.github.rettungsreifen.Fans1">
+  <interface name="io.github.hoeenos.Fans1">
     <method name="GetState">
       <arg type="s" name="state" direction="out"/>
     </method>
@@ -654,13 +654,13 @@ def run_service(service, bus_type, use_polkit):
 
         def apply(authorized):
             if not authorized:
-                invocation.return_dbus_error('io.github.rettungsreifen.Fans1.NotAuthorized', 'Not authorized')
+                invocation.return_dbus_error('io.github.hoeenos.Fans1.NotAuthorized', 'Not authorized')
                 return
             try:
                 service.set_fan(fan_id, json.loads(settings))
                 invocation.return_value(None)
             except (ValueError, TypeError, OSError) as e:
-                invocation.return_dbus_error('io.github.rettungsreifen.Fans1.Error', str(e))
+                invocation.return_dbus_error('io.github.hoeenos.Fans1.Error', str(e))
 
         if use_polkit:
             check_authorization(connection, sender, apply)

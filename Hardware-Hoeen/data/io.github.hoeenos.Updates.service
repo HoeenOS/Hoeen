@@ -1,5 +1,5 @@
 [D-BUS Service]
-Name=io.github.rettungsreifen.Updates
+Name=io.github.hoeenos.Updates
 Exec=/bin/false
 User=root
 SystemdService=hoeen-updated.service

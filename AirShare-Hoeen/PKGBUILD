@@ -4,7 +4,7 @@
 
 pkgname=airshare-hoeen
 _basever=2.0
-pkgver=2.0.20261119.1841
+pkgver=2.0.20261209.2217
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -68,10 +68,10 @@ package() {
   install -Dm644 "$src/data/hoeen-airshared.service" "$pkgdir/usr/lib/systemd/user/hoeen-airshared.service"
   install -Dm644 "$src/data/hoeen-airshare-receiver.service" \
     "$pkgdir/usr/lib/systemd/user/hoeen-airshare-receiver.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.AirShare.service" \
-    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.AirShare.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.AirShare.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.AirShare.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.AirShare.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.hoeenos.AirShare.service"
+  install -Dm644 "$src/data/io.github.hoeenos.AirShare.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.AirShare.desktop"
   install -Dm644 "$src/data/icons/hoeen-airshare-symbolic.svg" \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/hoeen-airshare-symbolic.svg"
 }

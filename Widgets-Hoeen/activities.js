@@ -5,13 +5,13 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 
-const AIRSHARE = 'io.github.rettungsreifen.AirShare';
-const AIRSHARE_PATH = '/io/github/rettungsreifen/AirShare';
-const AIRSHARE_INTERFACE = 'io.github.rettungsreifen.AirShare1';
+const AIRSHARE = 'io.github.hoeenos.AirShare';
+const AIRSHARE_PATH = '/io/github/hoeenos/AirShare';
+const AIRSHARE_INTERFACE = 'io.github.hoeenos.AirShare1';
 
-const BATTERIES = 'io.github.rettungsreifen.Batteries';
-const BATTERIES_PATH = '/io/github/rettungsreifen/Batteries';
-const BATTERIES_INTERFACE = 'io.github.rettungsreifen.Batteries1';
+const BATTERIES = 'io.github.hoeenos.Batteries';
+const BATTERIES_PATH = '/io/github/hoeenos/Batteries';
+const BATTERIES_INTERFACE = 'io.github.hoeenos.Batteries1';
 
 const UPOWER = 'org.freedesktop.UPower';
 const UPOWER_PATH = '/org/freedesktop/UPower';

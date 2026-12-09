@@ -5,7 +5,7 @@
 # settings are carried over when Dock Hoeen has none of its own yet.
 set -euo pipefail
 
-UUID=dock-hoeen@rettungsreifen
+UUID=dock-hoeen@hoeenos
 OLD_UUID=dash2dock-lite@icedman.github.com
 OLD_SETTINGS=/org/gnome/shell/extensions/dash2dock-lite/
 SETTINGS=/org/gnome/shell/extensions/dock-hoeen/

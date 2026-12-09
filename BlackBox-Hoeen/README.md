@@ -5,7 +5,7 @@ Fork of [Black Box](https://gitlab.gnome.org/raggesilver/blackbox) for the Hoeen
 (`main` follows upstream):
 
 - shown as **Terminal** with the icon theme's terminal (MacTahoe draws macOS's), command `hoeen-terminal`, app id
-  `io.github.rettungsreifen.Terminal`, so it runs next to the Black Box Flatpak and keeps its own settings
+  `io.github.hoeenos.Terminal`, so it runs next to the Black Box Flatpak and keeps its own settings
 - native instead of a Flatpak: the MacTahoe GTK 4 theme in `~/.config/gtk-4.0` applies (traffic lights, pill tabs,
   24 px corners), and the shell is your own bash with your `~/.bashrc` (fastfetch at the start and after `clear`)
 - its defaults are the settings Black Box had on this desktop (960 × 594, remember the window size, Ctrl+C / Ctrl+V

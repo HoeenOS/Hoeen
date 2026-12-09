@@ -7,7 +7,7 @@ lamp, and comes out of it again, the way macOS does it.
 A fork of hermes83's [Compiz alike magic lamp effect](https://github.com/hermes83/compiz-alike-magic-lamp-effect)
 (GPL-3.0, see `LICENSE`). The code is the original's; what is ours:
 
-- its own name and settings (`magic-lamp-hoeen@rettungsreifen`, `org.gnome.shell.extensions.magic-lamp-hoeen`; the
+- its own name and settings (`magic-lamp-hoeen@hoeenos`, `org.gnome.shell.extensions.magic-lamp-hoeen`; the
   original's settings lie under `/org/gnome/shell/extensions/ncom/…`, a typo of theirs, ours under
   `/org/gnome/shell/extensions/magic-lamp-hoeen/`), so it can take the original's place,
 - its defaults are the original's (the desktop it was made on changed none),

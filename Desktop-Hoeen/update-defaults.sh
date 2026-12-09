@@ -11,33 +11,33 @@ OUT=$HERE/defaults/00-hoeen
 
 # our extensions and forks (Tray Hoeen: apps' tray icons in the top bar, Windows apps' too), GSConnect (the phone link:
 # KDE Connect's protocol), GNOME's User Themes (the shell's MacTahoe theme); the login screen's runs only in GDM
-EXTENSIONS=(glass-panel-hoeen@rettungsreifen widgets-hoeen@rettungsreifen Vitals-Hoeen@rettungsreifen
-            lock-screen-hoeen@rettungsreifen airshare-hoeen@rettungsreifen dock-hoeen@rettungsreifen
-            blur-hoeen@rettungsreifen coverflow-hoeen@rettungsreifen wobbly-windows-hoeen@rettungsreifen
-            magic-lamp-hoeen@rettungsreifen user-theme@gnome-shell-extensions.gcampax.github.com
-            tray-hoeen@rettungsreifen clipboard-hoeen@rettungsreifen search-hoeen@rettungsreifen
+EXTENSIONS=(glass-panel-hoeen@hoeenos widgets-hoeen@hoeenos Vitals-Hoeen@hoeenos
+            lock-screen-hoeen@hoeenos airshare-hoeen@hoeenos dock-hoeen@hoeenos
+            blur-hoeen@hoeenos coverflow-hoeen@hoeenos wobbly-windows-hoeen@hoeenos
+            magic-lamp-hoeen@hoeenos user-theme@gnome-shell-extensions.gcampax.github.com
+            tray-hoeen@hoeenos clipboard-hoeen@hoeenos search-hoeen@hoeenos
             gsconnect@andyholmes.github.io)
 # the dock, like macOS's: Files first, then the browser, ours, GNOME Settings
-DOCK=(io.github.rettungsreifen.Files.desktop firefox.desktop io.github.rettungsreifen.Mail.desktop
-      io.github.rettungsreifen.Terminal.desktop
-      io.github.rettungsreifen.TextEditor.desktop io.github.rettungsreifen.Calendar.desktop
-      io.github.rettungsreifen.Reminders.desktop io.github.rettungsreifen.Notes.desktop io.github.rettungsreifen.Weather.desktop
-      io.github.rettungsreifen.Clock.desktop org.gnome.Settings.desktop)
+DOCK=(io.github.hoeenos.Files.desktop firefox.desktop io.github.hoeenos.Mail.desktop
+      io.github.hoeenos.Terminal.desktop
+      io.github.hoeenos.TextEditor.desktop io.github.hoeenos.Calendar.desktop
+      io.github.hoeenos.Reminders.desktop io.github.hoeenos.Notes.desktop io.github.hoeenos.Weather.desktop
+      io.github.hoeenos.Clock.desktop org.gnome.Settings.desktop)
 # the app grid's first page, in this order (the dash's apps are in the grid too: Glass Panel Hoeen): four folders
 # (folder id, its name: a desktop-directories file, so it is translated, and its apps), then four apps
 GRID=(Productivity Media Utilities Games
-      org.gnome.Settings.desktop org.gnome.Software.desktop io.github.rettungsreifen.Files.desktop firefox.desktop)
-PRODUCTIVITY=(io.github.rettungsreifen.Mail.desktop io.github.rettungsreifen.Reminders.desktop
-              io.github.rettungsreifen.Calendar.desktop
-              io.github.rettungsreifen.Contacts.desktop io.github.rettungsreifen.Notes.desktop io.github.rettungsreifen.Weather.desktop
-              io.github.rettungsreifen.TextEditor.desktop io.github.rettungsreifen.Clock.desktop
-              io.github.rettungsreifen.Calculator.desktop)
-MEDIA=(io.github.rettungsreifen.Photos.desktop io.github.rettungsreifen.Preview.desktop
-       io.github.rettungsreifen.Player.desktop io.github.rettungsreifen.Camera.desktop)
-UTILITIES=(io.github.rettungsreifen.Terminal.desktop io.github.rettungsreifen.DiskUtility.desktop
-           io.github.rettungsreifen.Vitals.desktop io.github.rettungsreifen.WindowsApps.desktop
-           io.github.rettungsreifen.Passwords.desktop io.github.rettungsreifen.Backup.desktop)
-GAMES=(io.github.rettungsreifen.Chess.desktop io.github.rettungsreifen.Fusion.desktop io.github.rettungsreifen.EpicGames.desktop)
+      org.gnome.Settings.desktop org.gnome.Software.desktop io.github.hoeenos.Files.desktop firefox.desktop)
+PRODUCTIVITY=(io.github.hoeenos.Mail.desktop io.github.hoeenos.Reminders.desktop
+              io.github.hoeenos.Calendar.desktop
+              io.github.hoeenos.Contacts.desktop io.github.hoeenos.Notes.desktop io.github.hoeenos.Weather.desktop
+              io.github.hoeenos.TextEditor.desktop io.github.hoeenos.Clock.desktop
+              io.github.hoeenos.Calculator.desktop)
+MEDIA=(io.github.hoeenos.Photos.desktop io.github.hoeenos.Preview.desktop
+       io.github.hoeenos.Player.desktop io.github.hoeenos.Camera.desktop)
+UTILITIES=(io.github.hoeenos.Terminal.desktop io.github.hoeenos.DiskUtility.desktop
+           io.github.hoeenos.Vitals.desktop io.github.hoeenos.WindowsApps.desktop
+           io.github.hoeenos.Passwords.desktop io.github.hoeenos.Backup.desktop)
+GAMES=(io.github.hoeenos.Chess.desktop io.github.hoeenos.Fusion.desktop io.github.hoeenos.EpicGames.desktop)
 # key by key: schema path, keys
 INTERFACE=(gtk-theme icon-theme cursor-theme color-scheme accent-color font-name)
 
@@ -113,7 +113,7 @@ print("app-picker-layout=[{" + items + "}]")' "${GRID[@]}"
     echo "monitor-cmd='hoeen-vitals'"
     echo "show-in-panel=false"
     echo
-    section /io/github/rettungsreifen/Terminal/
+    section /io/github/hoeenos/Terminal/
     echo
     # Files (and Nautilus, whose settings Files shares): small icons, as the Finder has them; Nautilus' own default is
     # medium (96 px icons, 32 px in the list)

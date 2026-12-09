@@ -12,8 +12,8 @@
 #     (setup.sh checks them): then --rebuild that part.
 # Options: --pull (the newest base image first), --base IMAGE (another base, e.g. ghcr.io/ublue-os/silverblue-main:45),
 # --rebuild PART[,PART…] or all (compiled anew though its key is known), --fresh-wine (the same as --rebuild wine),
-# --nvidia (the image for computers with an NVIDIA graphics card, localhost/hoeen-nvidia:latest: on Universal Blue's
-# image with NVIDIA's driver, signed with its key; Hoeen's update service switches such computers to it by itself).
+# --nvidia (also the image for computers with an NVIDIA graphics card, localhost/hoeen-nvidia:latest: the image with
+# NVIDIA's driver on top, Containerfile.nvidia; Hoeen's update service switches such computers to it by itself).
 # Then ./vm.sh makes a VM of it.
 set -euo pipefail
 
@@ -23,7 +23,9 @@ REPO=${HOEEN_REPO_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/hoeen-repo/x86_64}
 IMAGE=${HOEEN_IMAGE:-localhost/hoeen:latest}
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/hoeen-image/parts
 BASE=$(sed -n 's/^ARG BASE=//p' "$HERE/Containerfile.parts")
-NVIDIA_BASE=ghcr.io/ublue-os/silverblue-nvidia:beta
+NVIDIA_IMAGE=${HOEEN_NVIDIA_IMAGE:-localhost/hoeen-nvidia:latest}
+# NVIDIA's open driver, built by Universal Blue for each kernel of Fedora's (tags main-<fedora>-<kernel>)
+AKMODS=ghcr.io/ublue-os/akmods-nvidia-open
 # the parts that are only files (the compiled ones are built in the Containerfile; omdrop-owl's scripts come from
 # its package, its daemon is built there)
 PAYLOAD=(hoeen-shell hoeen-look hoeen-defaults
@@ -68,6 +70,7 @@ CONTEXTS=(--build-context settings-src="$TOP/Hardware-Hoeen/gnome-control-center
           --build-context branding-src="$TOP/Desktop-Hoeen/branding")
 
 pull=missing
+nvidia=
 base_digest=
 rebuild=()
 while [ $# -gt 0 ]; do
@@ -77,7 +80,7 @@ while [ $# -gt 0 ]; do
         --base-digest) base_digest=$2; shift ;;
         --rebuild) IFS=, read -r -a more <<< "$2"; rebuild+=("${more[@]}"); shift ;;
         --fresh-wine) rebuild+=(wine) ;;
-        --nvidia) BASE=$NVIDIA_BASE; IMAGE=${HOEEN_IMAGE:-localhost/hoeen-nvidia:latest} ;;
+        --nvidia) nvidia=1 ;;
         *) echo "Unknown option $1 (--pull, --base IMAGE, --base-digest DIGEST, --rebuild PART[,PART…]|all," \
                 "--fresh-wine, --nvidia)" >&2
            exit 1 ;;
@@ -183,7 +186,9 @@ sources_hash() { # the files' paths (from the project's top, so moving it change
 describe() { # what the part's key is made of
     local part=$1 entry name version
     echo "part $part"
-    echo "base $BASE"
+    # the base by its name without the tag (its beta and its release of the same Fedora are the same to the parts:
+    # what they are built against are the versions below)
+    echo "base ${BASE%:*}"
     grep '^fedora ' <<< "$facts"
     for entry in ${PACKAGES[$part]}; do
         name=${entry#installed:}
@@ -247,5 +252,17 @@ fi
 podman build --pull=never -t "$IMAGE" -f "$HERE/Containerfile" --build-arg BASE="$BASE" --build-arg VERSION="$version" \
     --build-arg BASE_DIGEST="$base_digest" --memory "$memory" --memory-swap "$memory" "${cache[@]}" "${outs[@]}" "$HERE"
 
+if [ -n "$nvidia" ]; then
+    fedora=$(awk '$1 == "fedora" {print $2}' <<< "$facts")
+    kernel=$(podman run --rm --pull=never "$IMAGE" rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)
+    echo "==> NVIDIA's driver for the kernel $kernel ($AKMODS:main-$fedora-$kernel)"
+    podman pull "$AKMODS:main-$fedora-$kernel"
+    akmods=$AKMODS@$(podman image inspect --format '{{.Digest}}' "$AKMODS:main-$fedora-$kernel")
+    podman pull -q "$akmods" > /dev/null
+    echo "==> Building $NVIDIA_IMAGE"
+    podman build --pull=never -t "$NVIDIA_IMAGE" -f "$HERE/Containerfile.nvidia" --build-arg HOEEN="$IMAGE" \
+        --build-arg AKMODS="$akmods" --memory "$memory" --memory-swap "$memory" "${cache[@]}" "$HERE"
+fi
+
 echo
-echo "==> Done: $IMAGE. A VM of it: ./vm.sh"
+echo "==> Done: $IMAGE${nvidia:+ and $NVIDIA_IMAGE}. A VM of it: ./vm.sh"

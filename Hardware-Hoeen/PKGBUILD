@@ -3,7 +3,7 @@
 
 pkgname=hardware-hoeen
 _basever=2.0
-pkgver=2.0.20261118.0802
+pkgver=2.0.20261209.2220
 pkgrel=1
 
 # the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
@@ -78,29 +78,29 @@ package() {
   # in a VM: GNOME Shell draws the pointer itself (else invisible with 3D acceleration until the first app starts)
   install -Dm755 "$src/data/60-hoeen-vm-cursor" "$pkgdir/usr/lib/systemd/user-environment-generators/60-hoeen-vm-cursor"
 
-  install -Dm644 "$src/data/io.github.rettungsreifen.Fans.conf" "$pkgdir/usr/share/dbus-1/system.d/io.github.rettungsreifen.Fans.conf"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Fans.service" \
-    "$pkgdir/usr/share/dbus-1/system-services/io.github.rettungsreifen.Fans.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Rgb.service" "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Rgb.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Batteries.service" \
-    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Batteries.service"
+  install -Dm644 "$src/data/io.github.hoeenos.Fans.conf" "$pkgdir/usr/share/dbus-1/system.d/io.github.hoeenos.Fans.conf"
+  install -Dm644 "$src/data/io.github.hoeenos.Fans.service" \
+    "$pkgdir/usr/share/dbus-1/system-services/io.github.hoeenos.Fans.service"
+  install -Dm644 "$src/data/io.github.hoeenos.Rgb.service" "$pkgdir/usr/share/dbus-1/services/io.github.hoeenos.Rgb.service"
+  install -Dm644 "$src/data/io.github.hoeenos.Batteries.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.hoeenos.Batteries.service"
   install -Dm644 "$src/data/hoeen-earbuds.service" "$pkgdir/usr/lib/systemd/user/hoeen-earbuds.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Earbuds.service" \
-    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Earbuds.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.fans.policy" \
-    "$pkgdir/usr/share/polkit-1/actions/io.github.rettungsreifen.fans.policy"
+  install -Dm644 "$src/data/io.github.hoeenos.Earbuds.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.hoeenos.Earbuds.service"
+  install -Dm644 "$src/data/io.github.hoeenos.fans.policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.hoeenos.fans.policy"
   # software update (only on Hoeen OS, booted from an image): updates, going back, added packages, the notification
   install -Dm644 "$src/data/hoeen-updated.service" "$pkgdir/usr/lib/systemd/system/hoeen-updated.service"
   install -Dm644 "$src/data/hoeen-update-notify.service" "$pkgdir/usr/lib/systemd/user/hoeen-update-notify.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Updates.conf" \
-    "$pkgdir/usr/share/dbus-1/system.d/io.github.rettungsreifen.Updates.conf"
-  install -Dm644 "$src/data/io.github.rettungsreifen.Updates.service" \
-    "$pkgdir/usr/share/dbus-1/system-services/io.github.rettungsreifen.Updates.service"
-  install -Dm644 "$src/data/io.github.rettungsreifen.updates.policy" \
-    "$pkgdir/usr/share/polkit-1/actions/io.github.rettungsreifen.updates.policy"
+  install -Dm644 "$src/data/io.github.hoeenos.Updates.conf" \
+    "$pkgdir/usr/share/dbus-1/system.d/io.github.hoeenos.Updates.conf"
+  install -Dm644 "$src/data/io.github.hoeenos.Updates.service" \
+    "$pkgdir/usr/share/dbus-1/system-services/io.github.hoeenos.Updates.service"
+  install -Dm644 "$src/data/io.github.hoeenos.updates.policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.hoeenos.updates.policy"
   # .rpm files open in the package installer (not in the app grid)
-  install -Dm644 "$src/data/io.github.rettungsreifen.PackageInstaller.desktop" \
-    "$pkgdir/usr/share/applications/io.github.rettungsreifen.PackageInstaller.desktop"
+  install -Dm644 "$src/data/io.github.hoeenos.PackageInstaller.desktop" \
+    "$pkgdir/usr/share/applications/io.github.hoeenos.PackageInstaller.desktop"
   # internal drives mounted at login, without a password (as Windows shows its drives)
   install -Dm644 "$src/data/90-hoeen-internal-drives.rules" "$pkgdir/usr/lib/udev/rules.d/90-hoeen-internal-drives.rules"
   install -Dm644 "$src/data/50-hoeen-internal-drives.rules" \

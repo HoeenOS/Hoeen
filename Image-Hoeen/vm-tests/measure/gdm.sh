@@ -11,6 +11,6 @@ for pid in $(grep -oE 'systemd\[[0-9]+\]' /tmp/started.txt | grep -oE '[0-9]+' |
 done
 echo "== gdm's processes now"; ps -u gdm -o pid=,rss=,args= | grep -iv 'grep' | cut -c1-120
 echo "== ours started for gdm (its log lines)"
-journalctl -b --no-pager -o short-monotonic _UID="$gdm" | grep -iE 'hoeen|rettungsreifen|openrgb|rgb-server' | head -25
+journalctl -b --no-pager -o short-monotonic _UID="$gdm" | grep -iE 'hoeen|hoeenos|openrgb|rgb-server' | head -25
 } > /tmp/gdm.txt 2>&1
 curl -sf -T /tmp/gdm.txt http://10.0.2.2:8765/upload/gdm.txt && echo "gdm: sent"

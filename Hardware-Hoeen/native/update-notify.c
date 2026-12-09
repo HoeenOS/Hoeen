@@ -11,8 +11,8 @@
 #include <gio/gio.h>
 #include <json-glib/json-glib.h>
 
-#define BUS_NAME "io.github.rettungsreifen.Updates"
-#define OBJECT_PATH "/io/github/rettungsreifen/Updates"
+#define BUS_NAME "io.github.hoeenos.Updates"
+#define OBJECT_PATH "/io/github/hoeenos/Updates"
 #define FIRST_ASK 120          /* seconds after login */
 #define ASK_EVERY 3600
 

@@ -22,7 +22,7 @@ gi.require_version('EDataServer', '1.2')
 gi.require_version('EDataServerUI4', '1.0')
 from gi.repository import Adw, EDataServer, EDataServerUI4, Gio, GLib, Gtk  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Accounts'
+APP_ID = 'io.github.hoeenos.Accounts'
 WAIT_SECONDS = 45      # for the server to answer and the first calendars and address books to come
 
 GERMAN = {

@@ -31,9 +31,9 @@
 #include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 
-#define BUS_NAME "io.github.rettungsreifen.Rgb"
-#define OBJECT_PATH "/io/github/rettungsreifen/Rgb"
-#define INTERFACE "io.github.rettungsreifen.Rgb1"
+#define BUS_NAME "io.github.hoeenos.Rgb"
+#define OBJECT_PATH "/io/github/hoeenos/Rgb"
+#define INTERFACE "io.github.hoeenos.Rgb1"
 #define HOST "127.0.0.1"
 #define PORT 6742
 #define PROTOCOL 4

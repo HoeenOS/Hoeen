@@ -7,6 +7,6 @@ After=network-online.target rpm-ostreed.service
 
 [Service]
 Type=dbus
-BusName=io.github.rettungsreifen.Updates
+BusName=io.github.hoeenos.Updates
 ExecStart=/usr/lib/hardware-hoeen/hoeen-updated
 StateDirectory=hoeen-updated

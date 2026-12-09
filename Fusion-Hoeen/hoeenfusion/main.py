@@ -21,7 +21,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango, PangoCairo  # noqa: E
 
 from .game import Game  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Fusion'
+APP_ID = 'io.github.hoeenos.Fusion'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAVED = os.path.join(GLib.get_user_data_dir(), 'hoeen-fusion', 'state.json')
 MOVE_MS = 190           # a move: sliding, then the new and the joined tiles grow in

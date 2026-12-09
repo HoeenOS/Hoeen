@@ -18,7 +18,7 @@
 #include "cc-vitals-resources.h"
 #include "shell/cc-application.h"
 
-#define VITALS_UUID "Vitals-Hoeen@rettungsreifen"
+#define VITALS_UUID "Vitals-Hoeen@hoeenos"
 #define VITALS_SCHEMA "org.gnome.shell.extensions.vitals"
 
 typedef enum {

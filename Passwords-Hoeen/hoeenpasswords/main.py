@@ -31,7 +31,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 from . import browser, vault, yubikey  # noqa: E402
 from .i18n import _  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Passwords'
+APP_ID = 'io.github.hoeenos.Passwords'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = os.path.join(GLib.get_user_config_dir(), 'hoeen-passwords', 'settings.json')
 LOCK_AFTER = 5 * 60        # seconds without use

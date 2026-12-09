@@ -12,7 +12,7 @@ gi.require_version('Adw', '1')
 gi.require_version('GtkSource', '5')
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, GtkSource  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.TextEditor'
+APP_ID = 'io.github.hoeenos.TextEditor'
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOTH_WAYS = GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE
 

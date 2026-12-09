@@ -7,7 +7,7 @@ The wobbly windows of the Hoeen desktop: a window wobbles like jelly while it is
 A fork of hermes83's [Compiz windows effect](https://github.com/hermes83/compiz-windows-effect) (GPL-3.0, see
 `LICENSE`). The code is the Compiz windows effect's; what is ours:
 
-- its own name and settings (`wobbly-windows-hoeen@rettungsreifen`,
+- its own name and settings (`wobbly-windows-hoeen@hoeenos`,
   `org.gnome.shell.extensions.wobbly-windows-hoeen`), so it can take the original's place,
 - its defaults are the settings of the desktop it was made on (the preset "R", 5 × 5 tiles).
 

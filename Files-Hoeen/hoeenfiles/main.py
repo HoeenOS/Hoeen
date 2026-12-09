@@ -34,7 +34,7 @@ from .pathbar import PathBar  # noqa: E402
 from .starred import STARRED_URI, Starred  # noqa: E402
 from .thumbs import Thumbnails, kind_of  # noqa: E402
 
-APP_ID = 'io.github.rettungsreifen.Files'
+APP_ID = 'io.github.hoeenos.Files'
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOOKMARKS = os.path.join(GLib.get_user_config_dir(), 'gtk-3.0', 'bookmarks')
 GNOME_COPIED = 'x-special/gnome-copied-files'

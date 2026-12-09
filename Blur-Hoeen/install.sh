@@ -5,7 +5,7 @@
 # are carried over when Blur Hoeen has none of its own yet.
 set -euo pipefail
 
-UUID=blur-hoeen@rettungsreifen
+UUID=blur-hoeen@hoeenos
 OLD_UUID=blur-my-shell@aunetx
 OLD_SETTINGS=/org/gnome/shell/extensions/blur-my-shell/
 SETTINGS=/org/gnome/shell/extensions/blur-hoeen/

@@ -16,7 +16,7 @@ app() {  # group, MB, pid, comm
     printf 'Name:\t%s\nVmRSS:\t%d kB\n' "$4" $(( $2 * 1024 )) > "$T/proc/$3/status"
     echo "$4" > "$T/proc/$3/comm"; echo 100 > "$T/proc/$3/oom_score_adj"
 }
-app 'app-gnome-io.github.rettungsreifen.Files-1234.scope' 300 101 python3
+app 'app-gnome-io.github.hoeenos.Files-1234.scope' 300 101 python3
 app 'app-gnome-unknown\x2dthing-99.scope' 1200 102 bigthing
 app 'vte-spawn-abc.scope' 50 103 make
 mkdir -p "$apps/session-stuff.service"

@@ -33,4 +33,4 @@ Keys: Ctrl+N a new contact, Ctrl+F search, Ctrl+W close, Ctrl+Q quit.
 | `hoeencontacts/store.py` | the address books and contacts from evolution-data-server, read and written as vCards |
 | `hoeencontacts/i18n.py` | the German texts |
 | `hoeencontacts/style.css` | the card's look |
-| `data/io.github.rettungsreifen.Contacts.desktop` | the launcher (opens .vcf files) |
+| `data/io.github.hoeenos.Contacts.desktop` | the launcher (opens .vcf files) |

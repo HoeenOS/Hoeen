@@ -1,4 +1,4 @@
 [D-BUS Service]
-Name=io.github.rettungsreifen.Batteries
+Name=io.github.hoeenos.Batteries
 Exec=/usr/lib/hardware-hoeen/hoeen-batteryd
 SystemdService=hoeen-batteryd.service

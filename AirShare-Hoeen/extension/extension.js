@@ -11,9 +11,9 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 // hoeen-airshared, D-Bus activated when switched on (or a setting changes); while off it isn't running (it ends a
 // minute after the last use), so its state then comes from the file it leaves (STATE_FILE), not from waking it
 const STATE_FILE = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'hoeen-airshare', 'state.json']);
-const BUS_NAME = 'io.github.rettungsreifen.AirShare';
-const OBJECT_PATH = '/io/github/rettungsreifen/AirShare';
-const INTERFACE = 'io.github.rettungsreifen.AirShare1';
+const BUS_NAME = 'io.github.hoeenos.AirShare';
+const OBJECT_PATH = '/io/github/hoeenos/AirShare';
+const INTERFACE = 'io.github.hoeenos.AirShare1';
 
 const ICON = 'hoeen-airshare-symbolic';
 const TICK_SEC = 15;
