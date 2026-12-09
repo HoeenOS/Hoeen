@@ -17,6 +17,8 @@ on:
       - 'Image-Hoeen/vm.sh'
       - 'Image-Hoeen/vm-agent.py'
       - 'Image-Hoeen/vm-tests/**'
+      - 'Image-Hoeen/iso/**'
+      - '.github/workflows/iso.yml'
       - 'Installer-Hoeen/**'
       - 'ISO-Hoeen/**'
       - 'VM-Hoeen/**'
@@ -111,13 +113,19 @@ jobs:
           REBUILD: ${{ github.event.inputs.rebuild }}
         run: |
           # a push is built on the base of the image published before: only what changed in Hoeen is new, so the
-          # update is small; the weekly and the hand-started builds take Universal Blue's newest base
+          # update is small; the weekly and the hand-started builds take Universal Blue's newest base, and so does a
+          # push that changes the base (another image or tag in Containerfile.parts)
           args=(--pull)
           if [ "$EVENT" = push ]; then
-            digest=$(sudo skopeo inspect docker://ghcr.io/hoeenos/hoeen:latest 2> /dev/null \
-                | python3 -c 'import json, sys; print(json.load(sys.stdin)["Labels"].get("org.opencontainers.image.base.digest", ""))' \
-                || true)
-            [ -n "$digest" ] && args=(--base-digest "$digest")
+            read -r name digest < <(sudo skopeo inspect docker://ghcr.io/hoeenos/hoeen:latest 2> /dev/null \
+                | python3 -c 'import json, sys; l = json.load(sys.stdin)["Labels"]; print(l.get("org.opencontainers.image.base.name", "-"), l.get("org.opencontainers.image.base.digest", ""))' \
+                || true) || true
+            base=$(sed -n 's/^ARG BASE=//p' Image-Hoeen/Containerfile.parts)
+            if [ -n "${digest:-}" ] && [ "$name" = "$base" ]; then
+              args=(--base-digest "$digest")
+            else
+              echo "The image published before was built on ${name:-?}, now the base is $base"
+            fi
           fi
           [ -n "$REBUILD" ] && args+=(--rebuild "$REBUILD")
           echo "BUILD_ARGS=${args[*]}" >> "$GITHUB_ENV"
