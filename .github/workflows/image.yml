@@ -72,12 +72,24 @@ jobs:
           docker run --rm -v "$PWD":/src:ro -v "$HOEEN_REPO_DIR":/out docker.io/library/archlinux:latest \
               /src/Image-Hoeen/ci/payload-packages.sh /out
 
+      # the compiled parts of the run before, as one archive root made and root unpacks: the files come back with the
+      # owners and modes they were built with (podman's layer cache counts them: from a cache the runner's user
+      # unpacked, every step from the first part on was built anew, and the update was the whole image)
       - name: The compiled parts of the run before
         uses: actions/cache/restore@v6
         with:
-          path: /home/runner/hoeen-cache/hoeen-image/parts
-          key: parts-${{ github.run_id }}
-          restore-keys: parts-
+          path: /home/runner/hoeen-parts.tar
+          key: parts-tar-${{ github.run_id }}
+          restore-keys: parts-tar-
+
+      - name: Unpacking them
+        run: |
+          sudo mkdir -p /home/runner/hoeen-cache/hoeen-image
+          if [ -f /home/runner/hoeen-parts.tar ]; then
+            sudo tar --numeric-owner -xpf /home/runner/hoeen-parts.tar -C /home/runner/hoeen-cache/hoeen-image
+            rm -f /home/runner/hoeen-parts.tar
+          fi
+          sudo ls /home/runner/hoeen-cache/hoeen-image/parts 2> /dev/null || echo "none yet"
 
       - name: Logging in to the registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login --username "${{ github.actor }}" --password-stdin ghcr.io
@@ -110,17 +122,18 @@ jobs:
         # also when the image failed: the parts built before that aren't compiled again next time
         if: always()
         run: |
-          sudo find /home/runner/hoeen-cache/hoeen-image/parts -mindepth 2 -maxdepth 2 -name '.new.*' \
-              -exec rm -rf {} + 2> /dev/null || true
-          sudo mkdir -p /home/runner/hoeen-cache/hoeen-image/parts
-          sudo chown -R runner: /home/runner/hoeen-cache
-          du -sh /home/runner/hoeen-cache/hoeen-image/parts
+          parts=/home/runner/hoeen-cache/hoeen-image/parts
+          sudo find "$parts" -mindepth 2 -maxdepth 2 -name '.new.*' -exec rm -rf {} + 2> /dev/null || true
+          sudo mkdir -p "$parts"
+          sudo tar --numeric-owner -cf /home/runner/hoeen-parts.tar -C /home/runner/hoeen-cache/hoeen-image parts
+          sudo chown runner: /home/runner/hoeen-parts.tar
+          ls -la /home/runner/hoeen-parts.tar
 
       - uses: actions/cache/save@v6
         if: always()
         with:
-          path: /home/runner/hoeen-cache/hoeen-image/parts
-          key: parts-${{ github.run_id }}
+          path: /home/runner/hoeen-parts.tar
+          key: parts-tar-${{ github.run_id }}
 
       - name: Publishing it, signed
         env:

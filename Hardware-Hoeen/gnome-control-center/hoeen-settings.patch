@@ -29,7 +29,7 @@ index 5731c00..edf276f 100644
                title: _("Global S_hortcuts");
                subtitle: _("Global actions that have been registered for use");
 diff --git a/panels/applications/cc-applications-panel.c b/panels/applications/cc-applications-panel.c
-index fbaddea..0b585ad 100644
+index fbaddea..b7d984e 100644
 --- a/panels/applications/cc-applications-panel.c
 +++ b/panels/applications/cc-applications-panel.c
 @@ -28,9 +28,11 @@
@@ -352,14 +352,14 @@ index fbaddea..0b585ad 100644
  
      self->location_settings = g_settings_new ("org.gnome.system.location");
      self->privacy_settings = g_settings_new ("org.gnome.desktop.privacy");
-@@ -1891,6 +2109,7 @@ cc_applications_panel_init (CcApplicationsPanel *self)
-         g_signal_connect (self->manager, "app-filter-changed", G_CALLBACK (app_filter_changed_cb), self);
+@@ -1892,6 +2110,7 @@ cc_applications_panel_init (CcApplicationsPanel *self)
  #endif
      populate_applications (self);
-+    load_app_details (self);
  
++    load_app_details (self);
      self->monitor = g_app_info_monitor_get ();
      self->monitor_id =
+         g_signal_connect_object (self->monitor, "changed", G_CALLBACK (apps_changed), self, G_CONNECT_SWAPPED);
 diff --git a/panels/applications/cc-applications-row.blp b/panels/applications/cc-applications-row.blp
 index 834219c..60430ae 100644
 --- a/panels/applications/cc-applications-row.blp
