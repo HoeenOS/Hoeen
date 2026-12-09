@@ -20,7 +20,7 @@ and once it has started, so that from then on it takes only images signed with H
     rpm-ostree rebase ostree-image-signed:docker://ghcr.io/hoeenos/hoeen:latest
     systemctl reboot
 
-The image is big (about 4.5 GB to download, 11 GB on the disk), the first start asks for the desktop's widgets and
+The image is big (about 5 GB to download, 11 GB on the disk), the first start asks for the desktop's widgets and
 Vitals in the top bar. Computers with an NVIDIA graphics card are switched to `ghcr.io/hoeenos/hoeen-nvidia` by Hoeen's
 update service once that image is published beside the normal one.
 

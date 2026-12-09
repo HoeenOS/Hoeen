@@ -50,7 +50,7 @@ jobs:
       JOBS: 4
       BUILD_MEMORY: 12g
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Room for the image
         run: |
@@ -73,7 +73,7 @@ jobs:
               /src/Image-Hoeen/ci/payload-packages.sh /out
 
       - name: The compiled parts of the run before
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /home/runner/hoeen-cache/hoeen-image/parts
           key: parts-${{ github.run_id }}
@@ -116,7 +116,7 @@ jobs:
           sudo chown -R runner: /home/runner/hoeen-cache
           du -sh /home/runner/hoeen-cache/hoeen-image/parts
 
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: always()
         with:
           path: /home/runner/hoeen-cache/hoeen-image/parts
