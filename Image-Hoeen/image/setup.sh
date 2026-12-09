@@ -123,6 +123,24 @@ grep -qx 'DefaultZone=hoeen-public' /etc/firewalld/firewalld.conf || { echo "fir
 firewall-offline-cmd --check-config > /dev/null || { echo "firewalld doesn't take Hoeen's zones" >&2; exit 1; }
 systemctl is-enabled -q firewalld.service || systemctl enable firewalld.service
 
+# ---- Hoeen's updates: images from Hoeen's registry (ghcr.io/hoeenos) only when signed with Hoeen's key, as Universal
+# Blue's own are checked (the public key: image/files/etc/pki/containers/hoeen.pub; where the signatures are:
+# registries.d/hoeen.yaml; the private key only where the images are published: publish.sh) ----
+python3 - <<'EOF'
+import json, os
+path = '/etc/containers/policy.json'
+with open(path) as f:
+    policy = json.load(f)
+policy.setdefault('transports', {}).setdefault('docker', {})['ghcr.io/hoeenos'] = [{
+    'type': 'sigstoreSigned', 'keyPath': '/etc/pki/containers/hoeen.pub',
+    'signedIdentity': {'type': 'matchRepository'}}]
+with open(path + '.new', 'w') as f:
+    json.dump(policy, f, indent=4)
+    f.write('\n')
+os.replace(path + '.new', path)
+EOF
+grep -q 'BEGIN PUBLIC KEY' /etc/pki/containers/hoeen.pub || { echo "Hoeen's public key is missing" >&2; exit 1; }
+
 # ---- the test VM (vm.sh update): QEMU's guest agent may run /usr/libexec/hoeen-vm-update unconfined (Fedora's
 # switch for the agent's own hooks; the agent runs only in a VM whose host asks for it), not rpm-ostree itself.
 # -N: no policy to load into a running kernel while the image is built ----

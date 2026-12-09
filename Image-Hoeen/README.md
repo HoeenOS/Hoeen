@@ -53,9 +53,7 @@ already are, and shows what works on Fedora and what needs work.
   Universal Blue's `silverblue-nvidia`, NVIDIA's driver signed with its key). Hoeen's software update service (Hardware
   Hoeen's `hoeen-updated`, GNOME Settings → System → Software Update) switches a computer with such a card to it by
   itself, as an update, when that image is published beside the normal one; with Secure Boot it asks for the driver's
-  key at the next start. Updates themselves come from where the image was installed from: until a registry publishes
-  the images (a scheduled build), a computer gets none, Fedora's security fixes included: they reach Hoeen computers
-  only in a new build of the image.
+  key at the next start. `./publish.sh --nvidia` publishes it (GitHub's workflow doesn't build it yet).
 - The image's last stage is layered by how often things change: the base (`image/setup-base.sh`: packages, Wine,
   the name, the boot splash and its initramfs, about 2.5 GB) first, then GNOME Settings and the first start's setup,
   then our parts (the payload) and the quick rest (`image/setup.sh`). A change of our apps rebuilds and sends only
@@ -74,13 +72,27 @@ already are, and shows what works on Fedora and what needs work.
   the desktop for each kind of desktop notification (normal, low, critical, buttons, resident, transient, image,
   sound, progress, many at once, long text, an app's own, Do Not Disturb), installed into the VM user's home with its
   `install.sh`; what each should do in its README.
-- Signed updates: `vm.sh` signs every push (sigstore, as Universal Blue signs its images) with a key it makes once in
-  `~/.local/share/hoeen-signing` (`HOEEN_SIGNING` for another place; the passphrase beside it), and hands the VM its
-  public key: from then on the VM follows `ostree-image-signed:docker://10.0.2.2:5000/hoeen:latest` and refuses an
-  image without that signature ("A signature was required, but no signature exists"). For Hoeen's own registry the
-  same: its public key in `image/files/etc/pki/containers/`, a `sigstoreSigned` entry for it in
-  `/etc/containers/policy.json`, `use-sigstore-attachments` in `/etc/containers/registries.d/`, the private key only
-  in the build server's secrets.
+- Publishing: `./publish.sh` puts the image built last up as the update of every Hoeen, signed with Hoeen's key
+  (sigstore, as Universal Blue signs its images), at `ghcr.io/hoeenos/hoeen:<version>` and then `:latest`;
+  `--nvidia` the NVIDIA image as `ghcr.io/hoeenos/hoeen-nvidia`. The version is Fedora's and the build's time
+  (`45.20261209.0156`; `HOEEN_VERSION=…` for another), in the image's label `org.opencontainers.image.version` with
+  its other labels (the Containerfile's end: Universal Blue's are overwritten, its `quay.expires-after` too). GitHub
+  does the same after each push to `main` that changes the image, every Tuesday and by hand
+  (`../.github/workflows/image.yml`: `ci/payload-packages.sh` builds the payload's packages in an Arch container,
+  `HOEEN_LAYER_CACHE` keeps the layers of unchanged steps in `ghcr.io/hoeenos/hoeen-cache`, so they stay the same
+  and updates small). Installed systems take an image from there only with that signature: its public key is
+  `image/files/etc/pki/containers/hoeen.pub`, setup.sh adds a `sigstoreSigned` entry for `ghcr.io/hoeenos` to
+  `/etc/containers/policy.json`, `image/files/etc/containers/registries.d/hoeen.yaml` says where the signatures are.
+  The private key is `~/.local/share/hoeen-signing/hoeen.private` with its passphrase beside it (`HOEEN_SIGNING` for
+  another folder), and the repository's secrets `SIGNING_KEY` and `SIGNING_PASSPHRASE`: keep a copy of it somewhere
+  safe, without it no installed Hoeen takes an update any more.
+- Signed updates in the VM: `vm.sh` signs every push to the local registry with a key of its own, made once
+  (`~/.local/share/hoeen-signing/hoeen-vm.*`, never Hoeen's), and hands the VM its public key: from then on the VM
+  follows `ostree-image-signed:docker://10.0.2.2:5000/hoeen:latest` and refuses an image without that signature ("A
+  signature was required, but no signature exists"). `./vm.sh online` lets the VM follow `ghcr.io/hoeenos/hoeen`
+  instead, as an installed Hoeen does (the image's `hoeen-vm-update --online`: it adds the policy entry itself, as a
+  VM whose `/etc/containers/policy.json` was changed keeps its own in ostree's merge of `/etc`), and restarts it: from
+  then on its Software Update page finds what GitHub publishes.
 - Kept lean (measured in the VM: `vm-tests/measure`; setup.sh, setup-base.sh, `image/files`, Desktop-Hoeen's
   `defaults/10-hoeen-lean`): GNOME's session no longer starts GNOME Software's background service (102 MB; Hoeen's
   update service and Universal Blue's timers do the updates, Software starts when opened), the file indexer, the SIM

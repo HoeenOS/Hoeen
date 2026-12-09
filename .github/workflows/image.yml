@@ -1,0 +1,124 @@
+# Hoeen OS's image, built and published by GitHub as the update of every installed Hoeen: after a push to main that
+# changes what goes into it, every Tuesday (so Fedora's and Universal Blue's fixes reach installed systems also when
+# Hoeen itself didn't change), and by hand (Actions → Image → Run workflow). Signed with Hoeen's key, the secrets
+# SIGNING_KEY and SIGNING_PASSPHRASE: installed systems take nothing else (Image-Hoeen/publish.sh).
+name: Image
+
+on:
+  push:
+    branches: [main]
+    # what doesn't go into the image (a build of it would be an update of every Hoeen for nothing)
+    paths-ignore:
+      - '**/*.md'
+      - 'LICENSE'
+      - '**/previews/**'
+      - 'Desktop-Hoeen/branding/png/**'
+      - 'Image-Hoeen/vm.sh'
+      - 'Image-Hoeen/vm-agent.py'
+      - 'Image-Hoeen/vm-tests/**'
+      - 'Installer-Hoeen/**'
+      - 'ISO-Hoeen/**'
+      - 'VM-Hoeen/**'
+  schedule:
+    - cron: '17 3 * * 2'
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: 'Compile these parts anew (build.sh --rebuild: wine when Fedora has a newer Wine, all, …)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    env:
+      # build.sh keeps the compiled parts here (restored from the run before: only a changed part is compiled)
+      XDG_CACHE_HOME: /home/runner/hoeen-cache
+      HOEEN_REPO_DIR: /home/runner/hoeen-packages
+      # the image's layers from and to the registry: unchanged steps keep their layers, so updates stay small
+      HOEEN_LAYER_CACHE: ghcr.io/hoeenos/hoeen-cache
+      # the runner is ours alone: all its cores, most of its memory
+      JOBS: 4
+      BUILD_MEMORY: 12g
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Room for the image
+        run: |
+          # the base alone is about 9 GB, building needs about 25: the runner's toolchains go
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache \
+              /usr/local/share/boost /usr/share/swift /usr/local/share/powershell /usr/local/lib/node_modules
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q podman skopeo libarchive-tools util-linux
+          podman --version
+
+      - name: The payload's packages (in an Arch Linux container)
+        run: |
+          mkdir -p "$HOEEN_REPO_DIR"
+          docker run --rm -v "$PWD":/src:ro -v "$HOEEN_REPO_DIR":/out docker.io/library/archlinux:latest \
+              /src/Image-Hoeen/ci/payload-packages.sh /out
+
+      - name: The compiled parts of the run before
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/hoeen-cache/hoeen-image/parts
+          key: parts-${{ github.run_id }}
+          restore-keys: parts-
+
+      - name: Logging in to the registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login --username "${{ github.actor }}" --password-stdin ghcr.io
+
+      - name: The base
+        env:
+          EVENT: ${{ github.event_name }}
+          REBUILD: ${{ github.event.inputs.rebuild }}
+        run: |
+          # a push is built on the base of the image published before: only what changed in Hoeen is new, so the
+          # update is small; the weekly and the hand-started builds take Universal Blue's newest base
+          args=(--pull)
+          if [ "$EVENT" = push ]; then
+            digest=$(sudo skopeo inspect docker://ghcr.io/hoeenos/hoeen:latest 2> /dev/null \
+                | python3 -c 'import json, sys; print(json.load(sys.stdin)["Labels"].get("org.opencontainers.image.base.digest", ""))' \
+                || true)
+            [ -n "$digest" ] && args=(--base-digest "$digest")
+          fi
+          [ -n "$REBUILD" ] && args+=(--rebuild "$REBUILD")
+          echo "BUILD_ARGS=${args[*]}" >> "$GITHUB_ENV"
+          echo "build.sh ${args[*]}"
+
+      - name: The image
+        run: |
+          # shellcheck disable=SC2086
+          sudo --preserve-env=XDG_CACHE_HOME,HOEEN_REPO_DIR,HOEEN_LAYER_CACHE,JOBS,BUILD_MEMORY \
+              ./Image-Hoeen/build.sh $BUILD_ARGS
+          # the parts' cache is saved as the runner's user
+          sudo chown -R runner: /home/runner/hoeen-cache
+
+      - name: Publishing it, signed
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+        run: |
+          [ -n "$SIGNING_KEY" ] || { echo "The secret SIGNING_KEY is missing" >&2; exit 1; }
+          umask 077
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/hoeen.private"
+          printf '%s' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/hoeen.passphrase"
+          sudo --preserve-env=REGISTRY_TOKEN,REGISTRY_USER SIGNING_KEY_FILE="$RUNNER_TEMP/hoeen.private" \
+              SIGNING_PASSPHRASE_FILE="$RUNNER_TEMP/hoeen.passphrase" ./Image-Hoeen/publish.sh
+          rm -f "$RUNNER_TEMP/hoeen.private" "$RUNNER_TEMP/hoeen.passphrase"

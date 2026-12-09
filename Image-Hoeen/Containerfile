@@ -54,3 +54,20 @@ COPY --from=grubtheme-out . /
 COPY image/files/ /
 COPY image/setup.sh /tmp/hoeen/image/setup.sh
 RUN /tmp/hoeen/image/setup.sh && rm -rf /tmp/hoeen && bootc container lint
+# what the image is, in place of Universal Blue's words about its base (whose version, logo and "expires after four
+# weeks" it would carry on): the version (build.sh: Fedora's release, the day and time of the build) is what the
+# Software Update page shows; the base it was built on (GitHub's workflow builds a push on the same one)
+ARG VERSION=
+ARG BASE
+ARG BASE_DIGEST=
+LABEL org.opencontainers.image.title="Hoeen OS" \
+      org.opencontainers.image.description="A GNOME desktop on Fedora Atomic in the look of MacTahoe, with apps of its own" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.source="https://github.com/HoeenOS/Hoeen" \
+      org.opencontainers.image.url="https://github.com/HoeenOS/Hoeen" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later" \
+      org.opencontainers.image.base.name="${BASE}" \
+      org.opencontainers.image.base.digest="${BASE_DIGEST}" \
+      io.artifacthub.package.readme-url="https://raw.githubusercontent.com/HoeenOS/Hoeen/main/README.md" \
+      io.artifacthub.package.logo-url="" \
+      quay.expires-after=""

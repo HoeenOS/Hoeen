@@ -1,0 +1,4 @@
+# Hoeen's images carry their signatures beside them in the registry (sigstore attachments), as Universal Blue's do
+docker:
+  ghcr.io/hoeenos:
+    use-sigstore-attachments: true

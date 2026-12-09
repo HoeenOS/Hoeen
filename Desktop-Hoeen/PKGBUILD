@@ -8,7 +8,7 @@
 
 pkgbase=hoeen-desktop
 pkgname=(hoeen-shell hoeen-look hoeen-defaults hoeen-desktop hoeen-keyring)
-pkgver=1.20261206.2106
+pkgver=1.20261209.0127
 pkgrel=1
 arch=(any)
 url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
@@ -103,9 +103,11 @@ package_hoeen-shell() {
   for dir in "${_extensions[@]}"; do
     uuid=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["uuid"])' "$_root/$dir/metadata.json")
     install -d "$ext/$uuid"
+    # without what only the READMEs show (their pictures: Vitals' animation alone is 12.7 MB)
     rsync -a --no-owner --no-group --chmod=Dgo+rx,Fgo+r \
       --exclude /install.sh --exclude /uninstall.sh --exclude '/README*.md' --exclude /AGENTS.md \
       --exclude /CHANGELOG.md --exclude gschemas.compiled --exclude __pycache__ --exclude .git --exclude /app \
+      --exclude /howtouse.gif --exclude /vitals-hoeen.png --exclude '/preview*.png' \
       "$_root/$dir/" "$ext/$uuid/"
     if [ -d "$ext/$uuid/schemas" ]; then
       glib-compile-schemas --strict "$ext/$uuid/schemas"

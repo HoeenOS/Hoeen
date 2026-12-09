@@ -68,15 +68,18 @@ CONTEXTS=(--build-context settings-src="$TOP/Hardware-Hoeen/gnome-control-center
           --build-context branding-src="$TOP/Desktop-Hoeen/branding")
 
 pull=missing
+base_digest=
 rebuild=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --pull) pull=newer ;;
         --base) BASE=$2; shift ;;
+        --base-digest) base_digest=$2; shift ;;
         --rebuild) IFS=, read -r -a more <<< "$2"; rebuild+=("${more[@]}"); shift ;;
         --fresh-wine) rebuild+=(wine) ;;
         --nvidia) BASE=$NVIDIA_BASE; IMAGE=${HOEEN_IMAGE:-localhost/hoeen-nvidia:latest} ;;
-        *) echo "Unknown option $1 (--pull, --base IMAGE, --rebuild PART[,PART…]|all, --fresh-wine, --nvidia)" >&2
+        *) echo "Unknown option $1 (--pull, --base IMAGE, --base-digest DIGEST, --rebuild PART[,PART…]|all," \
+                "--fresh-wine, --nvidia)" >&2
            exit 1 ;;
     esac
     shift
@@ -124,10 +127,21 @@ memory_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 memory=${BUILD_MEMORY:-$(( memory_kb / 2 / 1024 > 6144 ? memory_kb / 2 / 1024 : 6144 ))m}
 
 # ---------- the base, and the versions the parts are built against ----------
-if [ "$pull" = newer ] || ! podman image exists "$BASE"; then
+# --base-digest: the base as it was then, under its usual name (so the parts' keys stay the same). GitHub's workflow
+# builds a push on the base of the image published before: only what changed in Hoeen is new, the update is small
+if [ -n "$base_digest" ]; then
+    echo "==> The base image $BASE as it was at $base_digest"
+    if podman pull "${BASE%:*}@$base_digest"; then
+        podman tag "${BASE%:*}@$base_digest" "$BASE"
+    else
+        echo "==> Not there any more: the newest" >&2
+        podman pull "$BASE"
+    fi
+elif [ "$pull" = newer ] || ! podman image exists "$BASE"; then
     echo "==> The base image $BASE"
     podman pull "$BASE"
 fi
+base_digest=$(podman image inspect --format '{{.Digest}}' "$BASE")
 installed=() repo=()
 for part in "${PARTS[@]}"; do
     for entry in ${PACKAGES[$part]}; do
@@ -216,13 +230,22 @@ for part in "${PARTS[@]}"; do
         | while read -r _ old; do rm -rf "${old:?}" "$old.info"; done
 done
 
-echo "==> Building $IMAGE"
+# the version: Fedora's release, the day and the time of the build (UTC), e.g. 45.20261209.1430
+version=${HOEEN_VERSION:-$(awk '$1 == "fedora" {print $2}' <<< "$facts").$(date -u +%Y%m%d.%H%M)}
+echo "==> Building $IMAGE ($version)"
 outs=()
 for part in "${PARTS[@]}"; do
     outs+=(--build-context "$part-out=$CACHE/$part/${KEY[$part]}")
 done
-podman build --pull=never -t "$IMAGE" -f "$HERE/Containerfile" --build-arg BASE="$BASE" \
-    --memory "$memory" --memory-swap "$memory" "${outs[@]}" "$HERE"
+# HOEEN_LAYER_CACHE=REGISTRY/REPOSITORY: the image's layers also from and to a registry (GitHub's workflow, which
+# starts empty each time): a step whose instructions and inputs didn't change keeps its layer, so an update brings
+# installed systems only the layers that changed
+cache=()
+if [ -n "${HOEEN_LAYER_CACHE:-}" ]; then
+    cache=(--layers --cache-from "$HOEEN_LAYER_CACHE" --cache-to "$HOEEN_LAYER_CACHE")
+fi
+podman build --pull=never -t "$IMAGE" -f "$HERE/Containerfile" --build-arg BASE="$BASE" --build-arg VERSION="$version" \
+    --build-arg BASE_DIGEST="$base_digest" --memory "$memory" --memory-swap "$memory" "${cache[@]}" "${outs[@]}" "$HERE"
 
 echo
 echo "==> Done: $IMAGE. A VM of it: ./vm.sh"

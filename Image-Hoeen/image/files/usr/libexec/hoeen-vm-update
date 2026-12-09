@@ -1,18 +1,23 @@
 #!/bin/bash
 # Test VM only (Image-Hoeen/vm.sh update runs it through QEMU's guest agent): Hoeen OS follows the image in the local
 # registry of the computer the VM runs on (QEMU's address for it, 10.0.2.2:5000) and switches to its newest;
-# --reboot then restarts into it. SELinux keeps the guest agent from running rpm-ostree; this file alone it may run
-# unconfined (setup.sh: its label and the switch virt_qemu_ga_run_unconfined).
+# --online instead follows Hoeen's registry (ghcr.io/hoeenos/hoeen:latest), as an installed computer does (vm.sh
+# online); --reboot then restarts into it. SELinux keeps the guest agent from running rpm-ostree; this file alone it
+# may run unconfined (setup.sh: its label and the switch virt_qemu_ga_run_unconfined).
 set -euo pipefail
 
 TARGET=ostree-unverified-registry:10.0.2.2:5000/hoeen:latest
 KEY=
+ONLINE=
 
 case "${1:-}" in
     ''|--reboot) ;;
+    # Hoeen's own images, checked with Hoeen's key (the image's policy; added here too where the VM's policy.json was
+    # changed for the local registry: then /etc keeps it and doesn't take the image's newer one)
+    --online) ONLINE=1; TARGET=ostree-image-signed:docker://ghcr.io/hoeenos/hoeen:latest ;;
     # the public key the host signs its pushes with (base64 of its .pub): from then on only images signed with it
     --key) KEY=${2:?the key}; TARGET=ostree-image-signed:docker://10.0.2.2:5000/hoeen:latest ;;
-    *) echo "Usage: hoeen-vm-update [--reboot | --key BASE64-PUBLIC-KEY]" >&2; exit 2 ;;
+    *) echo "Usage: hoeen-vm-update [--reboot | --key BASE64-PUBLIC-KEY | --online]" >&2; exit 2 ;;
 esac
 if ! systemd-detect-virt --vm --quiet; then
     echo "hoeen-vm-update is for Hoeen OS in a virtual machine only" >&2
@@ -42,6 +47,22 @@ with open(path) as f:
 policy.setdefault('transports', {}).setdefault('docker', {})['10.0.2.2:5000/hoeen'] = [{
     'type': 'sigstoreSigned', 'keyPath': '/etc/pki/containers/hoeen-vm.pub',
     'signedIdentity': {'type': 'remapIdentity', 'prefix': '10.0.2.2:5000/hoeen', 'signedPrefix': '127.0.0.1:5000/hoeen'}}]
+with open(path + '.new', 'w') as f:
+    json.dump(policy, f, indent=4)
+os.replace(path + '.new', path)
+PY
+fi
+if [ -n "$ONLINE" ]; then
+    [ -s /etc/pki/containers/hoeen.pub ] || install -D -m 644 /usr/etc/pki/containers/hoeen.pub /etc/pki/containers/hoeen.pub
+    [ -s /etc/containers/registries.d/hoeen.yaml ] || \
+        install -D -m 644 /usr/etc/containers/registries.d/hoeen.yaml /etc/containers/registries.d/hoeen.yaml
+    python3 - <<'PY'
+import json, os
+path = '/etc/containers/policy.json'
+with open(path) as f:
+    policy = json.load(f)
+policy.setdefault('transports', {}).setdefault('docker', {})['ghcr.io/hoeenos'] = [{
+    'type': 'sigstoreSigned', 'keyPath': '/etc/pki/containers/hoeen.pub', 'signedIdentity': {'type': 'matchRepository'}}]
 with open(path + '.new', 'w') as f:
     json.dump(policy, f, indent=4)
 os.replace(path + '.new', path)

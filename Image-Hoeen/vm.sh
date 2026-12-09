@@ -13,6 +13,10 @@
 #                  a new disk; only the first start's setup needs a new disk (./vm.sh disk). Its Software Update page
 #                  then finds the updates pushed there, as a computer finds them in Hoeen's registry. The pushes are
 #                  signed (a key made once in ~/.local/share/hoeen-signing) and the VM takes only signed ones.
+#   ./vm.sh online the running VM follows Hoeen's registry (ghcr.io/hoeenos/hoeen:latest, publish.sh puts the updates
+#                  there), as an installed computer does: it switches to the newest image there (checked with Hoeen's
+#                  key) and restarts; from then on its Software Update page finds what is published. ./vm.sh update
+#                  takes it back to the local registry.
 #   The VM has a second disk (data.qcow2, empty at first: erase it in Disk Utility), for the drives inside a computer.
 #   --no-gl        without 3D acceleration: then QEMU can take screenshots of it (qmp.sock: screendump)
 #   --headless     without a window (for scripts: screenshots through qmp.sock, commands through the guest agent)
@@ -110,6 +114,30 @@ update_vm() {
     agent /usr/libexec/hoeen-vm-update --reboot || true
 }
 
+online_vm() {
+    agent() { python3 "$HERE/vm-agent.py" "$DIR/guest-agent.sock" "$@"; }
+    agent /usr/bin/true || exit 1
+    if ! agent /usr/bin/grep -q -- --online /usr/libexec/hoeen-vm-update; then
+        echo "The VM's image can't follow Hoeen's registry yet: ./vm.sh update brings it a newer one first." >&2
+        exit 1
+    fi
+    echo "==> The VM switches to Hoeen's registry (ghcr.io/hoeenos/hoeen:latest)"
+    local status
+    for try in 1 2 3 4 5 6; do
+        status=0
+        agent /usr/libexec/hoeen-vm-update --online || status=$?
+        [ "$status" = 0 ] && break
+        if [ "$try" = 6 ]; then
+            echo "The VM couldn't switch (six tries; its messages are above)." >&2
+            exit 1
+        fi
+        echo "==> Again in 30 seconds (try $((try + 1)) of 6)"
+        sleep 30
+    done
+    echo "==> Restarting the VM into it"
+    agent /usr/libexec/hoeen-vm-update --reboot || true
+}
+
 make_disk() {
     mkdir -p "$DIR"
     # the user of the VM (bootc-image-builder makes it), in the wheel group: sudo works
@@ -154,6 +182,7 @@ for arg in "$@"; do
     case "$arg" in
         disk) make_disk; exit 0 ;;
         update) update_vm; exit 0 ;;
+        online) online_vm; exit 0 ;;
         fresh) fresh=yes ;;
         --no-gl) GL=no ;;
         --headless) headless=yes; GL=no ;;
@@ -163,7 +192,7 @@ for arg in "$@"; do
             format=raw
             [[ "$file" == *.qcow2 ]] && format=qcow2
             disks+=(-drive "file=$file,format=$format,if=virtio,discard=unmap") ;;
-        *) echo "Unknown command $arg (disk, fresh, update, --no-gl, --headless, --disk=FILE)" >&2; exit 1 ;;
+        *) echo "Unknown command $arg (disk, fresh, update, online, --no-gl, --headless, --disk=FILE)" >&2; exit 1 ;;
     esac
 done
 [ "$fresh" = yes ] && rm -f "$RUN" "$VARS"
