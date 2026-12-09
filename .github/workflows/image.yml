@@ -65,6 +65,15 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q podman skopeo libarchive-tools util-linux
           podman --version
+          # overlay, not vfs: with vfs every step of a build copies the whole system (about two minutes a step)
+          driver=$(sudo podman info --format '{{.Store.GraphDriverName}}')
+          echo "podman's storage: $driver"
+          if [ "$driver" != overlay ]; then
+            printf '[storage]\ndriver = "overlay"\nrunroot = "/run/containers/storage"\ngraphroot = "/var/lib/containers/storage"\n' \
+                | sudo tee /etc/containers/storage.conf > /dev/null
+            sudo podman system reset --force > /dev/null
+            echo "now: $(sudo podman info --format '{{.Store.GraphDriverName}}')"
+          fi
 
       - name: The payload's packages (in an Arch Linux container)
         run: |
