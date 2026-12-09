@@ -77,13 +77,17 @@ ARG DEPS
 ARG JOBS
 # build.sh --fresh-wine changes it: Fedora's Wine got newer since this stage was built
 ARG WINE_REFRESH=0
+# its source from Fedora's repositories, else from Koji (a new Wine can be in the updates before its source is in the
+# source repositories)
 RUN set -eux; \
     echo "refresh: $WINE_REFRESH"; \
     dnf -y install rpm-build gcc make flex bison autoconf mingw64-gcc mingw32-gcc python3 librsvg2-tools ImageMagick \
         'dnf5-command(download)'; \
     version=$(dnf repoquery --latest-limit 1 --qf '%{version}-%{release}' wine-core.x86_64); \
-    top=/tmp/rpmbuild; mkdir -p "$top"; \
-    cd /tmp; dnf -y download --source --destdir /tmp "wine-$version"; \
+    top=/tmp/rpmbuild; mkdir -p "$top"; koji=https://kojipkgs.fedoraproject.org/packages; \
+    cd /tmp; dnf -y download --source --destdir /tmp "wine-$version" || true; \
+    ls wine-*.src.rpm > /dev/null 2>&1 \
+        || curl -fsSLO "$koji/wine/${version%-*}/${version#*-}/src/wine-$version.src.rpm"; \
     rpm -i --define "_topdir $top" wine-*.src.rpm; \
     rpmbuild -bp --nodeps --define "_topdir $top" "$top/SPECS/wine.spec" > /tmp/prep.log 2>&1 \
         || { tail -40 /tmp/prep.log; exit 1; }; \

@@ -73,7 +73,7 @@ jobs:
               /src/Image-Hoeen/ci/payload-packages.sh /out
 
       - name: The compiled parts of the run before
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: /home/runner/hoeen-cache/hoeen-image/parts
           key: parts-${{ github.run_id }}
@@ -105,8 +105,22 @@ jobs:
           # shellcheck disable=SC2086
           sudo --preserve-env=XDG_CACHE_HOME,HOEEN_REPO_DIR,HOEEN_LAYER_CACHE,JOBS,BUILD_MEMORY \
               ./Image-Hoeen/build.sh $BUILD_ARGS
-          # the parts' cache is saved as the runner's user
+
+      - name: Keeping the compiled parts
+        # also when the image failed: the parts built before that aren't compiled again next time
+        if: always()
+        run: |
+          sudo find /home/runner/hoeen-cache/hoeen-image/parts -mindepth 2 -maxdepth 2 -name '.new.*' \
+              -exec rm -rf {} + 2> /dev/null || true
+          sudo mkdir -p /home/runner/hoeen-cache/hoeen-image/parts
           sudo chown -R runner: /home/runner/hoeen-cache
+          du -sh /home/runner/hoeen-cache/hoeen-image/parts
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: /home/runner/hoeen-cache/hoeen-image/parts
+          key: parts-${{ github.run_id }}
 
       - name: Publishing it, signed
         env:
