@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Vitals
+Comment=The system monitor of Vitals: processes, processor, memory, graphics, temperatures, fans, storage, network
+Comment[de]=Die Systemüberwachung von Vitals: Prozesse, Prozessor, Speicher, Grafik, Temperaturen, Lüfter, Speicherplatz, Netzwerk
+Exec=hoeen-vitals %U
+Icon=org.gnome.SystemMonitor
+Categories=System;Monitor;
+Keywords=system monitor;activity monitor;task manager;process;cpu;memory;temperature;fan;sensors;
+StartupNotify=true

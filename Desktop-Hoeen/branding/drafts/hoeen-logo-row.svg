@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hoeen, a draft (make-diamond-logos.py): four diamonds side by side -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9adb4"/>
+      <stop offset="1" stop-color="#90949b"/>
+    </linearGradient>
+    <linearGradient id="hollow" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#3e4248"/>
+      <stop offset="1" stop-color="#6c7179"/>
+    </linearGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6"/>
+      <feOffset dy="5"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.2"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g transform="translate(256 256)" filter="url(#shadow)">
+    <clipPath id="h0"><path d="M -208.4 -19.6 Q -202.0 -26.0 -195.6 -19.6 L -182.4 -6.4 Q -176.0 0.0 -182.4 6.4 L -195.6 19.6 Q -202.0 26.0 -208.4 19.6 L -221.6 6.4 Q -228.0 0.0 -221.6 -6.4 Z"/></clipPath>
+    <path d="M -213.3 -28.7 Q -202.0 -40.0 -190.7 -28.7 L -173.3 -11.3 Q -162.0 0.0 -173.3 11.3 L -190.7 28.7 Q -202.0 40.0 -213.3 28.7 L -230.7 11.3 Q -242.0 0.0 -230.7 -11.3 Z" fill="url(#rim)"/>
+    <path d="M -212.6 -28.2 Q -202.0 -38.8 -191.4 -28.2 L -173.8 -10.6 Q -163.2 0.0 -173.8 10.6 L -191.4 28.2 Q -202.0 38.8 -212.6 28.2 L -230.2 10.6 Q -240.8 0.0 -230.2 -10.6 Z" fill="none" stroke="#6f737a" stroke-opacity="0.6" stroke-width="2"/>
+    <path d="M -208.4 -19.6 Q -202.0 -26.0 -195.6 -19.6 L -182.4 -6.4 Q -176.0 0.0 -182.4 6.4 L -195.6 19.6 Q -202.0 26.0 -208.4 19.6 L -221.6 6.4 Q -228.0 0.0 -221.6 -6.4 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#h0)">
+      <path d="M -202.4 -14.6 Q -196.0 -21.0 -189.6 -14.6 L -173.4 1.6 Q -167.0 8.0 -173.4 14.4 L -189.6 30.6 Q -196.0 37.0 -202.4 30.6 L -218.6 14.4 Q -225.0 8.0 -218.6 1.6 Z" fill="none" stroke="#000000" stroke-opacity="0.55"
+            stroke-width="12" filter="url(#blur)"/>
+      <path d="M -213.4 -28.6 Q -207.0 -35.0 -200.6 -28.6 L -184.4 -12.4 Q -178.0 -6.0 -184.4 0.4 L -200.6 16.6 Q -207.0 23.0 -213.4 16.6 L -229.6 0.4 Q -236.0 -6.0 -229.6 -12.4 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18"
+            stroke-width="7" filter="url(#blur)"/>
+    </g>
+    <path d="M -208.4 -19.6 Q -202.0 -26.0 -195.6 -19.6 L -182.4 -6.4 Q -176.0 0.0 -182.4 6.4 L -195.6 19.6 Q -202.0 26.0 -208.4 19.6 L -221.6 6.4 Q -228.0 0.0 -221.6 -6.4 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+    <clipPath id="h1"><path d="M -84.4 -51.6 Q -78.0 -58.0 -71.6 -51.6 L -26.4 -6.4 Q -20.0 0.0 -26.4 6.4 L -71.6 51.6 Q -78.0 58.0 -84.4 51.6 L -129.6 6.4 Q -136.0 0.0 -129.6 -6.4 Z"/></clipPath>
+    <path d="M -89.3 -60.7 Q -78.0 -72.0 -66.7 -60.7 L -17.3 -11.3 Q -6.0 0.0 -17.3 11.3 L -66.7 60.7 Q -78.0 72.0 -89.3 60.7 L -138.7 11.3 Q -150.0 0.0 -138.7 -11.3 Z" fill="url(#rim)"/>
+    <path d="M -88.6 -60.2 Q -78.0 -70.8 -67.4 -60.2 L -17.8 -10.6 Q -7.2 0.0 -17.8 10.6 L -67.4 60.2 Q -78.0 70.8 -88.6 60.2 L -138.2 10.6 Q -148.8 0.0 -138.2 -10.6 Z" fill="none" stroke="#6f737a" stroke-opacity="0.6" stroke-width="2"/>
+    <path d="M -84.4 -51.6 Q -78.0 -58.0 -71.6 -51.6 L -26.4 -6.4 Q -20.0 0.0 -26.4 6.4 L -71.6 51.6 Q -78.0 58.0 -84.4 51.6 L -129.6 6.4 Q -136.0 0.0 -129.6 -6.4 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#h1)">
+      <path d="M -78.4 -46.6 Q -72.0 -53.0 -65.6 -46.6 L -17.4 1.6 Q -11.0 8.0 -17.4 14.4 L -65.6 62.6 Q -72.0 69.0 -78.4 62.6 L -126.6 14.4 Q -133.0 8.0 -126.6 1.6 Z" fill="none" stroke="#000000" stroke-opacity="0.55"
+            stroke-width="12" filter="url(#blur)"/>
+      <path d="M -89.4 -60.6 Q -83.0 -67.0 -76.6 -60.6 L -28.4 -12.4 Q -22.0 -6.0 -28.4 0.4 L -76.6 48.6 Q -83.0 55.0 -89.4 48.6 L -137.6 0.4 Q -144.0 -6.0 -137.6 -12.4 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18"
+            stroke-width="7" filter="url(#blur)"/>
+    </g>
+    <path d="M -84.4 -51.6 Q -78.0 -58.0 -71.6 -51.6 L -26.4 -6.4 Q -20.0 0.0 -26.4 6.4 L -71.6 51.6 Q -78.0 58.0 -84.4 51.6 L -129.6 6.4 Q -136.0 0.0 -129.6 -6.4 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+    <clipPath id="h2"><path d="M 71.6 -51.6 Q 78.0 -58.0 84.4 -51.6 L 129.6 -6.4 Q 136.0 0.0 129.6 6.4 L 84.4 51.6 Q 78.0 58.0 71.6 51.6 L 26.4 6.4 Q 20.0 0.0 26.4 -6.4 Z"/></clipPath>
+    <path d="M 66.7 -60.7 Q 78.0 -72.0 89.3 -60.7 L 138.7 -11.3 Q 150.0 0.0 138.7 11.3 L 89.3 60.7 Q 78.0 72.0 66.7 60.7 L 17.3 11.3 Q 6.0 0.0 17.3 -11.3 Z" fill="url(#rim)"/>
+    <path d="M 67.4 -60.2 Q 78.0 -70.8 88.6 -60.2 L 138.2 -10.6 Q 148.8 0.0 138.2 10.6 L 88.6 60.2 Q 78.0 70.8 67.4 60.2 L 17.8 10.6 Q 7.2 0.0 17.8 -10.6 Z" fill="none" stroke="#6f737a" stroke-opacity="0.6" stroke-width="2"/>
+    <path d="M 71.6 -51.6 Q 78.0 -58.0 84.4 -51.6 L 129.6 -6.4 Q 136.0 0.0 129.6 6.4 L 84.4 51.6 Q 78.0 58.0 71.6 51.6 L 26.4 6.4 Q 20.0 0.0 26.4 -6.4 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#h2)">
+      <path d="M 77.6 -46.6 Q 84.0 -53.0 90.4 -46.6 L 138.6 1.6 Q 145.0 8.0 138.6 14.4 L 90.4 62.6 Q 84.0 69.0 77.6 62.6 L 29.4 14.4 Q 23.0 8.0 29.4 1.6 Z" fill="none" stroke="#000000" stroke-opacity="0.55"
+            stroke-width="12" filter="url(#blur)"/>
+      <path d="M 66.6 -60.6 Q 73.0 -67.0 79.4 -60.6 L 127.6 -12.4 Q 134.0 -6.0 127.6 0.4 L 79.4 48.6 Q 73.0 55.0 66.6 48.6 L 18.4 0.4 Q 12.0 -6.0 18.4 -12.4 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18"
+            stroke-width="7" filter="url(#blur)"/>
+    </g>
+    <path d="M 71.6 -51.6 Q 78.0 -58.0 84.4 -51.6 L 129.6 -6.4 Q 136.0 0.0 129.6 6.4 L 84.4 51.6 Q 78.0 58.0 71.6 51.6 L 26.4 6.4 Q 20.0 0.0 26.4 -6.4 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+    <clipPath id="h3"><path d="M 195.6 -19.6 Q 202.0 -26.0 208.4 -19.6 L 221.6 -6.4 Q 228.0 0.0 221.6 6.4 L 208.4 19.6 Q 202.0 26.0 195.6 19.6 L 182.4 6.4 Q 176.0 0.0 182.4 -6.4 Z"/></clipPath>
+    <path d="M 190.7 -28.7 Q 202.0 -40.0 213.3 -28.7 L 230.7 -11.3 Q 242.0 0.0 230.7 11.3 L 213.3 28.7 Q 202.0 40.0 190.7 28.7 L 173.3 11.3 Q 162.0 0.0 173.3 -11.3 Z" fill="url(#rim)"/>
+    <path d="M 191.4 -28.2 Q 202.0 -38.8 212.6 -28.2 L 230.2 -10.6 Q 240.8 0.0 230.2 10.6 L 212.6 28.2 Q 202.0 38.8 191.4 28.2 L 173.8 10.6 Q 163.2 0.0 173.8 -10.6 Z" fill="none" stroke="#6f737a" stroke-opacity="0.6" stroke-width="2"/>
+    <path d="M 195.6 -19.6 Q 202.0 -26.0 208.4 -19.6 L 221.6 -6.4 Q 228.0 0.0 221.6 6.4 L 208.4 19.6 Q 202.0 26.0 195.6 19.6 L 182.4 6.4 Q 176.0 0.0 182.4 -6.4 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#h3)">
+      <path d="M 201.6 -14.6 Q 208.0 -21.0 214.4 -14.6 L 230.6 1.6 Q 237.0 8.0 230.6 14.4 L 214.4 30.6 Q 208.0 37.0 201.6 30.6 L 185.4 14.4 Q 179.0 8.0 185.4 1.6 Z" fill="none" stroke="#000000" stroke-opacity="0.55"
+            stroke-width="12" filter="url(#blur)"/>
+      <path d="M 190.6 -28.6 Q 197.0 -35.0 203.4 -28.6 L 219.6 -12.4 Q 226.0 -6.0 219.6 0.4 L 203.4 16.6 Q 197.0 23.0 190.6 16.6 L 174.4 0.4 Q 168.0 -6.0 174.4 -12.4 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18"
+            stroke-width="7" filter="url(#blur)"/>
+    </g>
+    <path d="M 195.6 -19.6 Q 202.0 -26.0 208.4 -19.6 L 221.6 -6.4 Q 228.0 0.0 221.6 6.4 L 208.4 19.6 Q 202.0 26.0 195.6 19.6 L 182.4 6.4 Q 176.0 0.0 182.4 -6.4 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+[Unit]
+Description=Hoeen RGB settings (applies the RGB Lighting settings at login)
+Wants=hoeen-rgb-server.service
+# both, else the target orders itself after this service (it does so for what it wants) while this one waits for the
+# server, which waits for the target: a cycle systemd breaks by not starting this service at login
+After=graphical-session.target hoeen-rgb-server.service
+PartOf=graphical-session.target
+
+[Service]
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+Type=dbus
+BusName=io.github.rettungsreifen.Rgb
+ExecStart=/usr/lib/hardware-hoeen/hoeen-rgbd
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

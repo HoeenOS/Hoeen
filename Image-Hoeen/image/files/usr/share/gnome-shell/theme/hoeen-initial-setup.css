@@ -1,0 +1,23 @@
+/* The first start's setup in the desktop's look: GNOME Shell's mode for it (initial-setup.json, given this
+   stylesheet by Image-Hoeen/gnome-initial-setup/hoeen-setup.patch) gets what the session has from its extensions:
+   MacTahoe's shell theme (user-theme loads it there) and Glass Panel Hoeen's glass (its quick settings tiles, menus
+   and dialogs). The setup runs no extensions: what they add by code is done here */
+@import url("file:///usr/share/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css");
+@import url("file:///usr/share/gnome-shell/extensions/glass-panel-hoeen@rettungsreifen/stylesheet.css");
+
+/* (!important: St ranks the imported sheets' rules above this file's) */
+
+/* the top bar as Glass Panel makes it (a class it adds by code): transparent, its parts glass islands */
+#panel {
+  background-color: transparent !important;
+  background-gradient-direction: none !important;
+  box-shadow: none !important;
+}
+
+#panel #panelRight {
+  background-color: rgba(28, 28, 30, 0.72) !important;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35) !important;
+  border-radius: 9999px !important;
+  margin: 3px 8px 3px 0 !important;
+  padding: 0 2px !important;
+}

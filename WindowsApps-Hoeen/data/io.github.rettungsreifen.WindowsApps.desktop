@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Apps
+Name[de]=Windows-Apps
+Comment=Install and start apps made for Windows
+Comment[de]=Für Windows gemachte Apps installieren und starten
+Exec=hoeen-windows-apps %F
+Icon=application-x-ms-dos-executable
+Categories=System;Utility;
+Keywords=Windows;exe;msi;setup;install;
+Keywords[de]=Windows;exe;msi;Setup;installieren;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msdos-program;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-installer;
+StartupNotify=true

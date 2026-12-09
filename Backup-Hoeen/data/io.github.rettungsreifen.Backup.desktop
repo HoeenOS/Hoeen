@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Name[de]=Backup
+Comment=Back up your files every hour to a disk of your own, and restore them
+Comment[de]=Deine Dateien jede Stunde auf eine eigene Festplatte sichern und wiederherstellen
+Exec=hoeen-backup
+Icon=deja-dup
+Terminal=false
+Categories=GTK;Utility;Archiving;
+Keywords=backup;restore;time machine;sicherung;datensicherung;wiederherstellen;
+StartupNotify=true

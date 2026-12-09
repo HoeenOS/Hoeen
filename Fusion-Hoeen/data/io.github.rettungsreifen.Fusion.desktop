@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fusion
+Comment=Push the tiles together: equal numbers become one
+Comment[de]=Schieb die Kacheln zusammen: Gleiche Zahlen werden eins
+Exec=hoeen-fusion
+Icon=io.github.rettungsreifen.Fusion
+Categories=Game;LogicGame;GTK;
+Keywords=puzzle;tiles;numbers;merge;Puzzle;Kacheln;Zahlen;
+StartupNotify=true

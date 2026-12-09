@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=io.github.rettungsreifen.Rgb
+Exec=/usr/lib/hardware-hoeen/hoeen-rgbd
+SystemdService=hoeen-rgbd.service

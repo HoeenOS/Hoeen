@@ -1,0 +1,12 @@
+/* Fusion Hoeen: the score and the best above the board */
+.fusion-score {
+  background: alpha(@window_fg_color, 0.07);
+  border-radius: 12px;
+  padding: 6px 18px;
+  min-width: 96px;
+}
+.fusion-number {
+  font-size: 1.35em;
+  font-weight: 800;
+  font-feature-settings: "tnum";
+}

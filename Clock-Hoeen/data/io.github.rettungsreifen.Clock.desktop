@@ -1,0 +1,30 @@
+[Desktop Entry]
+Name=Clock
+GenericName=Clock
+Comment=World clocks, alarms, a stopwatch and a timer
+Exec=hoeen-clock
+Icon=org.gnome.clocks
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;Utility;Clock;
+Keywords=time;timer;alarm;world clock;stopwatch;time zone;wecker;uhr;
+StartupNotify=true
+DBusActivatable=false
+X-GNOME-UsesNotifications=true
+Actions=world;alarms;stopwatch;timer;
+
+[Desktop Action world]
+Name=World Clock
+Exec=hoeen-clock --page world
+
+[Desktop Action alarms]
+Name=Alarms
+Exec=hoeen-clock --page alarms
+
+[Desktop Action stopwatch]
+Name=Stopwatch
+Exec=hoeen-clock --page stopwatch
+
+[Desktop Action timer]
+Name=Timer
+Exec=hoeen-clock --page timer

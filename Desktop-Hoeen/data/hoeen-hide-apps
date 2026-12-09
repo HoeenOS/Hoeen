@@ -1,0 +1,26 @@
+#!/bin/bash
+# Hides the apps of /usr/share/hoeen-defaults/hidden-apps from the app grid and search: for each one that is installed
+# a copy of its desktop file with NoDisplay=true in /usr/share/hoeen-defaults/xdg/applications (first in XDG_DATA_DIRS),
+# so it still opens what only it can open; the copy goes when the app goes. Run by pacman (hoeen-hide-apps.hook) after
+# every change of desktop files; --clean removes all copies (before hoeen-defaults is removed).
+# (A Hidden=true file instead would stay a broken default app for such types.)
+set -euo pipefail
+
+APPS=${HOEEN_APPS_DIR:-/usr/share/applications}
+OUT=${HOEEN_HIDDEN_DIR:-/usr/share/hoeen-defaults/xdg/applications}
+LIST=${HOEEN_HIDDEN_LIST:-/usr/share/hoeen-defaults/hidden-apps}
+
+mkdir -p "$OUT"
+grep -v '^#' "$LIST" | grep . | while read -r id; do
+    if [ "${1:-}" = --clean ] || [ ! -f "$APPS/$id" ]; then
+        rm -f "$OUT/$id"
+        continue
+    fi
+    # in [Desktop Entry]: NoDisplay=true right after the group's line, any NoDisplay of its own dropped
+    awk '/^\[/ { main = ($0 == "[Desktop Entry]") }
+         main && /^NoDisplay *=/ { next }
+         { print }
+         $0 == "[Desktop Entry]" { print "NoDisplay=true" }' "$APPS/$id" > "$OUT/.$id.new"
+    chmod 644 "$OUT/.$id.new"
+    mv "$OUT/.$id.new" "$OUT/$id"
+done

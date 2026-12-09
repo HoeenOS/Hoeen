@@ -1,0 +1,35 @@
+# Local package for Player Hoeen: videos and music for the Hoeen desktop, like QuickTime Player.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-player
+_basever=1.0
+pkgver=1.0.20261016.1223
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Videos and music for the Hoeen desktop, like QuickTime Player"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad-libs
+         gst-plugin-gtk4 gst-libav)
+optdepends=('gst-plugins-bad: more formats'
+            'gst-plugins-ugly: more formats')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-player"
+  install -Dm644 -t "$share/hoeenplayer" "$src"/hoeenplayer/*.py "$src"/hoeenplayer/style.css
+  python -m compileall -q -d /usr/share/hoeen-player/hoeenplayer "$share/hoeenplayer"
+
+  install -Dm755 "$src/hoeen-player" "$pkgdir/usr/bin/hoeen-player"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Player.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Player.desktop"
+}

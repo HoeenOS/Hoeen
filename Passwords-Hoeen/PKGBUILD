@@ -1,0 +1,55 @@
+# Local package for Passwords Hoeen: passwords like macOS's Passwords app, in a KeePass file. Built and installed by
+# ../build-repo.sh.
+
+pkgname=hoeen-passwords
+_basever=1.0
+pkgver=1.0.20261119.1800
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Passwords for the Hoeen desktop: passwords and verification codes in a KeePass file"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later CC-BY-3.0-US)  # the wordlist: the EFF's
+# Arch has no package of zxcvbn-c (KeePassXC's judge of passwords, which Fedora's image has): zxcvbn for Python instead
+# PyNaCl: KeePassXC-Browser's encryption; cryptography: passkeys; libpsl: which sites belong together
+depends=(gtk4 libadwaita python python-gobject python-cairo python-pykeepass python-pyotp python-zxcvbn python-lxml
+         python-pynacl python-cryptography libpsl)
+optdepends=('zxcvbn-c: passwords judged exactly as KeePassXC judges them'
+            'yubikey-manager: YubiKeys as a second key'
+            'firefox: KeePassXC-Browser installed in it by the Firefox policies of hoeen-look')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-passwords"
+  install -Dm644 -t "$share/hoeenpasswords" "$src"/hoeenpasswords/*.py "$src"/hoeenpasswords/style.css
+  install -Dm644 -t "$share/hoeenpasswords/icons/hicolor/scalable/actions" \
+    "$src"/hoeenpasswords/icons/hicolor/scalable/actions/*.svg
+  install -Dm644 -t "$share/hoeenpasswords/wordlists" "$src"/hoeenpasswords/wordlists/*
+  python -m compileall -q -d /usr/share/hoeen-passwords/hoeenpasswords "$share/hoeenpasswords"
+
+  install -Dm755 "$src/hoeen-passwords" "$pkgdir/usr/bin/hoeen-passwords"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Passwords.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Passwords.desktop"
+  # what a .kdbx file is (KeePassXC's package says it too, where it is installed)
+  install -Dm644 "$src/data/io.github.rettungsreifen.Passwords.xml" \
+    "$pkgdir/usr/share/mime/packages/io.github.rettungsreifen.Passwords.xml"
+
+  # the browsers: KeePassXC-Browser's native messaging host is Passwords' proxy (Firefox; Chromium, Chrome, Edge),
+  # and Firefox installs the extension
+  install -Dm755 "$src/hoeen-passwords-proxy" "$pkgdir/usr/lib/hoeen-passwords/hoeen-passwords-proxy"
+  install -Dm644 "$src/data/native-messaging/firefox.json" \
+    "$pkgdir/usr/lib/mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
+  local dir
+  for dir in etc/chromium etc/opt/chrome etc/opt/edge; do
+    install -Dm644 "$src/data/native-messaging/chromium.json" \
+      "$pkgdir/$dir/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
+  done
+}

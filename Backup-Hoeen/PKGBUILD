@@ -1,0 +1,36 @@
+# Local package for Backup Hoeen: the home folder backed up every hour, like Time Machine. Built and installed by
+# ../build-repo.sh.
+
+pkgname=hoeen-backup
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Backup for the Hoeen desktop: the home folder backed up every hour to a disk of your own, like Time Machine"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject rsync udisks2 util-linux)
+optdepends=('flatpak: the list of apps from the app store in every backup')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-backup"
+  install -Dm644 -t "$share/hoeenbackup" "$src"/hoeenbackup/*.py "$src"/hoeenbackup/style.css
+  python -m compileall -q -d /usr/share/hoeen-backup/hoeenbackup "$share/hoeenbackup"
+
+  install -Dm755 "$src/hoeen-backup" "$pkgdir/usr/bin/hoeen-backup"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Backup.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Backup.desktop"
+  # every hour a backup when one is due (the timer), and Back Up Now: user services, so backups go on without the window
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$src/data/hoeen-backup.service" "$src/data/hoeen-backup-now.service" \
+    "$src/data/hoeen-backup.timer"
+}

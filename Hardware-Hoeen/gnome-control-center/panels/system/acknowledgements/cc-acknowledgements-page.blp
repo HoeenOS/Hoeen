@@ -1,0 +1,49 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcAcknowledgementsPage: Adw.NavigationPage {
+  title: _("Acknowledgements");
+  tag: "acknowledgements";
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage page {
+      Adw.PreferencesGroup {
+        Box {
+          orientation: vertical;
+          spacing: 10;
+          margin-bottom: 6;
+
+          Image {
+            icon-name: "emblem-favorite-symbolic";
+            pixel-size: 56;
+
+            styles [
+              "error",
+            ]
+          }
+
+          Label {
+            label: _("Thank You");
+
+            styles [
+              "title-1",
+            ]
+          }
+
+          Label {
+            label: _("Hoeen is built on the work of these people and projects: its look, the extensions and apps it carries on as forks, the protocols its parts speak, the system below it. Each keeps its license. Choose one to visit it.");
+            wrap: true;
+            justify: center;
+
+            styles [
+              "dim-label",
+            ]
+          }
+        }
+      }
+    };
+  };
+}

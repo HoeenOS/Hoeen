@@ -1,0 +1,9 @@
+{
+    "name": "org.keepassxc.keepassxc_browser",
+    "description": "Passwords Hoeen for KeePassXC-Browser",
+    "path": "/usr/lib/hoeen-passwords/hoeen-passwords-proxy",
+    "type": "stdio",
+    "allowed_extensions": [
+        "keepassxc-browser@keepassxc.org"
+    ]
+}

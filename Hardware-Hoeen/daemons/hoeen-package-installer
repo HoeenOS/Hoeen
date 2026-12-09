@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+# Hoeen package installer: an .rpm file (a printer driver, a VPN client, an app its maker only offers so) opened with a
+# double click is added to Hoeen OS, as Windows installs a setup file: what it is, who made it, Install (an
+# administrator's password, through Hoeen's software update service), ready at once where it can be, else after a
+# restart. Packages added so are listed in Settings' Software Update, where they can be removed again.
+
+import json
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+BUS_NAME = 'io.github.rettungsreifen.Updates'
+OBJECT_PATH = '/io/github/rettungsreifen/Updates'
+
+GERMAN = {
+    'Install “{name}”?': '„{name}“ installieren?',
+    'Install': 'Installieren',
+    'Cancel': 'Abbrechen',
+    'Done': 'Fertig',
+    'Restart Now': 'Jetzt neu starten',
+    'Version': 'Version',
+    'Made by': 'Hersteller',
+    'Size': 'Größe',
+    'Packages from outside the app store can change the whole system. Install them only from makers you trust.':
+        'Pakete von außerhalb des App-Stores können das ganze System verändern. Installiere sie nur von '
+        'Herstellern, denen du vertraust.',
+    'Installing…': 'Wird installiert …',
+    'Installed': 'Installiert',
+    '“{name}” is ready to use.': '„{name}“ ist bereit.',
+    '“{name}” is there after the computer restarts.': '„{name}“ ist nach einem Neustart da.',
+    'Not Installed': 'Nicht installiert',
+    'This is not a package Hoeen can install: {error}': 'Das ist kein Paket, das Hoeen installieren kann: {error}',
+    'Packages can only be added to Hoeen OS.': 'Pakete lassen sich nur zu Hoeen OS hinzufügen.',
+    'Another update is running. Try again when it is done.':
+        'Gerade läuft ein anderes Update. Versuche es noch einmal, wenn es fertig ist.',
+    'Package Installer': 'Paketinstallation',
+    '{maker} (not confirmed)': '{maker} (nicht bestätigt)',
+    'Packages from outside the app store can change the whole system. Hoeen can\'t confirm who made this one: it '
+    'names its maker itself. Install it only when you got it from its maker\'s own website.':
+        'Pakete von außerhalb des App Stores können das ganze System verändern. Hoeen kann nicht bestätigen, wer '
+        'dieses gemacht hat: Es nennt seinen Hersteller selbst. Installiere es nur, wenn du es von der Website des '
+        'Herstellers hast.',
+    'unknown': 'unbekannt',
+}
+_language = os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') \
+    or os.environ.get('LANG') or ''
+
+
+def _(text):
+    return GERMAN.get(text, text) if _language.startswith('de') else text
+
+
+def describe(path):
+    """name, version, summary, vendor, size of an .rpm file (rpm reads its header)"""
+    out = subprocess.run(['rpm', '-qp', '--nosignature', '--nodigest', '--qf',
+                          '%{NAME}\\n%{VERSION}-%{RELEASE}\\n%{SUMMARY}\\n%{VENDOR}\\n%{PACKAGER}\\n%{SIZE}\\n', '--', path],
+                         capture_output=True, text=True, timeout=30)
+    if out.returncode != 0:
+        raise ValueError(out.stderr.strip().splitlines()[-1] if out.stderr.strip() else 'rpm could not read it')
+    name, version, summary, vendor, packager, size = (out.stdout.splitlines() + [''] * 6)[:6]
+    maker = next((m for m in (vendor, packager) if m and m != '(none)'), _('unknown'))
+    return {'name': name, 'version': version, 'summary': '' if summary == '(none)' else summary, 'maker': maker,
+            'size': int(size) if size.isdigit() else 0, 'confirmed': signed_by_known_key(path)}
+
+
+def signed_by_known_key(path):
+    """whether the package is signed with a key the system trusts (Fedora's, or a maker's whose key was added): only
+    then is its maker confirmed; any package can write any maker into itself"""
+    try:
+        out = subprocess.run(['rpm', '--checksig', '--', path], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.returncode == 0 and 'signatures ok' in out.stdout.lower()
+
+
+class InstallerWindow(Adw.ApplicationWindow):
+    def __init__(self, app, path):
+        super().__init__(application=app, title=_('Package Installer'), default_width=440, resizable=False)
+        self.path = path
+        self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        self.watch = 0
+        try:
+            self.info = describe(path)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            self.info = None
+            self._problem(_('This is not a package Hoeen can install: {error}').format(error=error))
+            return
+        name = self.info['name']
+        self.status = Adw.StatusPage(icon_name='package-x-generic', title=_('Install “{name}”?').format(name=name),
+                                     description=GLib.markup_escape_text(self.info['summary']),
+                                     css_classes=['compact'])
+        rows = Adw.PreferencesGroup(margin_start=12, margin_end=12)
+        maker = self.info['maker'] if self.info['confirmed'] else \
+            _('{maker} (not confirmed)').format(maker=self.info['maker'])
+        for title, value in ((_('Version'), self.info['version']), (_('Made by'), maker),
+                             (_('Size'), GLib.format_size(self.info['size']))):
+            row = Adw.ActionRow(title=title, subtitle=GLib.markup_escape_text(value), css_classes=['property'])
+            rows.add(row)
+        warning = Gtk.Label(label=_('Packages from outside the app store can change the whole system. Install them '
+                                    'only from makers you trust.') if self.info['confirmed'] else
+                            _('Packages from outside the app store can change the whole system. Hoeen can\'t '
+                              'confirm who made this one: it names its maker itself. Install it only when you got it '
+                              'from its maker\'s own website.'), wrap=True, justify=Gtk.Justification.CENTER,
+                            margin_start=24, margin_end=24, css_classes=['dim-label', 'caption'])
+        self.spinner = Adw.Spinner(visible=False, height_request=32)
+        self.cancel = Gtk.Button(label=_('Cancel'), css_classes=['pill'], hexpand=True)
+        self.cancel.connect('clicked', lambda *_: self.close())
+        self.install = Gtk.Button(label=_('Install'), css_classes=['pill', 'suggested-action'], hexpand=True)
+        self.started = False  # the service said it is installing: a status without work after that is the end
+        self.install_handler = self.install.connect('clicked', lambda *_: self.start())
+        buttons = Gtk.Box(spacing=12, homogeneous=True, margin_start=24, margin_end=24)
+        buttons.append(self.cancel)
+        buttons.append(self.install)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_bottom=24)
+        for widget in (self.status, rows, warning, self.spinner, buttons):
+            box.append(widget)
+        view = Adw.ToolbarView(content=box)
+        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.set_content(view)
+
+    def _problem(self, text):
+        page = Adw.StatusPage(icon_name='dialog-warning-symbolic', title=_('Not Installed'),
+                              description=GLib.markup_escape_text(text), css_classes=['compact'])
+        done = Gtk.Button(label=_('Done'), css_classes=['pill'], halign=Gtk.Align.CENTER)
+        done.connect('clicked', lambda *_: self.close())
+        page.set_child(done)
+        view = Adw.ToolbarView(content=page)
+        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.set_content(view)
+
+    def start(self):
+        self.install.set_sensitive(False)
+        self.cancel.set_sensitive(False)
+        self.spinner.set_visible(True)
+        self.status.set_title(_('Installing…'))
+        self.watch = self.bus.signal_subscribe(BUS_NAME, BUS_NAME, 'Changed', OBJECT_PATH, None,
+                                               Gio.DBusSignalFlags.NONE, self._changed)
+
+        def called(bus, result):
+            try:
+                bus.call_finish(result)
+            except GLib.Error as error:
+                remote = Gio.DBusError.get_remote_error(error) or ''
+                self._unwatch()
+                if remote.endswith('NotAuthorized'):  # the password dialog was cancelled
+                    self.spinner.set_visible(False)
+                    self.status.set_title(_('Install “{name}”?').format(name=self.info['name']))
+                    self.install.set_sensitive(True)
+                    self.cancel.set_sensitive(True)
+                    return
+                Gio.DBusError.strip_remote_error(error)
+                if remote.endswith('Busy'):
+                    self._problem(_('Another update is running. Try again when it is done.'))
+                elif remote == 'org.freedesktop.DBus.Error.ServiceUnknown':
+                    self._problem(_('Packages can only be added to Hoeen OS.'))
+                else:
+                    self._problem(error.message)
+        self.bus.call(BUS_NAME, OBJECT_PATH, BUS_NAME, 'InstallPackage', GLib.Variant('(s)', (self.path,)), None,
+                      Gio.DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION, 30 * 60 * 1000, None, called)
+
+    def _unwatch(self):
+        if self.watch:
+            self.bus.signal_unsubscribe(self.watch)
+            self.watch = 0
+
+    def _changed(self, _bus, _sender, _path, _interface, _signal, params):
+        status = json.loads(params.unpack()[0])
+        if status.get('busy'):
+            self.started = True
+            return
+        if not self.started:  # the service's first look, before the password was given
+            return
+        self._unwatch()
+        if status.get('error'):
+            self._problem(status['error'])
+            return
+        name = self.info['name']
+        live = bool(status.get('live'))
+        self.spinner.set_visible(False)
+        self.status.set_icon_name('emblem-ok-symbolic')
+        self.status.set_title(_('Installed'))
+        self.status.set_description(GLib.markup_escape_text(
+            (_('“{name}” is ready to use.') if live else _('“{name}” is there after the computer restarts.'))
+            .format(name=name)))
+        self.cancel.set_label(_('Done'))
+        self.cancel.set_sensitive(True)
+        if live:
+            self.cancel.add_css_class('suggested-action')
+            self.install.set_visible(False)
+        else:
+            self.install.set_label(_('Restart Now'))
+            self.install.set_sensitive(True)
+            self.install.disconnect(self.install_handler)
+            self.install.connect('clicked', lambda *_: self._restart())
+
+    def _restart(self):
+        session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        session.call('org.gnome.SessionManager', '/org/gnome/SessionManager', 'org.gnome.SessionManager', 'Reboot',
+                     None, None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+
+class InstallerApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id='io.github.rettungsreifen.PackageInstaller',
+                         flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.NON_UNIQUE)
+
+    def do_activate(self):
+        pass  # only with a file
+
+    def do_open(self, files, _n, _hint):
+        for file in files:
+            if file.get_path():
+                InstallerWindow(self, file.get_path()).present()
+
+
+if __name__ == '__main__':
+    sys.exit(InstallerApp().run(sys.argv))

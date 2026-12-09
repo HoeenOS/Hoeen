@@ -1,0 +1,9 @@
+{
+  "uuid": "glass-panel-hoeen@rettungsreifen",
+  "name": "Glass Panel Hoeen",
+  "description": "Turns the top bar into glass islands styled like the quick settings of the MacTahoe theme and gives the clock/notification menu the same glass look. Like an intellihiding dock, the bar floats above the windows and slides away when a maximized or fullscreen window reaches into it; pushing the pointer against the top edge brings it back.",
+  "shell-version": [
+    "51"
+  ],
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme"
+}

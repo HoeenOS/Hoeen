@@ -1,0 +1,9 @@
+# Hoeen: ModemManager (mobile broadband) only where there is a modem, started by the device, also at boot.
+# (ModemManager's own rules mark nearly every network and serial port as a possible modem port, ID_MM_CANDIDATE,
+# the Ethernet card too, so that mark can't be what starts it.) Modems are: WWAN cards (the kernel's wwan subsystem,
+# wwan network interfaces), USB modems' control ports (cdc-wdm: QMI, MBIM), 3G sticks' serial ports (option, qcserial,
+# sierra). Not cdc_acm: Arduino boards are that too, and ModemManager probing them resets them.
+ACTION!="remove", SUBSYSTEM=="wwan", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ModemManager.service"
+ACTION!="remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wwan", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ModemManager.service"
+ACTION!="remove", SUBSYSTEM=="usbmisc", KERNEL=="cdc-wdm*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ModemManager.service"
+ACTION!="remove", SUBSYSTEM=="tty", ENV{ID_USB_DRIVER}=="option|qcserial|sierra", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ModemManager.service"

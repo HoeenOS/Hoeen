@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[de]=Rechner
+Comment=Calculate, basic or scientific
+Comment[de]=Rechnen, einfach oder wissenschaftlich
+Exec=hoeen-calculator
+Icon=org.gnome.Calculator
+Categories=Utility;Calculator;GTK;
+Keywords=calculation;arithmetic;scientific;math;
+StartupNotify=true

@@ -1,0 +1,3 @@
+# The Hoeen desktop's defaults (package hoeen-defaults) below the user's own settings
+user-db:user
+system-db:hoeen

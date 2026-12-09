@@ -1,0 +1,46 @@
+# Local package of this checkout: Black Box in the look of the MacTahoe theme, shown as "Terminal".
+# Built and installed by install.sh in the checkout's root; remove with "sudo pacman -R hoeen-terminal".
+# It lives here and not in the root because makepkg works in a folder named src next to it, which in the root is the
+# app's source code.
+
+pkgname=hoeen-terminal
+pkgver=0.15.2
+pkgrel=2
+pkgdesc="Black Box terminal in the glass look of the MacTahoe theme"
+arch=(x86_64)
+url="https://gitlab.gnome.org/raggesilver/blackbox"
+license=(GPL-3.0-or-later)
+# the earlier name
+provides=(mactahoe-terminal)
+conflicts=(mactahoe-terminal)
+replaces=(mactahoe-terminal)
+depends=(
+  glib2
+  graphene
+  gtk4
+  json-glib
+  libadwaita
+  libgee
+  librsvg
+  libxml2
+  pcre2
+  vte4
+)
+makedepends=(
+  meson
+  vala
+)
+optdepends=('nautilus-python: "Open in Terminal" in the right-click menu of Files')
+
+build() {
+  arch-meson "$startdir/../.." build
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

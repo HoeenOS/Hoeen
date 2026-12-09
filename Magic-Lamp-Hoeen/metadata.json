@@ -1,0 +1,23 @@
+{
+  "description": "The minimize animation of the Hoeen desktop: windows go into the dock like a genie into its lamp, the way macOS does it. A fork of hermes83's Compiz alike magic lamp effect (GPL-3.0).",
+  "name": "Magic Lamp Hoeen",
+  "settings-schema": "org.gnome.shell.extensions.magic-lamp-hoeen",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
+  "uuid": "magic-lamp-hoeen@rettungsreifen",
+  "version": 25,
+  "forked-from": {
+    "uuid": "compiz-alike-magic-lamp-effect@hermes83.github.com",
+    "name": "Compiz alike magic lamp effect",
+    "url": "https://github.com/hermes83/compiz-alike-magic-lamp-effect",
+    "version": 25
+  }
+}

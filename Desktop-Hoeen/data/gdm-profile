@@ -1,0 +1,4 @@
+# GDM's own profile with a system database for the login screen (package hoeen-shell)
+user-db:user
+system-db:gdm
+file-db:/usr/share/gdm/greeter-dconf-defaults

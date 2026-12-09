@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Clock Hoeen. The world clocks, alarms and the timer are also read by Widgets Hoeen (its Clock, Timer, Alarms and
+     World Clock widgets); the alarms and the timer ring from there, so also while the app is closed. -->
+<schemalist>
+  <schema id="io.github.rettungsreifen.Clock" path="/io/github/rettungsreifen/Clock/">
+    <key name="world-clocks" type="s">
+      <default>'[]'</default>
+      <summary>The world clocks, in order (JSON: [{name, country, tz}], tz an IANA time zone like "Asia/Tokyo")</summary>
+    </key>
+    <key name="alarms" type="s">
+      <default>'[]'</default>
+      <summary>The alarms (JSON: [{id, hour, minute, days, label, enabled, snooze}]): days are ISO weekdays (1 Monday … 7 Sunday), none for once; snooze is when a snoozed alarm rings again (unix seconds), 0 when not snoozed</summary>
+    </key>
+    <key name="snooze-minutes" type="i">
+      <range min="1" max="60"/>
+      <default>9</default>
+      <summary>How long Snooze waits</summary>
+    </key>
+    <key name="timer-duration" type="i">
+      <range min="1" max="86400"/>
+      <default>300</default>
+      <summary>Timer length in seconds</summary>
+    </key>
+    <key name="timer-end" type="x">
+      <default>0</default>
+      <summary>When the running timer ends (microseconds since 1970), 0 when not running</summary>
+    </key>
+    <key name="timer-remaining" type="i">
+      <default>0</default>
+      <summary>Seconds left on a paused timer, 0 when not paused</summary>
+    </key>
+    <key name="timer-recents" type="s">
+      <default>'[]'</default>
+      <summary>The last timer lengths started (JSON list of seconds, newest first)</summary>
+    </key>
+    <key name="stopwatch-start" type="x">
+      <default>0</default>
+      <summary>When the running stopwatch was started (microseconds since 1970, after the time it had before), 0 when stopped</summary>
+    </key>
+    <key name="stopwatch-elapsed" type="x">
+      <default>0</default>
+      <summary>The time on the stopped stopwatch (microseconds)</summary>
+    </key>
+    <key name="stopwatch-laps" type="s">
+      <default>'[]'</default>
+      <summary>The stopwatch's laps (JSON list of the stopwatch time at each lap, microseconds)</summary>
+    </key>
+    <key name="page" type="s">
+      <choices>
+        <choice value="world"/>
+        <choice value="alarms"/>
+        <choice value="stopwatch"/>
+        <choice value="timer"/>
+      </choices>
+      <default>'world'</default>
+      <summary>The page shown last</summary>
+    </key>
+    <key name="window-width" type="i">
+      <default>860</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>620</default>
+      <summary>Window height</summary>
+    </key>
+  </schema>
+</schemalist>

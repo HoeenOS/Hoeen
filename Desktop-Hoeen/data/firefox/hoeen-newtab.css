@@ -1,0 +1,228 @@
+/* Hoeen's start page (Firefox's new tab, also the home page), on top of MacTahoe's Firefox theme: the search field
+   floats in the middle as glass, the shortcuts below it as round icons without a card, their names under them, the
+   Firefox logo small at the bottom; behind them the bars' colour, plain (hoeen-chrome.css: bars and page one surface),
+   no customize button. Package hoeen-look; userContent.css imports it. */
+
+@-moz-document url("about:newtab"), url("about:home") {
+  :root {
+    --hoeen-glass: rgba(255, 255, 255, 0.10);
+    --hoeen-glass-hover: rgba(255, 255, 255, 0.16);
+    --hoeen-glass-edge: rgba(255, 255, 255, 0.12);
+    --hoeen-glass-light: rgba(255, 255, 255, 0.22);
+    --hoeen-glass-solid: rgba(44, 44, 48, 0.96);
+    --hoeen-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.30);
+    --hoeen-shadow-lifted: 0 26px 60px rgba(0, 0, 0, 0.62), 0 6px 16px rgba(0, 0, 0, 0.32);
+    --hoeen-icon: 52px;
+    --hoeen-search-gap: 40px;
+    --hoeen-icon-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --hoeen-icon-shadow-lifted: 0 16px 34px rgba(0, 0, 0, 0.58), 0 4px 10px rgba(0, 0, 0, 0.32);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --hoeen-glass: rgba(255, 255, 255, 0.55);
+      --hoeen-glass-hover: rgba(255, 255, 255, 0.75);
+      --hoeen-glass-edge: rgba(255, 255, 255, 0.7);
+      --hoeen-glass-light: rgba(255, 255, 255, 0.9);
+      --hoeen-glass-solid: rgba(255, 255, 255, 0.97);
+      --hoeen-shadow: 0 14px 40px rgba(30, 40, 70, 0.16), 0 3px 10px rgba(30, 40, 70, 0.10);
+      --hoeen-shadow-lifted: 0 20px 50px rgba(30, 40, 70, 0.22), 0 5px 14px rgba(30, 40, 70, 0.12);
+      --hoeen-icon-shadow: 0 10px 26px rgba(30, 40, 70, 0.18), 0 2px 6px rgba(30, 40, 70, 0.12);
+      --hoeen-icon-shadow-lifted: 0 16px 34px rgba(30, 40, 70, 0.24), 0 4px 10px rgba(30, 40, 70, 0.14);
+    }
+  }
+
+  body {
+    background: var(--newtab-background-color) !important;
+  }
+
+  /* the logo: at the bottom, small and quiet, out of the way of the clicks */
+  .logo-and-wordmark-wrapper {
+    position: fixed !important;
+    inset-inline: 0 !important;
+    inset-block-end: 18px !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+  }
+  .logo-and-wordmark {
+    margin: 0 !important;
+    opacity: 0.85;
+    transform: scale(0.45);
+    transform-origin: center bottom;
+  }
+
+  /* the search and the shortcuts together in the middle of the page, across and down. Firefox's "Nova" layout is a
+     grid (sidebars for the logo and widgets, rows for stories below) that puts them near the top: here one column,
+     centred in the window's height; the logo isn't part of it (fixed at the bottom, see above). The search sits either
+     straight in .container or inside .content (when Firefox centres its logo): both are covered. Children of
+     .container and .content are size containers (no width of their own), so they stretch across and centre what is in
+     them. */
+  .nova-outer-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100vh !important;
+    padding-block: 0 !important;
+  }
+  .nova-enabled.container {
+    flex: 1 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    inline-size: 100% !important;
+    margin-inline: 0 !important;
+    padding-block: var(--hoeen-icon) !important;
+  }
+  .nova-enabled.container > aside {
+    display: contents !important;
+  }
+  .nova-enabled .content {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    align-self: stretch !important;
+    gap: 0 !important;
+  }
+  .nova-enabled .search-wrapper {
+    display: block !important;
+    position: relative !important;
+    padding: 0 !important;
+    margin: 0 0 var(--hoeen-search-gap) !important;
+  }
+  /* the shortcuts in one centred row: Firefox's grid keeps empty columns (and their gaps) for up to eight, which
+     pushed fewer to the left */
+  .nova-enabled .content .top-sites-list {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    align-items: start !important;
+    margin-block: 0 !important;
+  }
+  .nova-enabled .content .top-sites-list-wrapper {
+    margin-block: 0 !important;
+  }
+  /* no empty room above the icon (Firefox's row is taller than the icon) and below the name (kept for a second
+     line): the middle is the middle of what is seen */
+  .nova-enabled .top-site-outer .top-site-button {
+    grid-template-rows: var(--hoeen-icon) auto !important;
+  }
+  .nova-enabled .content .top-site-outer {
+    margin-block-end: 0 !important;
+  }
+  .nova-enabled .add-button-tile {
+    min-height: var(--hoeen-icon) !important;
+  }
+  .top-site-outer :is(.title, .title-label) {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  /* the search field: a floating glass pill */
+  .search-wrapper .search-inner-wrapper {
+    border-radius: 9999px !important;
+    box-shadow: var(--hoeen-shadow), inset 0 1px 0 var(--hoeen-glass-light),
+                inset 0 0 0 1px var(--hoeen-glass-edge) !important;
+    background-color: var(--hoeen-glass) !important;
+    backdrop-filter: blur(24px) saturate(140%);
+    transition: box-shadow 160ms ease, background-color 160ms ease;
+  }
+  .search-wrapper .search-inner-wrapper:hover,
+  .search-wrapper .search-inner-wrapper:focus-within {
+    background-color: var(--hoeen-glass-hover) !important;
+    box-shadow: var(--hoeen-shadow-lifted), inset 0 1px 0 var(--hoeen-glass-light),
+                inset 0 0 0 1px var(--hoeen-glass-edge) !important;
+  }
+  /* the field itself see-through, so the glass shows; nearly solid while typing (its suggestions open over the
+     shortcuts) */
+  .search-wrapper .search-inner-wrapper :is(moz-urlbar, .urlbar[in-page]) {
+    --urlbar-background-color: transparent !important;
+    --urlbar-background-color-focus: var(--hoeen-glass-solid) !important;
+    --toolbar-field-border-color: transparent !important;
+  }
+
+  /* the shortcuts: the site's icon round, no card behind it, floating with its own shadow; the name under it */
+  .top-site-outer .tile {
+    background: none !important;
+    box-shadow: none !important;
+    border-radius: 50% !important;
+    width: var(--hoeen-icon) !important;
+    height: var(--hoeen-icon) !important;
+    overflow: visible !important;
+    transition: transform 160ms ease;
+  }
+  /* the icon sits in .icon-stack > .icon-wrapper (40 px, clipped): as large as the tile, round, with the shadow */
+  .top-site-outer .tile :is(.icon-stack, .icon-wrapper) {
+    width: var(--hoeen-icon) !important;
+    height: var(--hoeen-icon) !important;
+    border-radius: 50% !important;
+  }
+  .top-site-outer .tile .icon-wrapper {
+    box-shadow: var(--hoeen-icon-shadow), inset 0 0 0 1px var(--hoeen-glass-edge) !important;
+    transition: box-shadow 160ms ease;
+  }
+  .top-site-outer .tile .top-site-icon {
+    border-radius: 50% !important;
+  }
+  /* a site without its own big icon: its favicon on a glass disc */
+  .top-site-outer .tile .icon-wrapper:has(:is(.default-icon, .search-topsite)) {
+    background-color: var(--hoeen-glass) !important;
+  }
+  .top-site-outer .tile :is(.default-icon, .search-topsite) {
+    width: 100% !important;
+    height: 100% !important;
+    inset: 0 !important;
+    background-size: 50% !important;
+  }
+  .top-site-outer:is(:hover, :focus-within) .tile,
+  .top-sites-list:not(.dnd-active) .top-site-outer:is(.active, :has(.top-site-inner:hover)) .tile {
+    background: none !important;
+    transform: translateY(-3px);
+  }
+  .top-site-outer:is(:hover, :focus-within) .tile .icon-wrapper {
+    box-shadow: var(--hoeen-icon-shadow-lifted), inset 0 0 0 1px var(--hoeen-glass-edge) !important;
+  }
+  .top-site-outer:hover {
+    background: none !important;
+  }
+  .top-site-outer .title {
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  }
+  /* a name on one line, shortened with … when long (not broken in the middle of a word) */
+  .top-site-outer :is(.title, .title-label) {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* the + for a new shortcut: as large as the icons, round, where they are (moz-button sizes itself by these, its
+     shadow tree takes them over) */
+  :is(.add-button-tile, .add-button-hidden) moz-button.add-button {
+    --button-size-icon: var(--hoeen-icon) !important;
+    --button-size-icon-large: var(--hoeen-icon) !important;
+    --button-min-height: var(--hoeen-icon) !important;
+    --button-min-height-large: var(--hoeen-icon) !important;
+    --button-border-radius: 50% !important;
+    --icon-size: 20px !important;
+    --icon-size-large: 20px !important;
+    border-radius: 50% !important;
+    box-shadow: var(--hoeen-icon-shadow) !important;
+  }
+  /* level with the icons (Firefox places it by its own icon size and row) */
+  .add-button-tile .add-button,
+  .add-button-hidden {
+    inset-block-start: calc(var(--hoeen-icon) / 2) !important;
+  }
+  :is(.add-button-tile, .add-button-hidden) moz-button.add-button::part(button) {
+    width: var(--hoeen-icon) !important;
+    height: var(--hoeen-icon) !important;
+    border-radius: 50% !important;
+  }
+
+  /* no customize button (its panel offers what Hoeen's page leaves out: stories, wallpapers, widgets) */
+  .personalizeButtonWrapper {
+    display: none !important;
+  }
+}

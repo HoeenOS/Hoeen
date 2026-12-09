@@ -1,0 +1,312 @@
+/* Lock Screen Hoeen
+   Modelled on the macOS Sonoma lock screen: the wallpaper as it is, the date and a very large, bold,
+   slightly translucent time at the top, a small avatar and a small light glass password field at the
+   bottom. No user name, no peek icon. */
+
+.unlock-dialog .unlock-dialog-clock {
+  spacing: 0;
+  padding-bottom: 0;
+  font-weight: normal;
+}
+
+.unlock-dialog .unlock-dialog-clock-date {
+  font-size: 20pt;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.unlock-dialog .unlock-dialog-clock-time {
+  font-size: 100pt;
+  font-weight: 800;
+  letter-spacing: -2px;
+  padding-top: 0;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* avatar and password field; the row around the field keeps room for GNOME's (hidden) cancel
+   button on both sides, so 17em leave a field of about 160 px like on macOS */
+.unlock-dialog .login-dialog-prompt-layout {
+  width: 17em;
+  padding-top: 0;
+  padding-bottom: 0;
+  spacing: 12px;
+}
+
+/* a small avatar like on macOS (MacTahoe makes it 128 px) */
+.unlock-dialog .user-widget.vertical .user-icon {
+  icon-size: 60px;
+}
+
+/* the default person symbol (no profile picture set) has to fit the smaller circle too */
+.unlock-dialog .user-widget.vertical .user-icon StIcon {
+  width: 36px;
+  height: 36px;
+  padding: 12px;
+}
+
+/* macOS shows only the picture, not the name */
+.unlock-dialog .user-widget.vertical .user-widget-label {
+  height: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 1px;
+  color: transparent;
+}
+
+/* the password pill in the glass look of the top bar islands */
+.unlock-dialog .login-dialog-prompt-entry {
+  height: 1.2em;
+  /* the submit arrow sits on top of the right end of the entry */
+  padding: 3px 28px 3px 12px !important;
+  font-size: 0.85em;
+  color: white;
+  background-color: rgba(28, 28, 30, 0.72);
+  border: none;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+  caret-color: white;
+  selection-background-color: rgba(255, 255, 255, 0.4);
+  selected-color: white;
+}
+
+/* MacTahoe drops the glow of a focused entry (with !important) */
+.unlock-dialog .login-dialog-prompt-entry:focus {
+  border: none !important;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35) !important;
+}
+
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* no peek icon, like macOS */
+.unlock-dialog .login-dialog-prompt-entry StIcon.peek-password {
+  icon-size: 0;
+  width: 0;
+  padding: 0 !important;
+}
+
+/* submit arrow: small and quiet inside the field */
+.unlock-dialog .login-dialog-default-button-well {
+  margin-right: 4px;
+}
+
+.unlock-dialog .login-dialog-default-button-well .next-button {
+  min-width: 0;
+  min-height: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.8);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.unlock-dialog .login-dialog-default-button-well .next-button:hover { background-color: rgba(255, 255, 255, 0.2); }
+.unlock-dialog .login-dialog-default-button-well .next-button:active { background-color: rgba(255, 255, 255, 0.3); }
+.unlock-dialog .login-dialog-default-button-well .next-button StIcon { icon-size: 12px; }
+
+/* notifications under the clock */
+.unlock-dialog-notifications-container .notification,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source {
+  background-color: rgba(28, 28, 30, 0.72);
+  border-radius: 18px;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+/* music player: a "Now Playing" glass card under the clock */
+.unlock-dialog-notifications-container .media-message {
+  background-color: rgba(28, 28, 30, 0.55) !important;
+  border: none !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35) !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  color: white;
+}
+
+.unlock-dialog-notifications-container .media-message .message-box {
+  spacing: 12px;
+}
+
+.unlock-dialog-notifications-container .media-message .message-icon {
+  icon-size: 56px;
+  border-radius: 10px;
+}
+
+.unlock-dialog-notifications-container .media-message .message-content {
+  spacing: 2px;
+}
+
+.unlock-dialog-notifications-container .media-message .message-title {
+  font-weight: 700;
+  font-size: 1.05em;
+  color: white;
+}
+
+.unlock-dialog-notifications-container .media-message .message-body {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.unlock-dialog-notifications-container .media-message .message-media-control {
+  padding: 8px;
+  margin: 0 1px;
+  border-radius: 9999px;
+  color: white;
+  background-color: transparent;
+}
+
+.unlock-dialog-notifications-container .media-message .message-media-control:hover { background-color: rgba(255, 255, 255, 0.15); }
+.unlock-dialog-notifications-container .media-message .message-media-control:active { background-color: rgba(255, 255, 255, 0.25); }
+.unlock-dialog-notifications-container .media-message .message-media-control:insensitive { color: rgba(255, 255, 255, 0.35); }
+.unlock-dialog-notifications-container .media-message .message-media-control StIcon { icon-size: 18px; }
+
+/* play / pause in the middle stands out as a glass button */
+.unlock-dialog-notifications-container .media-message .hoeen-play-pause {
+  padding: 10px;
+  background-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.3);
+}
+
+.unlock-dialog-notifications-container .media-message .hoeen-play-pause StIcon { icon-size: 20px; }
+
+/* ---------- top bar and quick settings: the glass look of the session ----------
+   The lock and login screens use GDM's shell theme; the session's MacTahoe theme and Glass Panel Hoeen
+   don't run here, so their quick settings rules are repeated: no box behind the tiles, glass pills with
+   an inner glow, round icons in tiles with a menu, white switched on toggles. */
+
+#panel.unlock-screen #panelRight {
+  background-color: rgba(28, 28, 30, 0.72);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+  border-radius: 9999px;
+  margin: 3px 8px 3px 0;
+  padding: 0 2px;
+}
+
+.quick-settings {
+  background-color: rgba(0, 0, 0, 0.01) !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 33px;
+  padding: 8px 20px 20px !important;
+}
+
+.quick-settings .quick-settings-grid {
+  spacing-rows: 12px;
+  spacing-columns: 12px;
+}
+
+.quick-settings .quick-toggle,
+.quick-settings .quick-toggle-has-menu,
+.quick-settings .quick-slider,
+.quick-settings .quick-settings-system-item .icon-button {
+  border: none;
+  color: white;
+  background-color: rgba(28, 28, 30, 0.72) !important;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35) !important;
+}
+
+.quick-settings .quick-toggle,
+.quick-settings .quick-toggle-has-menu {
+  min-height: 40px;
+  border-radius: 9999px;
+}
+
+.quick-settings .quick-toggle { padding: 12px !important; }
+.quick-settings .quick-toggle .quick-toggle-subtitle { font-weight: normal; }
+
+.quick-settings .quick-toggle:hover,
+.quick-settings .quick-toggle-has-menu:hover,
+.quick-settings .quick-settings-system-item .icon-button:hover {
+  background-color: rgba(48, 48, 52, 0.78) !important;
+}
+
+.quick-settings .quick-toggle:active,
+.quick-settings .quick-toggle-has-menu:active,
+.quick-settings .quick-settings-system-item .icon-button:active {
+  background-color: rgba(64, 64, 68, 0.82) !important;
+}
+
+/* switched on toggles are white with the accent colored icon and text */
+.quick-settings .quick-toggle:checked { color: -st-accent-color; background-color: white !important; }
+.quick-settings .quick-toggle:checked:hover { color: -st-accent-color; background-color: #f0f0f0 !important; }
+.quick-settings .quick-toggle:checked:active { color: -st-accent-color; background-color: #e4e4e4 !important; }
+
+/* in a tile with a menu only the outer pill is tinted, the round icon carries the state */
+.quick-settings .quick-toggle-has-menu { padding: 4px 0 !important; }
+
+.quick-settings .quick-toggle-has-menu .quick-toggle,
+.quick-settings .quick-toggle-has-menu .quick-toggle:hover,
+.quick-settings .quick-toggle-has-menu .quick-toggle:active,
+.quick-settings .quick-toggle-has-menu .quick-toggle:checked {
+  min-width: 0;
+  padding: 8px 0 !important;
+  border-radius: 9999px;
+  color: white;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:ltr > StBoxLayout { padding-left: 12px; padding-right: 4px; }
+.quick-settings .quick-toggle-has-menu .quick-toggle:rtl > StBoxLayout { padding-left: 4px; padding-right: 12px; }
+
+.quick-settings .quick-toggle-has-menu .quick-toggle .quick-toggle-icon {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:hover .quick-toggle-icon { background-color: rgba(255, 255, 255, 0.2); }
+.quick-settings .quick-toggle-has-menu .quick-toggle:active .quick-toggle-icon { background-color: rgba(255, 255, 255, 0.25); }
+.quick-settings .quick-toggle-has-menu .quick-toggle:checked .quick-toggle-icon { color: -st-accent-color; background-color: white; }
+
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:focus,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  margin: 12px 12px 12px 0;
+  border: none;
+  border-radius: 9999px;
+  color: white;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: rgba(255, 255, 255, 0.2) !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:active { background-color: rgba(255, 255, 255, 0.25) !important; }
+.quick-settings .quick-toggle-has-menu .quick-toggle-separator { width: 0; }
+
+.quick-settings .quick-slider {
+  min-height: 40px;
+  padding: 12px !important;
+  border-radius: 24px;
+}
+
+/* menus that slide out of a tile (Wi-Fi networks, Bluetooth devices, ...) */
+.panel-menu .quick-toggle-menu {
+  color: white !important;
+  background-color: rgba(36, 36, 40, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 20px;
+  padding: 12px;
+}
+
+.panel-menu .quick-toggle-menu .popup-menu-item { color: white !important; border-radius: 12px; }
+.panel-menu .quick-toggle-menu .popup-menu-item:hover,
+.panel-menu .quick-toggle-menu .popup-menu-item:focus { background-color: rgba(255, 255, 255, 0.2) !important; }
+.panel-menu .quick-toggle-menu .popup-menu-item:active { background-color: rgba(255, 255, 255, 0.25) !important; }
+
+.panel-menu .quick-toggle-menu .header .icon {
+  border-radius: 9999px;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.panel-menu .quick-toggle-menu .header .icon.active { color: white; background-color: -st-accent-color; }

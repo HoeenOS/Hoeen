@@ -1,0 +1,30 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcHelpPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup topics_group {
+        title: _("Topics");
+        description: _("Guides to your computer, step by step. They open in the Help window.");
+      }
+
+      Adw.PreferencesGroup {
+        Adw.ActionRow all_row {
+          title: _("_All Help Topics");
+          use-underline: true;
+          activatable: true;
+          activated => $all_row_activated_cb() swapped;
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
+      }
+    };
+  };
+}

@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+# Hoeen network profiles, as Windows asks "public or private network?": on a network you don't know, other computers
+# can't connect to this one (Hoeen's firewall zone hoeen-public, the default); on your own network (hoeen-home) they
+# may, for file and media sharing, remote desktop, games and Steam on the network. When the computer joins a Wi-Fi or
+# cable network it hasn't been told about, a notification asks; the answer is kept with the network (NetworkManager's
+# connection.zone, which NetworkManager hands to the firewall at once), so each network is asked about once.
+#
+#   hoeen-network-profile                  ask about networks as they come (hoeen-network-profile.service, in the
+#                                          user's session; only where the firewall's default zone is Hoeen's)
+#   hoeen-network-profile --list           the networks and what they are
+#   hoeen-network-profile --private NAME   a network (its name or UUID) made private; --public NAME public again
+#
+# Changing a network asks an administrator's password where NetworkManager wants one (not for the computer's
+# administrators at the computer: Fedora's polkit rule for the wheel group).
+
+import json
+import os
+import sys
+
+import gi
+
+gi.require_version('NM', '1.0')
+from gi.repository import Gio, GLib, NM  # noqa: E402
+
+PUBLIC, PRIVATE = 'hoeen-public', 'hoeen-home'
+ASKED_TYPES = {'802-11-wireless': 'wifi', '802-3-ethernet': 'cable'}
+FIREWALL_CONF = '/etc/firewalld/firewalld.conf'
+
+GERMAN = {
+    'Is “{name}” a Private Network?': 'Ist „{name}“ ein privates Netzwerk?',
+    'Is the Network on the Cable a Private Network?': 'Ist das Netzwerk am Kabel ein privates Netzwerk?',
+    'At home or at work, other devices on it may reach this computer: for sharing files and media, the remote '
+    'desktop and games. In cafés, hotels and trains it stays public: nobody can reach this computer there.':
+        'Zuhause oder bei der Arbeit dürfen andere Geräte darin diesen Computer erreichen: für Datei- und '
+        'Medienfreigaben, Bildschirmfreigabe und Spiele. In Cafés, Hotels und Zügen bleibt es öffentlich: Dort '
+        'kann niemand diesen Computer erreichen.',
+    'Private': 'Privat',
+    'Public': 'Öffentlich',
+    'Network': 'Netzwerk',
+}
+_language = os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') \
+    or os.environ.get('LANG') or ''
+
+
+def _(text):
+    return GERMAN.get(text, text) if _language.startswith('de') else text
+
+
+def default_zone():
+    """the firewall's default zone (firewalld tells everyone; its file when it doesn't run)"""
+    try:
+        system = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        reply = system.call_sync('org.fedoraproject.FirewallD1', '/org/fedoraproject/FirewallD1',
+                                 'org.fedoraproject.FirewallD1', 'getDefaultZone', None, GLib.VariantType('(s)'),
+                                 Gio.DBusCallFlags.NONE, 5000, None)
+        return reply.unpack()[0]
+    except GLib.Error:
+        pass
+    try:
+        with open(FIREWALL_CONF) as f:
+            for line in f:
+                if line.startswith('DefaultZone='):
+                    return line.split('=', 1)[1].strip()
+    except OSError:
+        pass
+    return ''
+
+
+def asked_kind(connection):
+    """'wifi' or 'cable' for the networks a profile is asked for, else None (VPNs, bridges, the phone's AirDrop…)"""
+    setting = connection.get_setting_connection() if connection else None
+    return ASKED_TYPES.get(setting.get_connection_type()) if setting else None
+
+
+def set_zone(connection, zone, done=None):
+    """the network's profile kept with it; NetworkManager hands it to the firewall at once"""
+    connection.get_setting_connection().set_property('zone', zone)
+
+    def committed(conn, result):
+        try:
+            ok = conn.commit_changes_finish(result)
+        except GLib.Error as error:
+            print(f'{conn.get_id()}: not changed: {error.message}', file=sys.stderr)
+            ok = False
+        if done:
+            done(ok)
+    connection.commit_changes_async(True, None, committed)
+
+
+class Asker:
+    def __init__(self, client, session):
+        self.client = client
+        self.session = session
+        self.asking = {}        # notification id → connection UUID
+        self.asked = set()      # UUIDs asked about since login (an unanswered notification asks again next login)
+
+    def watch(self, active):
+        active.connect('notify::state', lambda *_: self.consider(active))
+        self.consider(active)
+
+    def consider(self, active):
+        if active.get_state() != NM.ActiveConnectionState.ACTIVATED:
+            return
+        connection = active.get_connection()
+        kind = asked_kind(connection)
+        if kind is None or connection.get_setting_connection().get_zone():
+            return
+        uuid = connection.get_uuid()
+        if uuid in self.asked:
+            return
+        self.asked.add(uuid)
+        self.ask(connection, kind)
+
+    def ask(self, connection, kind):
+        if kind == 'wifi':
+            summary = _('Is “{name}” a Private Network?').format(name=connection.get_id())
+        else:
+            summary = _('Is the Network on the Cable a Private Network?')
+        body = _('At home or at work, other devices on it may reach this computer: for sharing files and media, the '
+                 'remote desktop and games. In cafés, hotels and trains it stays public: nobody can reach this '
+                 'computer there.')
+        actions = ['private', _('Private'), 'public', _('Public')]
+        try:
+            reply = self.session.call_sync(
+                'org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications',
+                'Notify', GLib.Variant('(susssasa{sv}i)', (_('Network'), 0, 'network-workgroup-symbolic', summary,
+                                                          body, actions, {'urgency': GLib.Variant('y', 1)}, 0)),
+                GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, -1, None)
+            self.asking[reply.unpack()[0]] = connection.get_uuid()
+        except GLib.Error as error:
+            print(f'no notification: {error.message}', file=sys.stderr)
+
+    def answered(self, notification, key):
+        uuid = self.asking.pop(notification, None)
+        connection = self.client.get_connection_by_uuid(uuid) if uuid else None
+        if connection is None or key not in ('private', 'public'):
+            return
+        zone = PRIVATE if key == 'private' else PUBLIC
+
+        def done(ok):
+            if not ok:
+                self.asked.discard(uuid)   # a cancelled password: asked again when it comes back
+        set_zone(connection, zone, done)
+
+    def closed(self, notification, reason):
+        # dismissed (reason 2) without an answer: public, as it is already, and not asked again
+        uuid = self.asking.pop(notification, None)
+        connection = self.client.get_connection_by_uuid(uuid) if uuid else None
+        if connection is not None and reason == 2 and not connection.get_setting_connection().get_zone():
+            set_zone(connection, PUBLIC)
+
+
+def run_asker():
+    if default_zone() != PUBLIC:
+        print(f'The firewall\'s default zone isn\'t {PUBLIC}: nothing to ask', file=sys.stderr)
+        return 0
+    try:
+        client = NM.Client.new(None)
+        session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    except GLib.Error as error:
+        print(error.message, file=sys.stderr)
+        return 1
+    asker = Asker(client, session)
+
+    def action(_connection, _sender, _path, _interface, _signal, params):
+        asker.answered(*params.unpack())
+
+    def closed(_connection, _sender, _path, _interface, _signal, params):
+        asker.closed(*params.unpack())
+
+    session.signal_subscribe('org.freedesktop.Notifications', 'org.freedesktop.Notifications', 'ActionInvoked',
+                             '/org/freedesktop/Notifications', None, Gio.DBusSignalFlags.NONE, action)
+    session.signal_subscribe('org.freedesktop.Notifications', 'org.freedesktop.Notifications', 'NotificationClosed',
+                             '/org/freedesktop/Notifications', None, Gio.DBusSignalFlags.NONE, closed)
+    client.connect('active-connection-added', lambda _client, active: asker.watch(active))
+    for active in client.get_active_connections():
+        asker.watch(active)
+    GLib.MainLoop().run()
+    return 0
+
+
+def by_name(client, name):
+    return next((c for c in client.get_connections() if name in (c.get_uuid(), c.get_id())), None)
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        return run_asker()
+    client = NM.Client.new(None)
+    if args[0] == '--list':
+        print(json.dumps([{'name': c.get_id(), 'uuid': c.get_uuid(), 'kind': asked_kind(c),
+                           'profile': {PRIVATE: 'private', PUBLIC: 'public'}.get(
+                               c.get_setting_connection().get_zone() or '', 'not asked')}
+                          for c in client.get_connections() if asked_kind(c)], indent=1, ensure_ascii=False))
+        return 0
+    if args[0] in ('--private', '--public') and len(args) == 2:
+        connection = by_name(client, args[1])
+        if connection is None:
+            print(f'No network “{args[1]}”', file=sys.stderr)
+            return 1
+        loop, result = GLib.MainLoop(), []
+        set_zone(connection, PRIVATE if args[0] == '--private' else PUBLIC,
+                 lambda ok: (result.append(ok), loop.quit()))
+        loop.run()
+        return 0 if result and result[0] else 1
+    print('hoeen-network-profile [--list | --private NAME | --public NAME]', file=sys.stderr)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

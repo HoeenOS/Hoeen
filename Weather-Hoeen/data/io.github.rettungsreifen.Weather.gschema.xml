@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Weather Hoeen. Widgets Hoeen's Weather widget shows its first place when the widget has none of its own. -->
+<schemalist>
+  <schema id="io.github.rettungsreifen.Weather" path="/io/github/rettungsreifen/Weather/">
+    <key name="places" type="s">
+      <default>'[]'</default>
+      <summary>The places, in order (JSON: [{name, label, latitude, longitude}])</summary>
+    </key>
+    <key name="selected" type="i">
+      <default>0</default>
+      <summary>The place shown last</summary>
+    </key>
+    <key name="temperature-unit" type="s">
+      <choices>
+        <choice value="celsius"/>
+        <choice value="fahrenheit"/>
+      </choices>
+      <default>'celsius'</default>
+      <summary>Temperature unit</summary>
+    </key>
+    <key name="wind-unit" type="s">
+      <choices>
+        <choice value="kmh"/>
+        <choice value="ms"/>
+        <choice value="mph"/>
+        <choice value="kn"/>
+      </choices>
+      <default>'kmh'</default>
+      <summary>Wind speed unit</summary>
+    </key>
+    <key name="precipitation-unit" type="s">
+      <choices>
+        <choice value="mm"/>
+        <choice value="inch"/>
+      </choices>
+      <default>'mm'</default>
+      <summary>Precipitation unit</summary>
+    </key>
+    <key name="window-width" type="i">
+      <default>1080</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>760</default>
+      <summary>Window height</summary>
+    </key>
+  </schema>
+</schemalist>

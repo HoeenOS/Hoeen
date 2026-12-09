@@ -1,0 +1,1772 @@
+diff --git a/panels/applications/cc-applications-panel.blp b/panels/applications/cc-applications-panel.blp
+index 5731c00..edf276f 100644
+--- a/panels/applications/cc-applications-panel.blp
++++ b/panels/applications/cc-applications-panel.blp
+@@ -43,6 +43,8 @@ template $CcApplicationsPanel: $CcPanel {
+           }
+ 
+           Adw.PreferencesGroup {
++            title: _("Installed Apps");
++
+             ListBox app_listbox {
+               selection-mode: none;
+ 
+@@ -307,6 +309,16 @@ template $CcApplicationsPanel: $CcPanel {
+               action-target: "'builtin-page'";
+             }
+ 
++            /* Hoeen: the folders an app from the app store may open besides its own */
++            $CcListRow folders_row {
++              title: _("F_olders");
++              subtitle: _("Folders the app may open besides its own");
++              show-arrow: true;
++              visible: false;
++              action-name: "navigation.push";
++              action-target: "'folders-page'";
++            }
++
+             $CcListRow global_shortcuts_row {
+               title: _("Global S_hortcuts");
+               subtitle: _("Global actions that have been registered for use");
+diff --git a/panels/applications/cc-applications-panel.c b/panels/applications/cc-applications-panel.c
+index fbaddea..0b585ad 100644
+--- a/panels/applications/cc-applications-panel.c
++++ b/panels/applications/cc-applications-panel.c
+@@ -28,9 +28,11 @@
+ #endif
+ 
+ #include <gio/gdesktopappinfo.h>
++#include <json-glib/json-glib.h>
+ 
+ #include "cc-application-shortcut-dialog.h"
+ #include "cc-applications-panel.h"
++#include "folders/cc-app-folders-page.h"
+ #include "cc-applications-resources.h"
+ #include "cc-applications-row.h"
+ #include "cc-default-apps-page.h"
+@@ -58,6 +60,9 @@
+ 
+ #define GNOME_SOFTWARE_DESKTOP_ID "org.gnome.Software.desktop"
+ 
++/* Hoeen: what kind each app is, its size, how it is uninstalled */
++#define APPS_HELPER "/usr/lib/hardware-hoeen/hoeen-apps"
++
+ struct _CcApplicationsPanel {
+     CcPanel parent;
+ 
+@@ -121,6 +126,9 @@ struct _CcApplicationsPanel {
+     CcListRow *global_shortcuts_row;
+     AdwPreferencesGroup *required_permissions_group;
+     CcListRow *builtin_row;
++    CcListRow *folders_row;
++    CcAppFoldersPage *folders_page;
++    GHashTable *app_details; /* Hoeen: desktop id → what hoeen-apps knows of the app (JsonObject) */
+     AdwPreferencesPage *builtin_page;
+     GtkListBox *builtin_list;
+     GList *snap_permission_rows;
+@@ -1398,7 +1406,7 @@ static void
+ update_usage_section (CcApplicationsPanel *self, GAppInfo *info)
+ {
+     g_autofree gchar *portal_app_id = get_portal_app_id (info);
+-    gboolean has_builtin = FALSE, has_global_shortcuts;
++    gboolean has_builtin = FALSE, has_global_shortcuts, has_folders = FALSE;
+     g_autofree char *app_id = get_app_id (info);
+     g_autofree char *app_path;
+ 
+@@ -1409,13 +1417,23 @@ update_usage_section (CcApplicationsPanel *self, GAppInfo *info)
+     has_builtin = add_static_permissions (self, info, portal_app_id);
+     gtk_widget_set_visible (GTK_WIDGET (self->builtin_row), has_builtin);
+ 
++    /* Hoeen: an app from the app store (Flatpak) can be given folders */
++    if (portal_app_id != NULL && !g_str_has_prefix (portal_app_id, PORTAL_SNAP_PREFIX)) {
++        g_autoptr(GKeyFile) metadata = get_flatpak_metadata (portal_app_id);
++        has_folders = metadata != NULL;
++    }
++    if (has_folders)
++        cc_app_folders_page_set_app (self->folders_page, portal_app_id, g_app_info_get_display_name (info));
++    gtk_widget_set_visible (GTK_WIDGET (self->folders_row), has_folders);
++
+     g_clear_object (&self->global_shortcuts_app_settings);
+     app_path = g_strdup_printf (GLOBAL_SHORTCUTS_PATH "%s/", app_id);
+     self->global_shortcuts_app_settings = g_settings_new_with_path (GLOBAL_SHORTCUTS_APP_SCHEMA, app_path);
+ 
+     has_global_shortcuts = update_global_shortcuts_section (self);
+ 
+-    gtk_widget_set_visible (GTK_WIDGET (self->required_permissions_group), has_global_shortcuts || has_builtin);
++    gtk_widget_set_visible (GTK_WIDGET (self->required_permissions_group),
++                            has_global_shortcuts || has_builtin || has_folders);
+ 
+     gtk_widget_set_visible (GTK_WIDGET (self->general_group), portal_app_id || has_builtin);
+ 
+@@ -1558,10 +1576,201 @@ app_filter_changed_cb (MctManager *policy_manager, uid_t uid, CcApplicationsPane
+ }
+ #endif
+ 
++/* --- Hoeen: the apps as Windows' list of installed apps shows them: what kind each is, its size, Uninstall (all
++ * from Hoeen's apps helper, which takes a moment to measure them) --- */
++
++static const gchar *
++apps_helper (void)
++{
++    const gchar *helper = g_getenv ("HOEEN_APPS_HELPER");
++
++    return helper != NULL ? helper : APPS_HELPER;
++}
++
++static gchar *
++kind_label (const gchar *kind)
++{
++    if (g_strcmp0 (kind, "system") == 0) {
++        g_autofree gchar *os = g_get_os_info (G_OS_INFO_KEY_NAME);
++
++        /* TRANSLATORS: %s is the system's name, e.g. "Hoeen OS" */
++        return g_strdup_printf (_("Part of %s"), os != NULL ? os : "Linux");
++    }
++    if (g_strcmp0 (kind, "flatpak") == 0)
++        return g_strdup (_("Flatpak"));
++    if (g_strcmp0 (kind, "windows") == 0)
++        return g_strdup (_("Windows Program"));
++    if (g_strcmp0 (kind, "steam") == 0)
++        return g_strdup (_("Steam Game"));
++    if (g_strcmp0 (kind, "appimage") == 0)
++        return g_strdup (_("AppImage"));
++    return g_strdup (_("Launcher of Your Own"));
++}
++
++static JsonObject *
++app_details (CcApplicationsPanel *self, CcApplicationsRow *row)
++{
++    const gchar *id = g_app_info_get_id (cc_applications_row_get_info (row));
++
++    return self->app_details != NULL && id != NULL ? g_hash_table_lookup (self->app_details, id) : NULL;
++}
++
++static void
++apply_app_details (CcApplicationsPanel *self, CcApplicationsRow *row)
++{
++    JsonObject *details = app_details (self, row);
++    g_autofree gchar *kind = NULL;
++    g_autofree gchar *size = NULL;
++    gint64 bytes;
++
++    if (details == NULL)
++        return;
++
++    kind = kind_label (json_object_get_string_member_with_default (details, "kind", ""));
++    bytes = json_object_get_int_member_with_default (details, "size", -1);
++    size = bytes >= 0 ? g_format_size (bytes) : g_strdup ("");
++    cc_applications_row_set_details (row, kind, size,
++                                     json_object_get_boolean_member_with_default (details, "removable", FALSE));
++}
++
++static void
++app_details_cb (GObject *source, GAsyncResult *result, gpointer user_data)
++{
++    CcApplicationsPanel *self = user_data;
++    g_autofree gchar *out = NULL;
++    g_autoptr(GError) error = NULL;
++    g_autoptr(JsonParser) parser = NULL;
++    JsonArray *apps;
++    GtkWidget *child;
++
++    if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), result, &out, NULL, &error)) {
++        if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++            g_warning ("Could not list the apps: %s", error->message);
++        return;
++    }
++
++    parser = json_parser_new ();
++    if (!json_parser_load_from_data (parser, out, -1, &error) ||
++        !JSON_NODE_HOLDS_ARRAY (json_parser_get_root (parser))) {
++        g_warning ("Hoeen's apps helper said something else than a list of apps");
++        return;
++    }
++
++    g_clear_pointer (&self->app_details, g_hash_table_unref);
++    self->app_details = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify) json_object_unref);
++    apps = json_node_get_array (json_parser_get_root (parser));
++    for (guint i = 0; i < json_array_get_length (apps); i++) {
++        JsonObject *app = json_array_get_object_element (apps, i);
++        const gchar *id = json_object_get_string_member_with_default (app, "id", NULL);
++
++        if (id != NULL)
++            g_hash_table_replace (self->app_details, g_strdup (id), json_object_ref (app));
++    }
++
++    for (child = gtk_widget_get_first_child (GTK_WIDGET (self->app_listbox)); child != NULL;
++         child = gtk_widget_get_next_sibling (child)) {
++        if (CC_IS_APPLICATIONS_ROW (child)) {
++            apply_app_details (self, CC_APPLICATIONS_ROW (child));
++            gtk_widget_set_sensitive (child, TRUE);
++        }
++    }
++}
++
++static void
++load_app_details (CcApplicationsPanel *self)
++{
++    g_autoptr(GSubprocess) helper = NULL;
++    g_autoptr(GError) error = NULL;
++
++    helper = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_PIPE, &error, apps_helper (), "list", NULL);
++    if (helper == NULL) {
++        g_debug ("No apps helper: %s", error->message);
++        return;
++    }
++    g_subprocess_communicate_utf8_async (helper, NULL, cc_panel_get_cancellable (CC_PANEL (self)), app_details_cb,
++                                         self);
++}
++
++static void
++uninstalled_cb (GObject *source, GAsyncResult *result, gpointer user_data)
++{
++    CcApplicationsPanel *self = user_data;
++    g_autofree gchar *errors = NULL;
++    g_autoptr(GError) error = NULL;
++
++    if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), result, NULL, &errors, &error)) {
++        if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++            return;
++    }
++    else if (!g_subprocess_get_successful (G_SUBPROCESS (source))) {
++        AdwDialog *dialog = adw_alert_dialog_new (_("Not Uninstalled"), errors != NULL ? g_strstrip (errors) : NULL);
++
++        adw_alert_dialog_add_response (ADW_ALERT_DIALOG (dialog), "ok", _("_OK"));
++        adw_dialog_present (dialog, GTK_WIDGET (self));
++    }
++    /* gone apps leave the list by themselves (the apps monitor); the sizes anew */
++    load_app_details (self);
++}
++
++static void
++run_uninstall (CcApplicationsPanel *self, CcApplicationsRow *row)
++{
++    g_autoptr(GSubprocess) helper = NULL;
++    g_autoptr(GError) error = NULL;
++
++    helper = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_SILENCE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &error,
++                               apps_helper (), "uninstall", g_app_info_get_id (cc_applications_row_get_info (row)),
++                               NULL);
++    if (helper == NULL) {
++        g_warning ("Could not uninstall: %s", error->message);
++        return;
++    }
++    gtk_widget_set_sensitive (GTK_WIDGET (row), FALSE);
++    g_subprocess_communicate_utf8_async (helper, NULL, cc_panel_get_cancellable (CC_PANEL (self)), uninstalled_cb,
++                                         self);
++}
++
++static void
++uninstall_response_cb (AdwAlertDialog *dialog, const gchar *response, CcApplicationsRow *row)
++{
++    GtkWidget *panel = gtk_widget_get_ancestor (GTK_WIDGET (row), CC_TYPE_APPLICATIONS_PANEL);
++
++    if (panel != NULL && g_strcmp0 (response, "uninstall") == 0)
++        run_uninstall (CC_APPLICATIONS_PANEL (panel), row);
++}
++
++static void
++uninstall_cb (CcApplicationsPanel *self, CcApplicationsRow *row)
++{
++    JsonObject *details = app_details (self, row);
++    const gchar *kind = details != NULL ? json_object_get_string_member_with_default (details, "kind", "") : "";
++    g_autofree gchar *heading = NULL;
++    AdwDialog *dialog;
++
++    /* Windows Apps and Steam ask first themselves */
++    if (details != NULL && json_object_get_boolean_member_with_default (details, "asks", FALSE)) {
++        run_uninstall (self, row);
++        return;
++    }
++
++    /* TRANSLATORS: %s is an app's name */
++    heading = g_strdup_printf (_("Uninstall “%s”?"), g_app_info_get_display_name (cc_applications_row_get_info (row)));
++    dialog = adw_alert_dialog_new (heading, g_strcmp0 (kind, "appimage") == 0
++                                                ? _("It goes to the trash with its launcher.")
++                                                : _("Its settings and data in your home folder stay."));
++    adw_alert_dialog_add_responses (ADW_ALERT_DIALOG (dialog), "cancel", _("_Cancel"), "uninstall", _("_Uninstall"),
++                                    NULL);
++    adw_alert_dialog_set_response_appearance (ADW_ALERT_DIALOG (dialog), "uninstall", ADW_RESPONSE_DESTRUCTIVE);
++    adw_alert_dialog_set_close_response (ADW_ALERT_DIALOG (dialog), "cancel");
++    g_signal_connect_object (dialog, "response", G_CALLBACK (uninstall_response_cb), row, 0);
++    adw_dialog_present (dialog, GTK_WIDGET (self));
++}
++
+ static void
+ apps_changed (CcApplicationsPanel *self)
+ {
+     populate_applications (self);
++    load_app_details (self);
+ }
+ 
+ static void
+@@ -1674,7 +1883,9 @@ cc_applications_panel_dispose (GObject *object)
+     remove_snap_permissions (self);
+ #endif
+     g_clear_object (&self->monitor);
++    g_clear_object (&self->folders_page);
+     g_clear_object (&self->perm_store);
++    g_clear_pointer (&self->app_details, g_hash_table_unref);
+ 
+     G_OBJECT_CLASS (cc_applications_panel_parent_class)->dispose (object);
+ }
+@@ -1771,6 +1982,7 @@ cc_applications_panel_class_init (CcApplicationsPanelClass *klass)
+     gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, app_settings_page);
+     gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, required_permissions_group);
+     gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, builtin_row);
++    gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, folders_row);
+     gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, builtin_page);
+     gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, builtin_list);
+     gtk_widget_class_bind_template_child (widget_class, CcApplicationsPanel, storage_page_cache_row);
+@@ -1833,9 +2045,12 @@ cc_applications_panel_class_init (CcApplicationsPanelClass *klass)
+ static GtkWidget *
+ app_row_new (gpointer item, gpointer user_data)
+ {
+-    GAppInfo *info = item;
++    CcApplicationsPanel *self = user_data;
++    CcApplicationsRow *row = cc_applications_row_new (G_APP_INFO (item));
+ 
+-    return GTK_WIDGET (cc_applications_row_new (info));
++    apply_app_details (self, row);
++    g_signal_connect_object (row, "uninstall", G_CALLBACK (uninstall_cb), self, G_CONNECT_SWAPPED);
++    return GTK_WIDGET (row);
+ }
+ 
+ static void
+@@ -1850,6 +2065,9 @@ cc_applications_panel_init (CcApplicationsPanel *self)
+ 
+     gtk_widget_init_template (GTK_WIDGET (self));
+ 
++    self->folders_page = g_object_ref_sink (cc_app_folders_page_new ());
++    cc_panel_add_subpage (CC_PANEL (self), "folders-page", ADW_NAVIGATION_PAGE (self->folders_page));
++
+     gtk_widget_set_visible (GTK_WIDGET (self->install_button), gnome_software_is_installed ());
+ 
+     g_signal_connect_object (self->app_listbox, "row-activated", G_CALLBACK (row_activated_cb), self,
+@@ -1864,7 +2082,7 @@ cc_applications_panel_init (CcApplicationsPanel *self)
+     self->filter_model = G_LIST_MODEL (gtk_filter_list_model_new (self->app_model, GTK_FILTER (self->filter)));
+     g_signal_connect (self->filter_model, "items-changed", G_CALLBACK (on_items_changed_cb), self);
+ 
+-    gtk_list_box_bind_model (self->app_listbox, self->filter_model, app_row_new, NULL, NULL);
++    gtk_list_box_bind_model (self->app_listbox, self->filter_model, app_row_new, self, NULL);
+ 
+     self->location_settings = g_settings_new ("org.gnome.system.location");
+     self->privacy_settings = g_settings_new ("org.gnome.desktop.privacy");
+@@ -1891,6 +2109,7 @@ cc_applications_panel_init (CcApplicationsPanel *self)
+         g_signal_connect (self->manager, "app-filter-changed", G_CALLBACK (app_filter_changed_cb), self);
+ #endif
+     populate_applications (self);
++    load_app_details (self);
+ 
+     self->monitor = g_app_info_monitor_get ();
+     self->monitor_id =
+diff --git a/panels/applications/cc-applications-row.blp b/panels/applications/cc-applications-row.blp
+index 834219c..60430ae 100644
+--- a/panels/applications/cc-applications-row.blp
++++ b/panels/applications/cc-applications-row.blp
+@@ -4,6 +4,27 @@ using Adw 1;
+ template $CcApplicationsRow: Adw.ActionRow {
+   use-markup: false;
+ 
++  [suffix]
++  Label size_label {
++    styles [
++      "dim-label",
++      "numeric",
++    ]
++  }
++
++  [suffix]
++  Button uninstall_button {
++    icon-name: "user-trash-symbolic";
++    tooltip-text: _("Uninstall");
++    valign: center;
++    visible: false;
++    clicked => $uninstall_clicked_cb(template);
++
++    styles [
++      "flat",
++    ]
++  }
++
+   [suffix]
+   Image {
+     icon-name: "go-next-symbolic";
+diff --git a/panels/applications/cc-applications-row.c b/panels/applications/cc-applications-row.c
+index b365e64..38de7fc 100644
+--- a/panels/applications/cc-applications-row.c
++++ b/panels/applications/cc-applications-row.c
+@@ -28,10 +28,22 @@ struct _CcApplicationsRow {
+     AdwActionRow parent;
+ 
+     GAppInfo *info;
++    GtkLabel *size_label;
++    GtkButton *uninstall_button;
+ };
+ 
+ G_DEFINE_FINAL_TYPE (CcApplicationsRow, cc_applications_row, ADW_TYPE_ACTION_ROW)
+ 
++enum { UNINSTALL, N_SIGNALS };
++
++static guint signals[N_SIGNALS];
++
++static void
++uninstall_clicked_cb (CcApplicationsRow *self)
++{
++    g_signal_emit (self, signals[UNINSTALL], 0);
++}
++
+ static void
+ cc_applications_row_finalize (GObject *object)
+ {
+@@ -52,6 +64,13 @@ cc_applications_row_class_init (CcApplicationsRowClass *klass)
+ 
+     gtk_widget_class_set_template_from_resource (widget_class,
+                                                  "/org/gnome/control-center/applications/cc-applications-row.ui");
++    gtk_widget_class_bind_template_child (widget_class, CcApplicationsRow, size_label);
++    gtk_widget_class_bind_template_child (widget_class, CcApplicationsRow, uninstall_button);
++    gtk_widget_class_bind_template_callback (widget_class, uninstall_clicked_cb);
++
++    /* Hoeen: the row's Uninstall button was clicked */
++    signals[UNINSTALL] =
++        g_signal_new ("uninstall", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+ }
+ 
+ static void
+@@ -93,3 +112,13 @@ cc_applications_row_get_info (CcApplicationsRow *self)
+ {
+     return self->info;
+ }
++
++/* Hoeen: what Hoeen's apps helper knows of the app, as Windows' list of installed apps shows it: what kind of app it
++ * is, its size (empty when not known), and an Uninstall button when it can be uninstalled */
++void
++cc_applications_row_set_details (CcApplicationsRow *self, const gchar *kind, const gchar *size, gboolean removable)
++{
++    adw_action_row_set_subtitle (ADW_ACTION_ROW (self), kind != NULL ? kind : "");
++    gtk_label_set_label (self->size_label, size != NULL ? size : "");
++    gtk_widget_set_visible (GTK_WIDGET (self->uninstall_button), removable);
++}
+diff --git a/panels/applications/cc-applications-row.h b/panels/applications/cc-applications-row.h
+index 6e5980c..945dda2 100644
+--- a/panels/applications/cc-applications-row.h
++++ b/panels/applications/cc-applications-row.h
+@@ -31,4 +31,7 @@ CcApplicationsRow *cc_applications_row_new (GAppInfo *info);
+ 
+ GAppInfo *cc_applications_row_get_info (CcApplicationsRow *row);
+ 
++void cc_applications_row_set_details (CcApplicationsRow *row, const gchar *kind, const gchar *size,
++                                      gboolean removable);
++
+ G_END_DECLS
+diff --git a/panels/applications/meson.build b/panels/applications/meson.build
+index 8fdffd3..ea46b45 100644
+--- a/panels/applications/meson.build
++++ b/panels/applications/meson.build
+@@ -30,6 +30,7 @@ blueprints = custom_target(
+ 
+ sources = files(
+   'cc-applications-panel.c',
++  'folders/cc-app-folders-page.c',
+   'cc-applications-row.c',
+   'cc-application-shortcut-dialog.c',
+   'cc-default-apps-page.c',
+@@ -60,7 +61,8 @@ install_data(
+   install_dir : control_center_datadir + '/dbus-1/interfaces',
+ )
+ 
+-deps = common_deps + [keyboard_shortcuts_dep]
++# json-glib: Hoeen's apps helper's list
++deps = common_deps + [keyboard_shortcuts_dep, json_glib_dep]
+ 
+ if host_is_linux
+   deps += mm_dep
+diff --git a/panels/color/cc-color-panel.ui b/panels/color/cc-color-panel.ui
+index 197f219..ae7a1db 100644
+--- a/panels/color/cc-color-panel.ui
++++ b/panels/color/cc-color-panel.ui
+@@ -426,6 +426,8 @@
+     </property>
+   </object>
+   <template class="CcColorPanel" parent="CcPanel">
++    <!-- Hoeen: shown as a page of Displays, which gives it no title of its own -->
++    <property name="title" translatable="yes">Color Management</property>
+     <child>
+       <object class="AdwViewStack" id="stack">
+         <child>
+diff --git a/panels/display/cc-display-panel.blp b/panels/display/cc-display-panel.blp
+index 010df7b..0e76bf7 100644
+--- a/panels/display/cc-display-panel.blp
++++ b/panels/display/cc-display-panel.blp
+@@ -114,6 +114,26 @@ template $CcDisplayPanel: $CcPanel {
+           action-name: "navigation.push";
+           action-target: "'night-light'";
+         }
++
++        /* Hoeen: the Color panel, as a page of Displays */
++        $CcListRow color_row {
++          title: _("_Color Management");
++          subtitle: _("Color profiles of displays, printers and cameras");
++          icon-name: "org.gnome.Settings-color-symbolic";
++          show-arrow: true;
++          action-name: "navigation.push";
++          action-target: "'color'";
++        }
++
++        /* Hoeen: the Multitasking panel, as a page of Displays */
++        $CcListRow multitasking_row {
++          title: _("_Multitasking");
++          subtitle: _("Hot corner, screen edges, workspaces and app switching");
++          icon-name: "org.gnome.Settings-multitasking-symbolic";
++          show-arrow: true;
++          action-name: "navigation.push";
++          action-target: "'multitasking'";
++        }
+       }
+     };
+   };
+diff --git a/panels/display/cc-display-panel.c b/panels/display/cc-display-panel.c
+index eb2ddb3..5d53ff5 100644
+--- a/panels/display/cc-display-panel.c
++++ b/panels/display/cc-display-panel.c
+@@ -35,6 +35,10 @@
+ #include "cc-display-config.h"
+ #include "cc-display-resources.h"
+ #include "cc-display-settings.h"
++
++/* Hoeen: Color and Multitasking are pages of Displays */
++extern GType cc_color_panel_get_type (void);
++extern GType cc_multitasking_panel_get_type (void);
+ #include "cc-list-row.h"
+ #include "cc-night-light-page.h"
+ 
+@@ -978,6 +982,10 @@ cc_display_panel_init (CcDisplayPanel *self)
+ 
+     gtk_widget_init_template (GTK_WIDGET (self));
+ 
++    /* Hoeen: the Color panel as a page ("gnome-control-center color" opens Displays with it) */
++    cc_panel_add_static_subpage (CC_PANEL (self), "color", cc_color_panel_get_type ());
++    cc_panel_add_static_subpage (CC_PANEL (self), "multitasking", cc_multitasking_panel_get_type ());
++
+     self->arrangement = cc_display_arrangement_new (NULL);
+     gtk_widget_set_size_request (GTK_WIDGET (self->arrangement), -1, 175);
+     adw_bin_set_child (self->arrangement_bin, GTK_WIDGET (self->arrangement));
+diff --git a/panels/keyboard/cc-keyboard-panel.blp b/panels/keyboard/cc-keyboard-panel.blp
+index d3e40db..0bcf237 100644
+--- a/panels/keyboard/cc-keyboard-panel.blp
++++ b/panels/keyboard/cc-keyboard-panel.blp
+@@ -4,11 +4,11 @@ using Adw 1;
+ template $CcKeyboardPanel: $CcPanel {
+   title: _("Keyboard");
+ 
+-  child: Adw.ToolbarView {
++  child: Adw.ToolbarView toolbar_view {
+     [top]
+     Adw.HeaderBar {}
+ 
+-    content: Adw.PreferencesPage {
++    content: Adw.PreferencesPage content_page {
+       Adw.PreferencesGroup {
+         title: _("Input Sources");
+         description: _("Includes keyboard layouts and input methods");
+diff --git a/panels/keyboard/cc-keyboard-panel.c b/panels/keyboard/cc-keyboard-panel.c
+index dec5ebf..7e3532e 100644
+--- a/panels/keyboard/cc-keyboard-panel.c
++++ b/panels/keyboard/cc-keyboard-panel.c
+@@ -48,6 +48,9 @@ struct _CcKeyboardPanel {
+     CcListRow *compose_row;
+ 
+     AdwActionRow *common_shortcuts_row;
++
++    AdwToolbarView *toolbar_view;
++    GtkWidget *content_page;
+ };
+ 
+ CC_PANEL_REGISTER (CcKeyboardPanel, cc_keyboard_panel)
+@@ -180,6 +183,8 @@ cc_keyboard_panel_class_init (CcKeyboardPanelClass *klass)
+     gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, alt_chars_row);
+     gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, compose_row);
+     gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, common_shortcuts_row);
++    gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, toolbar_view);
++    gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, content_page);
+ 
+     gtk_widget_class_bind_template_callback (widget_class, alt_chars_row_activated);
+     gtk_widget_class_bind_template_callback (widget_class, compose_row_activated);
+@@ -233,3 +238,18 @@ cc_keyboard_panel_init (CcKeyboardPanel *self)
+                                   G_SETTINGS_BIND_GET, xcb_modifier_transform_binding_to_label, NULL,
+                                   (gpointer) &COMPOSE_MODIFIER, NULL);
+ }
++
++/* Hoeen: the settings, for the Keyboard tab of Keyboard & Mouse. The panel keeps working for them (it pushes their
++ * pages) as long as the caller keeps it. */
++GtkWidget *
++cc_keyboard_panel_take_content (CcKeyboardPanel *self)
++{
++    g_autoptr(GtkWidget) content = NULL;
++
++    g_return_val_if_fail (CC_IS_KEYBOARD_PANEL (self), NULL);
++
++    content = g_object_ref (self->content_page);
++    adw_toolbar_view_set_content (self->toolbar_view, NULL);
++
++    return g_steal_pointer (&content);
++}
+diff --git a/panels/keyboard/cc-keyboard-panel.h b/panels/keyboard/cc-keyboard-panel.h
+index b6bbbc1..65dc759 100644
+--- a/panels/keyboard/cc-keyboard-panel.h
++++ b/panels/keyboard/cc-keyboard-panel.h
+@@ -27,4 +27,7 @@ G_BEGIN_DECLS
+ 
+ #define CC_TYPE_KEYBOARD_PANEL (cc_keyboard_panel_get_type ())
+ G_DECLARE_FINAL_TYPE (CcKeyboardPanel, cc_keyboard_panel, CC, KEYBOARD_PANEL, CcPanel);
++
++GtkWidget *cc_keyboard_panel_take_content (CcKeyboardPanel *self);
++
+ G_END_DECLS
+diff --git a/panels/meson.build b/panels/meson.build
+index 07c7733..36512c9 100644
+--- a/panels/meson.build
++++ b/panels/meson.build
+@@ -9,16 +9,21 @@ panels = [
+   'background',
+   'color',
+   'display',
++  'fans',
++  'help',
++  'internet-accounts',
+   'mouse',
+   'multitasking',
+   'notifications',
+-  'online-accounts',
+   'power',
+   'printers',
+   'privacy',
++  'rgb',
+   'search',
+   'sharing',
+   'sound',
++  'vitals',
++  'widgets',
+   'system',
+   'universal-access',
+   'wellbeing',
+@@ -29,6 +34,11 @@ if host_is_linux
+   panels += ['network']
+ endif
+ 
++# Hoeen: Parental Controls in Settings, with malcontent
++if enable_malcontent
++  panels += ['parental']
++endif
++
+ if host_is_linux_not_s390
+   panels += [
+     'bluetooth',
+diff --git a/panels/mouse/cc-mouse-panel.blp b/panels/mouse/cc-mouse-panel.blp
+index 5e30b65..a9f5833 100644
+--- a/panels/mouse/cc-mouse-panel.blp
++++ b/panels/mouse/cc-mouse-panel.blp
+@@ -48,7 +48,18 @@ template $CcMousePanel: $CcPanel {
+       }
+ 
+       content: Adw.ViewStack stack {
++        /* Hoeen: the Keyboard panel's settings, the first tab of Keyboard & Mouse */
++        Adw.ViewStackPage {
++          name: "keyboard";
++          title: _("_Keyboard");
++          use-underline: true;
++          icon-name: "input-keyboard-symbolic";
++
++          child: Adw.Bin keyboard_bin {};
++        }
++
+         Adw.ViewStackPage mouse_stack_page {
++          name: "mouse";
+           title: _("_Mouse");
+           use-underline: true;
+           icon-name: "input-mouse-symbolic";
+@@ -284,6 +295,7 @@ template $CcMousePanel: $CcPanel {
+         }
+ 
+         Adw.ViewStackPage pointingstick_stack_page {
++          name: "pointingstick";
+           title: _("_Pointing Stick");
+           use-underline: true;
+           icon-name: "input-pointing-stick-symbolic";
+diff --git a/panels/mouse/cc-mouse-panel.c b/panels/mouse/cc-mouse-panel.c
+index ada22fb..db6cd6e 100644
+--- a/panels/mouse/cc-mouse-panel.c
++++ b/panels/mouse/cc-mouse-panel.c
+@@ -34,6 +34,7 @@
+ #include "cc-mouse-test.h"
+ #include "gsd-device-manager.h"
+ #include "gsd-input-helper.h"
++#include "panels/keyboard/cc-keyboard-panel.h"
+ 
+ struct _CcMousePanel {
+     CcPanel parent_instance;
+@@ -73,10 +74,20 @@ struct _CcMousePanel {
+ 
+     GtkGesture *left_gesture;
+     GtkGesture *right_gesture;
++
++    /* Hoeen: Keyboard & Mouse, the Keyboard panel's settings on the first tab */
++    AdwViewStack *stack;
++    AdwBin *keyboard_bin;
++    CcKeyboardPanel *keyboard_panel;
+ };
+ 
+ CC_PANEL_REGISTER (CcMousePanel, cc_mouse_panel)
+ 
++enum {
++    PROP_0,
++    PROP_PARAMETERS
++};
++
+ static void
+ setup_title_stack (CcMousePanel *self)
+ {
+@@ -97,7 +108,8 @@ setup_title_stack (CcMousePanel *self)
+ 
+     adw_view_stack_page_set_visible (self->touchpad_stack_page, have_touchpad);
+     adw_view_stack_page_set_visible (self->pointingstick_stack_page, have_pointingstick);
+-    gtk_stack_set_visible_child_name (self->title_stack, have_pointingstick || have_touchpad ? "switcher" : "title");
++    /* Hoeen: there are always the Keyboard and Mouse tabs */
++    gtk_stack_set_visible_child_name (self->title_stack, "switcher");
+ }
+ 
+ static void
+@@ -369,11 +381,52 @@ cc_mouse_panel_direction_changed (GtkWidget *widget, GtkTextDirection previous_d
+     GTK_WIDGET_CLASS (cc_mouse_panel_parent_class)->direction_changed (widget, previous_direction);
+ }
+ 
++/* the Keyboard panel lives on in the background for its settings, which it pushes its pages for */
++static void
++cc_mouse_panel_constructed (GObject *object)
++{
++    CcMousePanel *self = CC_MOUSE_PANEL (object);
++
++    G_OBJECT_CLASS (cc_mouse_panel_parent_class)->constructed (object);
++
++    self->keyboard_panel = g_object_ref_sink (g_object_new (CC_TYPE_KEYBOARD_PANEL, "window",
++                                                            cc_panel_get_toplevel (CC_PANEL (self)), NULL));
++    adw_bin_set_child (self->keyboard_bin, cc_keyboard_panel_take_content (self->keyboard_panel));
++}
++
++/* "keyboard", "mouse", "touchpad" or "pointingstick" opens that tab ("gnome-control-center keyboard" comes here) */
++static void
++cc_mouse_panel_set_property (GObject *object, guint prop_id, const GValue *value, GParamSpec *pspec)
++{
++    CcMousePanel *self = CC_MOUSE_PANEL (object);
++
++    switch (prop_id) {
++    case PROP_PARAMETERS: {
++        GVariant *parameters = g_value_get_variant (value);
++        g_autoptr(GVariant) tab = NULL;
++
++        if (parameters == NULL || g_variant_n_children (parameters) == 0)
++            break;
++
++        g_variant_get_child (parameters, 0, "v", &tab);
++        if (g_variant_is_of_type (tab, G_VARIANT_TYPE_STRING) &&
++            adw_view_stack_get_child_by_name (self->stack, g_variant_get_string (tab, NULL)))
++            adw_view_stack_set_visible_child_name (self->stack, g_variant_get_string (tab, NULL));
++        break;
++    }
++
++    default:
++        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
++    }
++}
++
+ static void
+ cc_mouse_panel_dispose (GObject *object)
+ {
+     CcMousePanel *self = CC_MOUSE_PANEL (object);
+ 
++    g_clear_object (&self->keyboard_panel);
++
+     g_clear_object (&self->mouse_settings);
+     g_clear_object (&self->touchpad_settings);
+     g_clear_pointer (&self->mouse_test, gtk_window_destroy);
+@@ -384,6 +437,10 @@ cc_mouse_panel_dispose (GObject *object)
+ static const char *
+ cc_mouse_panel_get_help_uri (CcPanel *panel)
+ {
++    CcMousePanel *self = CC_MOUSE_PANEL (panel);
++
++    if (g_strcmp0 (adw_view_stack_get_visible_child_name (self->stack), "keyboard") == 0)
++        return "help:gnome-help/keyboard";
+     return "help:gnome-help/mouse";
+ }
+ 
+@@ -428,7 +485,11 @@ cc_mouse_panel_class_init (CcMousePanelClass *klass)
+ 
+     panel_class->get_help_uri = cc_mouse_panel_get_help_uri;
+ 
++    object_class->constructed = cc_mouse_panel_constructed;
++    object_class->set_property = cc_mouse_panel_set_property;
+     object_class->dispose = cc_mouse_panel_dispose;
++
++    g_object_class_override_property (object_class, PROP_PARAMETERS, "parameters");
+     widget_class->direction_changed = cc_mouse_panel_direction_changed;
+ 
+     g_type_ensure (CC_TYPE_ILLUSTRATED_ROW);
+@@ -457,6 +518,8 @@ cc_mouse_panel_class_init (CcMousePanelClass *klass)
+     gtk_widget_class_bind_template_child (widget_class, CcMousePanel, touchpad_typing_row);
+     gtk_widget_class_bind_template_child (widget_class, CcMousePanel, touchpad_external_mouse_row);
+     gtk_widget_class_bind_template_child (widget_class, CcMousePanel, two_finger_push_row);
++    gtk_widget_class_bind_template_child (widget_class, CcMousePanel, stack);
++    gtk_widget_class_bind_template_child (widget_class, CcMousePanel, keyboard_bin);
+ 
+     gtk_widget_class_bind_template_callback (widget_class, on_primary_button_changed_cb);
+     gtk_widget_class_bind_template_callback (widget_class, on_touchpad_scroll_method_changed_cb);
+diff --git a/panels/mouse/gnome-mouse-panel.desktop.in b/panels/mouse/gnome-mouse-panel.desktop.in
+index 43b3934..428029e 100644
+--- a/panels/mouse/gnome-mouse-panel.desktop.in
++++ b/panels/mouse/gnome-mouse-panel.desktop.in
+@@ -1,9 +1,9 @@
+ [Desktop Entry]
+-Name=Mouse & Touchpad
+-Comment=Change your mouse or touchpad sensitivity and select right or left-handed
++Name=Keyboard & Mouse
++Comment=Keyboard layouts, shortcuts and typing; mouse and touchpad sensitivity and buttons
+ Exec=gnome-control-center mouse
+ # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+-Icon=org.gnome.Settings-mouse-symbolic
++Icon=org.gnome.Settings-keyboard-symbolic
+ Terminal=false
+ Type=Application
+ NoDisplay=true
+@@ -11,4 +11,4 @@ StartupNotify=true
+ Categories=GNOME;GTK;Settings;HardwareSettings;X-GNOME-Settings-Panel;X-GNOME-DevicesSettings;
+ OnlyShowIn=GNOME;Unity;
+ # Translators: Search terms to find the Mouse and Touchpad panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+-Keywords=Trackpad;Pointer;Click;Tap;Double;Button;Trackball;Scroll;
++Keywords=Keyboard;Mouse;Touchpad;Trackpad;Pointer;Click;Tap;Double;Button;Trackball;Scroll;Shortcut;Input;Source;Layout;Compose;Character;Hotkey;
+diff --git a/panels/multitasking/cc-multitasking-panel.blp b/panels/multitasking/cc-multitasking-panel.blp
+index 2564ac3..36d3acb 100644
+--- a/panels/multitasking/cc-multitasking-panel.blp
++++ b/panels/multitasking/cc-multitasking-panel.blp
+@@ -2,6 +2,9 @@ using Gtk 4.0;
+ using Adw 1;
+ 
+ template $CcMultitaskingPanel: $CcPanel {
++  /* Hoeen: shown as a page of Displays */
++  title: _("Multitasking");
++
+   child: Adw.ToolbarView {
+     [top]
+     Adw.HeaderBar {}
+diff --git a/panels/network/connection-editor/ce-page-details.c b/panels/network/connection-editor/ce-page-details.c
+index fe6d5b8..9e06d11 100644
+--- a/panels/network/connection-editor/ce-page-details.c
++++ b/panels/network/connection-editor/ce-page-details.c
+@@ -50,6 +50,7 @@ struct _CEPageDetails {
+     GtkLabel *last_used_label;
+     GtkLabel *mac_heading_label;
+     GtkLabel *mac_label;
++    GtkCheckButton *private_network_check;
+     GtkCheckButton *restrict_data_check;
+     GtkLabel *route_heading_label;
+     GtkLabel *route_label;
+@@ -242,6 +243,61 @@ update_restrict_data (CEPageDetails *self)
+                              G_CONNECT_SWAPPED);
+ }
+ 
++/* Hoeen: a network's profile, as Windows' "public or private network": the firewall zone that Hoeen's question on a
++ * new network (hoeen-network-profile) sets, changed here later. Only where Hoeen's zones are the firewall's default. */
++#define HOEEN_ZONE_PRIVATE "hoeen-home"
++#define HOEEN_ZONE_PUBLIC "hoeen-public"
++
++static gboolean
++hoeen_zones_in_use (void)
++{
++    g_autoptr (GDBusConnection) system = NULL;
++    g_autoptr (GVariant) reply = NULL;
++    const gchar *zone = NULL;
++
++    /* firewalld says its default zone to everyone (its /etc folder only root may read); not started for asking */
++    system = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
++    if (system != NULL)
++        reply = g_dbus_connection_call_sync (system, "org.fedoraproject.FirewallD1", "/org/fedoraproject/FirewallD1",
++                                             "org.fedoraproject.FirewallD1", "getDefaultZone", NULL,
++                                             G_VARIANT_TYPE ("(s)"), G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, NULL,
++                                             NULL);
++    if (reply != NULL)
++        g_variant_get (reply, "(&s)", &zone);
++    return g_strcmp0 (zone, HOEEN_ZONE_PUBLIC) == 0;
++}
++
++static void
++private_network_changed (CEPageDetails *self)
++{
++    NMSettingConnection *s_con = nm_connection_get_setting_connection (self->connection);
++
++    g_object_set (s_con, NM_SETTING_CONNECTION_ZONE,
++                  gtk_check_button_get_active (self->private_network_check) ? HOEEN_ZONE_PRIVATE : HOEEN_ZONE_PUBLIC,
++                  NULL);
++}
++
++static void
++update_private_network (CEPageDetails *self)
++{
++    NMSettingConnection *s_con = nm_connection_get_setting_connection (self->connection);
++    const gchar *type = s_con != NULL ? nm_setting_connection_get_connection_type (s_con) : NULL;
++
++    if (type == NULL || !(g_str_equal (type, NM_SETTING_WIRELESS_SETTING_NAME)
++                          || g_str_equal (type, NM_SETTING_WIRED_SETTING_NAME))
++        || !hoeen_zones_in_use ()) {
++        gtk_widget_set_visible (GTK_WIDGET (self->private_network_check), FALSE);
++        return;
++    }
++
++    gtk_check_button_set_active (self->private_network_check,
++                                 g_strcmp0 (nm_setting_connection_get_zone (s_con), HOEEN_ZONE_PRIVATE) == 0);
++    g_signal_connect_object (self->private_network_check, "notify::active", G_CALLBACK (private_network_changed), self,
++                             G_CONNECT_SWAPPED);
++    g_signal_connect_object (self->private_network_check, "notify::active", G_CALLBACK (ce_page_changed), self,
++                             G_CONNECT_SWAPPED);
++}
++
+ static void
+ connect_details_page (CEPageDetails *self)
+ {
+@@ -483,6 +539,9 @@ connect_details_page (CEPageDetails *self)
+     g_signal_connect_object (self->all_user_check, "toggled", G_CALLBACK (all_user_changed), self, G_CONNECT_SWAPPED);
+     g_signal_connect_object (self->all_user_check, "toggled", G_CALLBACK (ce_page_changed), self, G_CONNECT_SWAPPED);
+ 
++    /* Private network check (Hoeen) */
++    update_private_network (self);
++
+     /* Restrict Data check */
+     update_restrict_data (self);
+ 
+@@ -555,6 +614,7 @@ ce_page_details_class_init (CEPageDetailsClass *klass)
+     gtk_widget_class_bind_template_child (widget_class, CEPageDetails, last_used_label);
+     gtk_widget_class_bind_template_child (widget_class, CEPageDetails, mac_heading_label);
+     gtk_widget_class_bind_template_child (widget_class, CEPageDetails, mac_label);
++    gtk_widget_class_bind_template_child (widget_class, CEPageDetails, private_network_check);
+     gtk_widget_class_bind_template_child (widget_class, CEPageDetails, restrict_data_check);
+     gtk_widget_class_bind_template_child (widget_class, CEPageDetails, route_heading_label);
+     gtk_widget_class_bind_template_child (widget_class, CEPageDetails, route_label);
+diff --git a/panels/network/connection-editor/details-page.blp b/panels/network/connection-editor/details-page.blp
+index 9b30350..36fd980 100644
+--- a/panels/network/connection-editor/details-page.blp
++++ b/panels/network/connection-editor/details-page.blp
+@@ -407,7 +407,7 @@ template $CEPageDetails: Adw.Bin {
+         }
+       }
+ 
+-      CheckButton restrict_data_check {
++      CheckButton private_network_check {
+         layout {
+           column: 0;
+           row: 13;
+@@ -415,6 +415,40 @@ template $CEPageDetails: Adw.Bin {
+           row-span: 1;
+         }
+ 
++        child: Box {
++          orientation: vertical;
++
++          Label {
++            xalign: 0;
++            label: _("_Private network: other devices on it may reach this computer");
++            hexpand: true;
++            wrap: true;
++            use-underline: true;
++            mnemonic-widget: private_network_check;
++          }
++
++          Label {
++            xalign: 0;
++            label: _("For sharing files and media, the remote desktop and games. Leave it off in cafés, hotels and trains: there nobody can reach this computer.");
++            wrap: true;
++            max-width-chars: 60;
++
++            styles [
++              "dim-label",
++              "caption",
++            ]
++          }
++        };
++      }
++
++      CheckButton restrict_data_check {
++        layout {
++          column: 0;
++          row: 14;
++          column-span: 2;
++          row-span: 1;
++        }
++
+         margin-bottom: 12;
+ 
+         child: Box {
+@@ -452,7 +486,7 @@ template $CEPageDetails: Adw.Bin {
+ 
+         layout {
+           column: 0;
+-          row: 14;
++          row: 15;
+           column-span: 2;
+           row-span: 1;
+         }
+diff --git a/panels/power/cc-battery-row.blp b/panels/power/cc-battery-row.blp
+index d5ae75b..2417609 100644
+--- a/panels/power/cc-battery-row.blp
++++ b/panels/power/cc-battery-row.blp
+@@ -57,6 +57,18 @@ template $CcBatteryRow: ListBoxRow {
+       }
+     }
+ 
++    /* Hoeen: how long a device's battery still lasts (estimated by the Hoeen battery service) */
++    Label estimate_label {
++      visible: false;
++      xalign: 0;
++      ellipsize: end;
++
++      styles [
++        "dim-label",
++        "caption",
++      ]
++    }
++
+     Box primary_bottom_box {
+       orientation: horizontal;
+ 
+diff --git a/panels/power/cc-battery-row.c b/panels/power/cc-battery-row.c
+index b2cec02..6ea88df 100644
+--- a/panels/power/cc-battery-row.c
++++ b/panels/power/cc-battery-row.c
+@@ -30,6 +30,7 @@ struct _CcBatteryRow {
+ 
+     GtkBox *battery_box;
+     GtkLabel *details_label;
++    GtkLabel *estimate_label;
+     GtkImage *icon;
+     GtkLevelBar *levelbar;
+     GtkLabel *name_label;
+@@ -52,6 +53,7 @@ cc_battery_row_class_init (CcBatteryRowClass *klass)
+ 
+     gtk_widget_class_bind_template_child (widget_class, CcBatteryRow, battery_box);
+     gtk_widget_class_bind_template_child (widget_class, CcBatteryRow, details_label);
++    gtk_widget_class_bind_template_child (widget_class, CcBatteryRow, estimate_label);
+     gtk_widget_class_bind_template_child (widget_class, CcBatteryRow, icon);
+     gtk_widget_class_bind_template_child (widget_class, CcBatteryRow, levelbar);
+     gtk_widget_class_bind_template_child (widget_class, CcBatteryRow, name_label);
+@@ -287,6 +289,14 @@ cc_battery_row_new (UpDevice *device, gboolean primary)
+     return self;
+ }
+ 
++/* NULL hides it */
++void
++cc_battery_row_set_estimate (CcBatteryRow *self, const char *estimate)
++{
++    gtk_label_set_text (self->estimate_label, estimate != NULL ? estimate : "");
++    gtk_widget_set_visible (GTK_WIDGET (self->estimate_label), estimate != NULL && !self->primary);
++}
++
+ gboolean
+ cc_battery_row_get_primary (CcBatteryRow *self)
+ {
+diff --git a/panels/power/cc-battery-row.h b/panels/power/cc-battery-row.h
+index 41713dd..aaa500b 100644
+--- a/panels/power/cc-battery-row.h
++++ b/panels/power/cc-battery-row.h
+@@ -30,6 +30,7 @@ G_DECLARE_FINAL_TYPE (CcBatteryRow, cc_battery_row, CC, BATTERY_ROW, GtkListBoxR
+ CcBatteryRow *cc_battery_row_new (UpDevice *device, gboolean primary);
+ 
+ gboolean cc_battery_row_get_primary (CcBatteryRow *row);
++void cc_battery_row_set_estimate (CcBatteryRow *row, const char *estimate);
+ UpDeviceKind cc_battery_row_get_kind (CcBatteryRow *row);
+ 
+ G_END_DECLS
+diff --git a/panels/power/cc-power-panel.c b/panels/power/cc-power-panel.c
+index 8d7cbe7..77518b3 100644
+--- a/panels/power/cc-power-panel.c
++++ b/panels/power/cc-power-panel.c
+@@ -36,6 +36,11 @@
+ #include "cc-ui-util.h"
+ #include "shell/cc-object-storage.h"
+ 
++/* Hoeen: how long wireless devices' batteries still last, from the Hoeen battery service */
++#define BATTERIES_BUS_NAME "io.github.rettungsreifen.Batteries"
++#define BATTERIES_OBJECT_PATH "/io/github/rettungsreifen/Batteries"
++#define BATTERIES_INTERFACE "io.github.rettungsreifen.Batteries1"
++
+ /* This enum represents the availability of power actions, ordered from least
+  * to most available so that the code can compare w/ inequality operators */
+ typedef enum {
+@@ -106,6 +111,11 @@ struct _CcPowerPanel {
+     CcPowerProfileRow *power_profiles_row[NUM_CC_POWER_PROFILES];
+     gboolean power_profiles_in_update;
+     gboolean has_performance_degraded;
++
++    GDBusConnection *session_bus;
++    guint batteries_changed_id;
++    GHashTable *estimates; /* UPower object path -> seconds left, -1 while still estimating */
++    GHashTable *parts;     /* UPower object path -> earbuds' (left, charging, right, charging, case, charging) */
+ };
+ 
+ CC_PANEL_REGISTER (CcPowerPanel, cc_power_panel)
+@@ -130,10 +140,67 @@ add_battery (CcPowerPanel *self, UpDevice *device, gboolean primary)
+     gtk_widget_set_visible (GTK_WIDGET (self->battery_section), TRUE);
+ }
+ 
++static char *
++estimate_text (gint seconds)
++{
++    gint minutes, hours, days;
++
++    if (seconds < 0)
++        return g_strdup (_("Estimating time left…"));
++
++    minutes = MAX ((seconds + 30) / 60, 1);
++    if (minutes < 60)
++        return g_strdup_printf (ngettext ("About %d minute left", "About %d minutes left", minutes), minutes);
++
++    hours = (seconds + 1800) / 3600;
++    if (hours < 48)
++        return g_strdup_printf (ngettext ("About %d hour left", "About %d hours left", hours), hours);
++
++    days = (seconds + 43200) / 86400;
++    return g_strdup_printf (ngettext ("About %d day left", "About %d days left", days), days);
++}
++
++/* earbuds: "Left 80 % · Right 75 % · Case 40 %", from what the Hoeen battery service reads from them */
++static char *
++parts_text (GVariant *parts)
++{
++    g_autoptr(GPtrArray) texts = g_ptr_array_new_with_free_func (g_free);
++    gint32 left, right, case_level;
++    gboolean left_charging, right_charging, case_charging;
++
++    g_variant_get (parts, "(ibibib)", &left, &left_charging, &right, &right_charging, &case_level, &case_charging);
++    if (left >= 0)
++        g_ptr_array_add (texts, g_strdup_printf (_("Left %d %%"), left));
++    if (right >= 0)
++        g_ptr_array_add (texts, g_strdup_printf (_("Right %d %%"), right));
++    if (case_level >= 0)
++        g_ptr_array_add (texts, g_strdup_printf (_("Case %d %%"), case_level));
++    if (texts->len == 0)
++        return NULL;
++    g_ptr_array_add (texts, NULL);
++    return g_strjoinv (" · ", (char **) texts->pdata);
++}
++
+ static void
+ add_device (CcPowerPanel *self, UpDevice *device)
+ {
+     CcBatteryRow *row = cc_battery_row_new (device, FALSE);
++    const char *path = up_device_get_object_path (device);
++    g_autofree char *estimate = NULL;
++    g_autofree char *parts = NULL;
++    gpointer seconds;
++    GVariant *device_parts;
++
++    if (g_hash_table_lookup_extended (self->estimates, path, NULL, &seconds))
++        estimate = estimate_text (GPOINTER_TO_INT (seconds));
++    device_parts = g_hash_table_lookup (self->parts, path);
++    if (device_parts != NULL)
++        parts = parts_text (device_parts);
++    if (estimate != NULL || parts != NULL) {
++        g_autofree char *text = estimate != NULL && parts != NULL ? g_strdup_printf ("%s · %s", parts, estimate)
++                                                                  : g_strdup (parts != NULL ? parts : estimate);
++        cc_battery_row_set_estimate (row, text);
++    }
+ 
+     gtk_list_box_append (self->device_listbox, GTK_WIDGET (row));
+     gtk_widget_set_visible (GTK_WIDGET (self->device_section), TRUE);
+@@ -1122,11 +1189,99 @@ battery_sort_func (GtkListBoxRow *a, GtkListBoxRow *b, gpointer data)
+     return a_kind - b_kind;
+ }
+ 
++static void
++estimates_ready_cb (GObject *source, GAsyncResult *result, gpointer user_data)
++{
++    g_autoptr(GVariant) reply = NULL;
++    g_autoptr(GVariantIter) iter = NULL;
++    CcPowerPanel *self;
++    const char *path;
++    gint64 seconds;
++
++    /* without the service (or once the panel is gone) there is nothing to show */
++    reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), result, NULL);
++    if (reply == NULL)
++        return;
++
++    self = CC_POWER_PANEL (user_data);
++    g_hash_table_remove_all (self->estimates);
++    g_variant_get (reply, "(a{sx})", &iter);
++    while (g_variant_iter_next (iter, "{&sx}", &path, &seconds))
++        g_hash_table_insert (self->estimates, g_strdup (path), GINT_TO_POINTER ((gint) seconds));
++
++    up_client_changed (self);
++}
++
++static void
++parts_ready_cb (GObject *source, GAsyncResult *result, gpointer user_data)
++{
++    g_autoptr(GVariant) reply = NULL;
++    g_autoptr(GVariantIter) iter = NULL;
++    CcPowerPanel *self;
++    const char *path;
++    GVariant *parts;
++
++    /* an older service has no GetParts */
++    reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), result, NULL);
++    if (reply == NULL)
++        return;
++
++    self = CC_POWER_PANEL (user_data);
++    g_hash_table_remove_all (self->parts);
++    g_variant_get (reply, "(a{s(ibibib)})", &iter);
++    while (g_variant_iter_next (iter, "{&s@(ibibib)}", &path, &parts))
++        g_hash_table_insert (self->parts, g_strdup (path), parts);
++
++    up_client_changed (self);
++}
++
++static void
++fetch_estimates (CcPowerPanel *self)
++{
++    g_dbus_connection_call (self->session_bus, BATTERIES_BUS_NAME, BATTERIES_OBJECT_PATH, BATTERIES_INTERFACE,
++                            "GetEstimates", NULL, G_VARIANT_TYPE ("(a{sx})"), G_DBUS_CALL_FLAGS_NONE, -1,
++                            cc_panel_get_cancellable (CC_PANEL (self)), estimates_ready_cb, self);
++    g_dbus_connection_call (self->session_bus, BATTERIES_BUS_NAME, BATTERIES_OBJECT_PATH, BATTERIES_INTERFACE,
++                            "GetParts", NULL, G_VARIANT_TYPE ("(a{s(ibibib)})"), G_DBUS_CALL_FLAGS_NONE, -1,
++                            cc_panel_get_cancellable (CC_PANEL (self)), parts_ready_cb, self);
++}
++
++static void
++batteries_changed_cb (GDBusConnection *connection, const char *sender, const char *path, const char *interface,
++                      const char *signal, GVariant *parameters, gpointer user_data)
++{
++    fetch_estimates (CC_POWER_PANEL (user_data));
++}
++
++static void
++session_bus_ready_cb (GObject *source, GAsyncResult *result, gpointer user_data)
++{
++    GDBusConnection *bus = g_bus_get_finish (result, NULL);
++    CcPowerPanel *self;
++
++    if (bus == NULL)
++        return;
++
++    self = CC_POWER_PANEL (user_data);
++    self->session_bus = bus;
++    self->batteries_changed_id = g_dbus_connection_signal_subscribe (bus, BATTERIES_BUS_NAME, BATTERIES_INTERFACE, "Changed",
++                                                                     BATTERIES_OBJECT_PATH, NULL, G_DBUS_SIGNAL_FLAGS_NONE,
++                                                                     batteries_changed_cb, self, NULL);
++    fetch_estimates (self);
++}
++
+ static void
+ cc_power_panel_dispose (GObject *object)
+ {
+     CcPowerPanel *self = CC_POWER_PANEL (object);
+ 
++    if (self->session_bus != NULL && self->batteries_changed_id != 0)
++        g_dbus_connection_signal_unsubscribe (self->session_bus, self->batteries_changed_id);
++    self->batteries_changed_id = 0;
++    g_clear_object (&self->session_bus);
++    g_clear_pointer (&self->estimates, g_hash_table_unref);
++    g_clear_pointer (&self->parts, g_hash_table_unref);
++
+     g_clear_pointer (&self->chassis_type, g_free);
+     g_clear_object (&self->gsd_settings);
+     g_clear_object (&self->session_settings);
+@@ -1210,6 +1365,10 @@ cc_power_panel_init (CcPowerPanel *self)
+ 
+     self->chassis_type = cc_hostname_get_chassis_type (cc_hostname_get_default ());
+ 
++    self->estimates = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
++    self->parts = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify) g_variant_unref);
++    g_bus_get (G_BUS_TYPE_SESSION, cc_panel_get_cancellable (CC_PANEL (self)), session_bus_ready_cb, self);
++
+     self->up_client = up_client_new ();
+     self->devices = self->up_client ? up_client_get_devices2 (self->up_client) : g_ptr_array_new ();
+     self->has_batteries = devices_have_batteries (self->devices);
+diff --git a/panels/system/about/cc-about-page.blp b/panels/system/about/cc-about-page.blp
+index 47e8fa9..a46180d 100644
+--- a/panels/system/about/cc-about-page.blp
++++ b/panels/system/about/cc-about-page.blp
+@@ -25,25 +25,6 @@ template $CcAboutPage: Adw.NavigationPage {
+           }
+         }
+ 
+-        Adw.PreferencesGroup {
+-          Adw.ActionRow {
+-            title: _("Support GNOME");
+-            subtitle: _("GNOME needs your help. Please donate today.");
+-
+-            [suffix]
+-            Button {
+-              label: _("D_onate");
+-              use-underline: true;
+-              valign: center;
+-              styles [
+-                "suggested-action",
+-              ]
+-
+-              clicked => $on_donate_button_clicked_cb(template);
+-            }
+-          }
+-        }
+-
+         Adw.PreferencesGroup {
+           $CcHostnameEntry hostname_row {
+             title: _("_Device Name");
+diff --git a/panels/system/cc-system-panel.blp b/panels/system/cc-system-panel.blp
+index fa39bf6..3021f50 100644
+--- a/panels/system/cc-system-panel.blp
++++ b/panels/system/cc-system-panel.blp
+@@ -10,6 +10,28 @@ template $CcSystemPanel: $CcPanel {
+ 
+     content: Adw.PreferencesPage {
+       Adw.PreferencesGroup {
++        /* Hoeen: Software Update first, as on macOS (only on Hoeen OS, booted from an image) */
++        $CcListRow software_update_row {
++          title: _("S_oftware Update");
++          subtitle: _("Updates of Hoeen OS, the version before, added packages");
++          icon-name: "system-software-update-symbolic";
++          use-underline: true;
++          show-arrow: true;
++          visible: false;
++          action-name: "navigation.push";
++          action-target: "'software-update'";
++        }
++
++        $CcListRow storage_row {
++          title: _("_Storage");
++          subtitle: _("What fills the disk, and how to make room");
++          icon-name: "drive-harddisk-symbolic";
++          use-underline: true;
++          show-arrow: true;
++          action-name: "navigation.push";
++          action-target: "'storage'";
++        }
++
+         $CcListRow region_row {
+           title: _("_Region &amp; Language");
+           subtitle: _("System language and localization");
+@@ -63,6 +85,25 @@ template $CcSystemPanel: $CcPanel {
+           action-name: "navigation.push";
+           action-target: "'about'";
+         }
++
++        $CcListRow acknowledgements_row {
++          title: _("Ac_knowledgements");
++          subtitle: _("The projects Hoeen is built on");
++          icon-name: "emblem-favorite-symbolic";
++          use-underline: true;
++          show-arrow: true;
++          action-name: "navigation.push";
++          action-target: "'acknowledgements'";
++        }
++
++        $CcListRow system_report_row {
++          title: _("System _Report");
++          subtitle: _("What helps someone find a problem, in one file on the desktop");
++          icon-name: "x-office-document-symbolic";
++          use-underline: true;
++          visible: false;
++          activated => $on_system_report_row_activated(template);
++        }
+       }
+ 
+       Adw.PreferencesGroup software_updates_group {
+diff --git a/panels/system/cc-system-panel.c b/panels/system/cc-system-panel.c
+index 81f77f7..41216e4 100644
+--- a/panels/system/cc-system-panel.c
++++ b/panels/system/cc-system-panel.c
+@@ -29,6 +29,9 @@
+ #include "cc-systemd-service.h"
+ 
+ #include "about/cc-about-page.h"
++#include "acknowledgements/cc-acknowledgements-page.h"
++#include "software-update/cc-software-update-page.h"
++#include "storage/cc-storage-page.h"
+ #include "datetime/cc-datetime-page.h"
+ #include "region/cc-region-page.h"
+ #include "remote-desktop/cc-remote-desktop-page.h"
+@@ -42,6 +45,8 @@ struct _CcSystemPanel {
+     AdwActionRow *datetime_row;
+     AdwActionRow *region_row;
+     AdwActionRow *remote_desktop_row;
++    AdwActionRow *software_update_row;
++    AdwActionRow *system_report_row;
+     AdwActionRow *users_row;
+ 
+     CcSecureShellPage *secure_shell_dialog;
+@@ -124,6 +129,53 @@ on_secure_shell_row_clicked (CcSystemPanel *self)
+     adw_dialog_present (ADW_DIALOG (self->secure_shell_dialog), GTK_WIDGET (self));
+ }
+ 
++/* Hoeen: the system report (Hardware Hoeen's hoeen-system-report), made on the desktop and shown in Files */
++#define SYSTEM_REPORT "/usr/lib/hardware-hoeen/hoeen-system-report"
++
++static const char *
++system_report_helper (void)
++{
++    return g_getenv ("HOEEN_SYSTEM_REPORT") ? g_getenv ("HOEEN_SYSTEM_REPORT") : SYSTEM_REPORT;
++}
++
++static void
++on_system_report_done_cb (GObject *source, GAsyncResult *result, gpointer user_data)
++{
++    g_autoptr(CcSystemPanel) self = CC_SYSTEM_PANEL (user_data);
++    g_autoptr(GError) error = NULL;
++    g_autofree char *out = NULL;
++
++    gtk_widget_set_sensitive (GTK_WIDGET (self->system_report_row), TRUE);
++    adw_action_row_set_subtitle (self->system_report_row,
++                                 _("What helps someone find a problem, in one file on the desktop"));
++    if (g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), result, &out, NULL, &error) && out != NULL &&
++        *g_strstrip (out) != '\0') {
++        g_autoptr(GFile) file = g_file_new_for_path (out);
++        g_autofree char *uri = g_file_get_uri (file);
++        const char *uris[] = { uri, NULL };
++        g_autoptr(GDBusConnection) session = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, NULL);
++
++        if (session != NULL)
++            g_dbus_connection_call (session, "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
++                                    "org.freedesktop.FileManager1", "ShowItems", g_variant_new ("(^ass)", uris, ""),
++                                    NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
++    }
++}
++
++static void
++on_system_report_row_activated (CcSystemPanel *self)
++{
++    g_autoptr(GSubprocess) process = g_subprocess_new (G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                                                       G_SUBPROCESS_FLAGS_STDERR_SILENCE, NULL,
++                                                       system_report_helper (), NULL);
++
++    if (process == NULL)
++        return;
++    gtk_widget_set_sensitive (GTK_WIDGET (self->system_report_row), FALSE);
++    adw_action_row_set_subtitle (self->system_report_row, _("Making the report…"));
++    g_subprocess_communicate_utf8_async (process, NULL, NULL, on_system_report_done_cb, g_object_ref (self));
++}
++
+ static void
+ cc_system_panel_class_init (CcSystemPanelClass *klass)
+ {
+@@ -135,11 +187,14 @@ cc_system_panel_class_init (CcSystemPanelClass *klass)
+     gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, datetime_row);
+     gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, region_row);
+     gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, remote_desktop_row);
++    gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, software_update_row);
++    gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, system_report_row);
+     gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, users_row);
+     gtk_widget_class_bind_template_child (widget_class, CcSystemPanel, software_updates_group);
+ 
+     gtk_widget_class_bind_template_callback (widget_class, cc_system_page_open_software_update);
+     gtk_widget_class_bind_template_callback (widget_class, on_secure_shell_row_clicked);
++    gtk_widget_class_bind_template_callback (widget_class, on_system_report_row_activated);
+ 
+     g_type_ensure (CC_TYPE_ABOUT_PAGE);
+     g_type_ensure (CC_TYPE_DATE_TIME_PAGE);
+@@ -162,9 +217,21 @@ cc_system_panel_init (CcSystemPanel *self)
+     /* Hide the remote-desktop page if the g-r-d service is either "masked", "static", or "not-found". */
+     gtk_widget_set_visible (GTK_WIDGET (self->remote_desktop_row),
+                             service_state == CC_SERVICE_STATE_ENABLED || service_state == CC_SERVICE_STATE_DISABLED);
+-    gtk_widget_set_visible (GTK_WIDGET (self->software_updates_group), show_software_updates_group (self));
++    /* Hoeen OS (booted from an image) has its own Software Update page; elsewhere GNOME Software's, if there */
++    if (g_file_test ("/run/ostree-booted", G_FILE_TEST_EXISTS)) {
++        gtk_widget_set_visible (GTK_WIDGET (self->software_update_row), TRUE);
++        gtk_widget_set_visible (GTK_WIDGET (self->software_updates_group), FALSE);
++    } else {
++        gtk_widget_set_visible (GTK_WIDGET (self->software_updates_group), show_software_updates_group (self));
++    }
++
++    gtk_widget_set_visible (GTK_WIDGET (self->system_report_row),
++                            g_file_test (system_report_helper (), G_FILE_TEST_IS_EXECUTABLE));
+ 
+     cc_panel_add_static_subpage (CC_PANEL (self), "about", CC_TYPE_ABOUT_PAGE);
++    cc_panel_add_static_subpage (CC_PANEL (self), "acknowledgements", CC_TYPE_ACKNOWLEDGEMENTS_PAGE);
++    cc_panel_add_static_subpage (CC_PANEL (self), "software-update", CC_TYPE_SOFTWARE_UPDATE_PAGE);
++    cc_panel_add_static_subpage (CC_PANEL (self), "storage", CC_TYPE_STORAGE_PAGE);
+     cc_panel_add_static_subpage (CC_PANEL (self), "datetime", CC_TYPE_DATE_TIME_PAGE);
+     cc_panel_add_static_subpage (CC_PANEL (self), "region", CC_TYPE_REGION_PAGE);
+     cc_panel_add_static_subpage (CC_PANEL (self), "remote-desktop", CC_TYPE_REMOTE_DESKTOP_PAGE);
+diff --git a/panels/system/meson.build b/panels/system/meson.build
+index 1282449..4bb8524 100644
+--- a/panels/system/meson.build
++++ b/panels/system/meson.build
+@@ -41,6 +41,9 @@ sources = files(
+   'cc-system-panel.c',
+   'cc-systemd-service.c',
+   'about/cc-about-page.c',
++  'acknowledgements/cc-acknowledgements-page.c',
++  'software-update/cc-software-update-page.c',
++  'storage/cc-storage-page.c',
+   'about/info-cleanup.c',
+   'datetime/cc-datetime-page.c',
+   'datetime/cc-tz-item.c',
+@@ -95,6 +98,7 @@ krb_dep = dependency('krb5', required: false)
+ assert(krb_dep.found(), 'kerberos libraries not found in your path')
+ 
+ deps = common_deps + [
++  json_glib_dep,
+   accounts_dep,
+   gcr_dep,
+   gdk_pixbuf_dep,
+@@ -140,6 +144,9 @@ cflags += [
+ ]
+ 
+ subdir('about')
++subdir('acknowledgements')
++subdir('software-update')
++subdir('storage')
+ subdir('datetime')
+ subdir('icons')
+ subdir('region')
+diff --git a/panels/system/system.gresource.xml b/panels/system/system.gresource.xml
+index 3eb6981..c05e540 100644
+--- a/panels/system/system.gresource.xml
++++ b/panels/system/system.gresource.xml
+@@ -3,6 +3,9 @@
+   <gresource prefix="/org/gnome/control-center/system">
+     <file preprocess="xml-stripblanks">cc-system-panel.ui</file>
+     <file preprocess="xml-stripblanks">about/cc-about-page.ui</file>
++    <file preprocess="xml-stripblanks">acknowledgements/cc-acknowledgements-page.ui</file>
++    <file preprocess="xml-stripblanks">software-update/cc-software-update-page.ui</file>
++    <file preprocess="xml-stripblanks">storage/cc-storage-page.ui</file>
+     <file preprocess="xml-stripblanks">datetime/cc-datetime-page.ui</file>
+     <file preprocess="xml-stripblanks">datetime/cc-month-row.ui</file>
+     <file preprocess="xml-stripblanks">datetime/cc-tz-dialog.ui</file>
+diff --git a/shell/cc-panel-list.c b/shell/cc-panel-list.c
+index f2d1e26..d6d2207 100644
+--- a/shell/cc-panel-list.c
++++ b/shell/cc-panel-list.c
+@@ -334,6 +334,11 @@ filter_func (GtkListBoxRow *row, gpointer user_data)
+ }
+ 
+ static const gchar *const panel_order[] = {
++    /* Hoeen: grouped like macOS's System Settings; a group's first panel must always be there, it carries the
++     * separator. Keyboard is part of Keyboard & Mouse, Color and Multitasking are parts of Displays
++     * (cc_panel_loader_get_merged_parent). Online Accounts is Hoeen's Internet Accounts (calendars and contacts through
++     * evolution-data-server). Parental Controls and Help come last, instead of apps of their own. */
++
+     /* Main page */
+     "wifi",
+     "network",
+@@ -343,35 +348,50 @@ static const gchar *const panel_order[] = {
+ 
+     "separator",
+ 
+-    "display",
++    "notifications",
+     "sound",
+-    "power",
+-    "multitasking",
+-    "background",
++    "wellbeing",
+ 
+     "separator",
+ 
+-    "applications",
+-    "notifications",
+-    "search",
+-    "online-accounts",
+-    "sharing",
+-    "wellbeing",
++    "background",
++    "widgets",
++    "display",
++    "color",
++    "multitasking",
++    "power",
+ 
+     "separator",
+ 
+     "mouse",
+     "keyboard",
+-    "color",
+     "printers",
+     "wacom",
+ 
+     "separator",
+ 
++    "vitals",
++    "fans",
++    "rgb",
++
++    "separator",
++
++    "applications",
++    "internet-accounts",
++    "search",
++    "sharing",
++
++    "separator",
++
+     "universal-access",
+     "privacy",
+     "system",
+     "reset-settings",
++
++    "separator",
++
++    "parental",
++    "help",
+ };
+ 
+ static guint
+diff --git a/shell/cc-panel-loader.c b/shell/cc-panel-loader.c
+index d9cabff..d24c674 100644
+--- a/shell/cc-panel-loader.c
++++ b/shell/cc-panel-loader.c
+@@ -39,6 +39,10 @@ extern GType cc_bluetooth_panel_get_type (void);
+ extern GType cc_color_panel_get_type (void);
+ extern GType cc_date_time_panel_get_type (void);
+ extern GType cc_display_panel_get_type (void);
++extern GType cc_fans_panel_get_type (void);
++extern GType cc_help_panel_get_type (void);
++extern GType cc_internet_accounts_panel_get_type (void);
++extern void cc_help_panel_static_init_func (void);
+ extern GType cc_keyboard_panel_get_type (void);
+ extern GType cc_mouse_panel_get_type (void);
+ extern GType cc_multitasking_panel_get_type (void);
+@@ -47,13 +51,21 @@ extern GType cc_network_panel_get_type (void);
+ extern GType cc_wifi_panel_get_type (void);
+ #endif /* BUILD_NETWORK */
+ extern GType cc_notifications_panel_get_type (void);
+-extern GType cc_online_accounts_panel_get_type (void);
++#ifdef HAVE_MALCONTENT
++extern GType cc_parental_panel_get_type (void);
++extern void cc_parental_panel_static_init_func (void);
++#endif /* HAVE_MALCONTENT */
+ extern GType cc_power_panel_get_type (void);
+ extern GType cc_printers_panel_get_type (void);
+ extern GType cc_privacy_panel_get_type (void);
++extern GType cc_rgb_panel_get_type (void);
+ extern GType cc_search_panel_get_type (void);
+ extern GType cc_sharing_panel_get_type (void);
+ extern GType cc_sound_panel_get_type (void);
++extern GType cc_vitals_panel_get_type (void);
++extern void cc_vitals_panel_static_init_func (void);
++extern GType cc_widgets_panel_get_type (void);
++extern void cc_widgets_panel_static_init_func (void);
+ extern GType cc_system_panel_get_type (void);
+ extern GType cc_ua_panel_get_type (void);
+ #ifdef BUILD_WACOM
+@@ -92,6 +104,9 @@ static CcPanelLoaderVtable default_panels[] = {
+ #endif
+     PANEL_TYPE ("color", cc_color_panel_get_type, NULL),
+     PANEL_TYPE ("display", cc_display_panel_get_type, NULL),
++    PANEL_TYPE ("fans", cc_fans_panel_get_type, NULL),
++    PANEL_TYPE ("help", cc_help_panel_get_type, cc_help_panel_static_init_func),
++    PANEL_TYPE ("internet-accounts", cc_internet_accounts_panel_get_type, NULL),
+     PANEL_TYPE ("keyboard", cc_keyboard_panel_get_type, NULL),
+     PANEL_TYPE ("mouse", cc_mouse_panel_get_type, NULL),
+     PANEL_TYPE ("multitasking", cc_multitasking_panel_get_type, NULL),
+@@ -100,13 +115,18 @@ static CcPanelLoaderVtable default_panels[] = {
+     PANEL_TYPE ("wifi", cc_wifi_panel_get_type, cc_wifi_panel_static_init_func),
+ #endif
+     PANEL_TYPE ("notifications", cc_notifications_panel_get_type, NULL),
+-    PANEL_TYPE ("online-accounts", cc_online_accounts_panel_get_type, NULL),
++#ifdef HAVE_MALCONTENT
++    PANEL_TYPE ("parental", cc_parental_panel_get_type, cc_parental_panel_static_init_func),
++#endif
+     PANEL_TYPE ("power", cc_power_panel_get_type, NULL),
+     PANEL_TYPE ("printers", cc_printers_panel_get_type, NULL),
+     PANEL_TYPE ("privacy", cc_privacy_panel_get_type, NULL),
++    PANEL_TYPE ("rgb", cc_rgb_panel_get_type, NULL),
+     PANEL_TYPE ("search", cc_search_panel_get_type, NULL),
+     PANEL_TYPE ("sharing", cc_sharing_panel_get_type, cc_sharing_panel_static_init_func),
+     PANEL_TYPE ("sound", cc_sound_panel_get_type, NULL),
++    PANEL_TYPE ("vitals", cc_vitals_panel_get_type, cc_vitals_panel_static_init_func),
++    PANEL_TYPE ("widgets", cc_widgets_panel_get_type, cc_widgets_panel_static_init_func),
+     PANEL_TYPE ("system", cc_system_panel_get_type, NULL),
+     PANEL_TYPE ("universal-access", cc_ua_panel_get_type, NULL),
+ #ifdef BUILD_WACOM
+@@ -135,6 +155,28 @@ static CcSubpageLoaderVtable default_subpages[] = {
+     { CC_CATEGORY_SYSTEM, "region" },
+     { CC_CATEGORY_SYSTEM, "users" },
+ };
++/* Hoeen: panels that are part of another one now. They are not in the sidebar but can be found and opened as
++ * before ("gnome-control-center color"); the parent opens with the panel's name as parameter and shows it. */
++static const struct {
++    const gchar *name;
++    const gchar *parent;
++} merged_panels[] = {
++    { "color", "display" },
++    { "keyboard", "mouse" },
++    { "multitasking", "display" },
++};
++
++const gchar *
++cc_panel_loader_get_merged_parent (const gchar *name)
++{
++    for (guint i = 0; i < G_N_ELEMENTS (merged_panels); i++) {
++        if (g_strcmp0 (name, merged_panels[i].name) == 0)
++            return merged_panels[i].parent;
++    }
++
++    return NULL;
++}
++
+ static CcSubpageLoaderVtable *subpages_vtable = default_subpages;
+ static gsize supages_vtable_len = G_N_ELEMENTS (default_subpages);
+ 
+@@ -251,6 +293,8 @@ cc_panel_loader_fill_model (CcShellModel *model)
+             continue;
+ 
+         cc_shell_model_add_item (model, category, G_APP_INFO (app), panels_vtable[i].name);
++        if (cc_panel_loader_get_merged_parent (panels_vtable[i].name))
++            cc_shell_model_set_panel_visibility (model, panels_vtable[i].name, CC_PANEL_VISIBLE_IN_SEARCH);
+     }
+ 
+     for (i = 0; i < supages_vtable_len; i++) {
+diff --git a/shell/cc-panel-loader.h b/shell/cc-panel-loader.h
+index 5b4e013..5975a76 100644
+--- a/shell/cc-panel-loader.h
++++ b/shell/cc-panel-loader.h
+@@ -44,4 +44,6 @@ CcPanel *cc_panel_loader_load_by_name (CcWindow *window, const char *name, const
+ 
+ void cc_panel_loader_override_vtable (CcPanelLoaderVtable *override_vtable, gsize n_elements);
+ 
++const gchar *cc_panel_loader_get_merged_parent (const gchar *name);
++
+ G_END_DECLS
+diff --git a/shell/cc-window.c b/shell/cc-window.c
+index 53a4c72..3515918 100644
+--- a/shell/cc-window.c
++++ b/shell/cc-window.c
+@@ -35,6 +35,7 @@
+ #include <time.h>
+ 
+ #include "cc-application.h"
++#include "cc-panel-loader.h"
+ #include "cc-panel-list.h"
+ #include "cc-panel-loader.h"
+ #include "cc-panel.h"
+@@ -284,6 +285,7 @@ set_active_panel_from_id (CcWindow *self, const gchar *start_id, GVariant *param
+     CcPanelVisibility visibility;
+     CcPanelCategory category;
+     g_autoptr(GVariant) system_param_overwrite = NULL;
++    g_autoptr(GVariant) merged_param = NULL;
+     GtkTreeIter iter;
+     CcPanelListView view;
+     gboolean activated;
+@@ -293,6 +295,14 @@ set_active_panel_from_id (CcWindow *self, const gchar *start_id, GVariant *param
+ 
+     view = cc_panel_list_get_view (self->panel_list);
+ 
++    /* Hoeen: panels merged into another one open there, at their place (Keyboard on its tab of Keyboard & Mouse,
++     * Color as a page of Displays), like the System panel's subpages */
++    if (cc_panel_loader_get_merged_parent (start_id)) {
++        merged_param = g_variant_ref_sink (g_variant_new_parsed ("[<%s>]", start_id));
++        parameters = merged_param;
++        start_id = cc_panel_loader_get_merged_parent (start_id);
++    }
++
+     /* When loading the same panel again, just set its parameters */
+     if (g_strcmp0 (self->current_panel_id, start_id) == 0) {
+         g_object_set (G_OBJECT (self->current_panel), "parameters", parameters, NULL);

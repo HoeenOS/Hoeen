@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Epic Games Launcher
+Comment=Epic's games, installed with Epic's own launcher
+Comment[de]=Epics Spiele, mit Epics eigenem Launcher
+Exec=hoeen-epic %u
+Icon=io.github.rettungsreifen.EpicGames
+Categories=Game;
+Keywords=epic;games;store;fortnite;launcher;Spiele;
+StartupWMClass=EpicGamesLauncher
+StartupNotify=true
+MimeType=x-scheme-handler/com.epicgames.launcher;
+Actions=anticheat;remove;
+
+[Desktop Action anticheat]
+Name=Fortnite and Anti-Cheat
+Name[de]=Fortnite und Anti-Cheat
+Exec=hoeen-epic --anticheat
+
+[Desktop Action remove]
+Name=Remove the Launcher
+Name[de]=Launcher entfernen
+Exec=hoeen-epic --remove

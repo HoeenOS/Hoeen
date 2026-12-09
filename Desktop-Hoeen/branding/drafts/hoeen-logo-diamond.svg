@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hoeen, a draft: a flat grey diamond (a square standing on a corner) with four darker sunken diamonds in a column
+     inside it, turned like it: small at the lower corner, two larger across the middle, small at the upper corner;
+     lit from the top left like the three circles (hoeen-logo-three.svg) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9adb4"/>
+      <stop offset="1" stop-color="#90949b"/>
+    </linearGradient>
+    <linearGradient id="hollow" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#3e4248"/>
+      <stop offset="1" stop-color="#6c7179"/>
+    </linearGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6"/>
+      <feOffset dy="5"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.2"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="d0"><path d="M -8.5 -172.5 Q 0.0 -181.0 8.5 -172.5 L 19.5 -161.5 Q 28.0 -153.0 19.5 -144.5 L 8.5 -133.5 Q 0.0 -125.0 -8.5 -133.5 L -19.5 -144.5 Q -28.0 -153.0 -19.5 -161.5 Z"/></clipPath><clipPath id="d1"><path d="M -8.5 -102.5 Q 0.0 -111.0 8.5 -102.5 L 43.5 -67.5 Q 52.0 -59.0 43.5 -50.5 L 8.5 -15.5 Q 0.0 -7.0 -8.5 -15.5 L -43.5 -50.5 Q -52.0 -59.0 -43.5 -67.5 Z"/></clipPath><clipPath id="d2"><path d="M -8.5 15.5 Q 0.0 7.0 8.5 15.5 L 43.5 50.5 Q 52.0 59.0 43.5 67.5 L 8.5 102.5 Q 0.0 111.0 -8.5 102.5 L -43.5 67.5 Q -52.0 59.0 -43.5 50.5 Z"/></clipPath><clipPath id="d3"><path d="M -8.5 133.5 Q 0.0 125.0 8.5 133.5 L 19.5 144.5 Q 28.0 153.0 19.5 161.5 L 8.5 172.5 Q 0.0 181.0 -8.5 172.5 L -19.5 161.5 Q -28.0 153.0 -19.5 144.5 Z"/></clipPath>
+  </defs>
+
+  <g transform="translate(256 256)" filter="url(#shadow)">
+    <!-- the big diamond -->
+    <path d="M -28.3 -191.7 Q 0.0 -220.0 28.3 -191.7 L 191.7 -28.3 Q 220.0 0.0 191.7 28.3 L 28.3 191.7 Q 0.0 220.0 -28.3 191.7 L -191.7 28.3 Q -220.0 0.0 -191.7 -28.3 Z" fill="url(#plate)"/>
+    <path d="M -27.6 -191.0 Q 0.0 -218.6 27.6 -191.0 L 191.0 -27.6 Q 218.6 0.0 191.0 27.6 L 27.6 191.0 Q 0.0 218.6 -27.6 191.0 L -191.0 27.6 Q -218.6 0.0 -191.0 -27.6 Z" fill="none" stroke="#6f737a" stroke-opacity="0.6" stroke-width="2"/>
+    <!-- the four sunken diamonds, from the top -->
+    <path d="M -8.5 -172.5 Q 0.0 -181.0 8.5 -172.5 L 19.5 -161.5 Q 28.0 -153.0 19.5 -144.5 L 8.5 -133.5 Q 0.0 -125.0 -8.5 -133.5 L -19.5 -144.5 Q -28.0 -153.0 -19.5 -161.5 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#d0)">
+      <path d="M -1.5 -166.5 Q 7.0 -175.0 15.5 -166.5 L 29.5 -152.5 Q 38.0 -144.0 29.5 -135.5 L 15.5 -121.5 Q 7.0 -113.0 -1.5 -121.5 L -15.5 -135.5 Q -24.0 -144.0 -15.5 -152.5 Z" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="14"
+            filter="url(#blur)"/>
+      <path d="M -14.5 -182.5 Q -6.0 -191.0 2.5 -182.5 L 16.5 -168.5 Q 25.0 -160.0 16.5 -151.5 L 2.5 -137.5 Q -6.0 -129.0 -14.5 -137.5 L -28.5 -151.5 Q -37.0 -160.0 -28.5 -168.5 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="8"
+            filter="url(#blur)"/>
+    </g>
+    <path d="M -8.5 -172.5 Q 0.0 -181.0 8.5 -172.5 L 19.5 -161.5 Q 28.0 -153.0 19.5 -144.5 L 8.5 -133.5 Q 0.0 -125.0 -8.5 -133.5 L -19.5 -144.5 Q -28.0 -153.0 -19.5 -161.5 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M -8.5 -102.5 Q 0.0 -111.0 8.5 -102.5 L 43.5 -67.5 Q 52.0 -59.0 43.5 -50.5 L 8.5 -15.5 Q 0.0 -7.0 -8.5 -15.5 L -43.5 -50.5 Q -52.0 -59.0 -43.5 -67.5 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#d1)">
+      <path d="M -1.5 -96.5 Q 7.0 -105.0 15.5 -96.5 L 53.5 -58.5 Q 62.0 -50.0 53.5 -41.5 L 15.5 -3.5 Q 7.0 5.0 -1.5 -3.5 L -39.5 -41.5 Q -48.0 -50.0 -39.5 -58.5 Z" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="14"
+            filter="url(#blur)"/>
+      <path d="M -14.5 -112.5 Q -6.0 -121.0 2.5 -112.5 L 40.5 -74.5 Q 49.0 -66.0 40.5 -57.5 L 2.5 -19.5 Q -6.0 -11.0 -14.5 -19.5 L -52.5 -57.5 Q -61.0 -66.0 -52.5 -74.5 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="8"
+            filter="url(#blur)"/>
+    </g>
+    <path d="M -8.5 -102.5 Q 0.0 -111.0 8.5 -102.5 L 43.5 -67.5 Q 52.0 -59.0 43.5 -50.5 L 8.5 -15.5 Q 0.0 -7.0 -8.5 -15.5 L -43.5 -50.5 Q -52.0 -59.0 -43.5 -67.5 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M -8.5 15.5 Q 0.0 7.0 8.5 15.5 L 43.5 50.5 Q 52.0 59.0 43.5 67.5 L 8.5 102.5 Q 0.0 111.0 -8.5 102.5 L -43.5 67.5 Q -52.0 59.0 -43.5 50.5 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#d2)">
+      <path d="M -1.5 21.5 Q 7.0 13.0 15.5 21.5 L 53.5 59.5 Q 62.0 68.0 53.5 76.5 L 15.5 114.5 Q 7.0 123.0 -1.5 114.5 L -39.5 76.5 Q -48.0 68.0 -39.5 59.5 Z" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="14"
+            filter="url(#blur)"/>
+      <path d="M -14.5 5.5 Q -6.0 -3.0 2.5 5.5 L 40.5 43.5 Q 49.0 52.0 40.5 60.5 L 2.5 98.5 Q -6.0 107.0 -14.5 98.5 L -52.5 60.5 Q -61.0 52.0 -52.5 43.5 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="8"
+            filter="url(#blur)"/>
+    </g>
+    <path d="M -8.5 15.5 Q 0.0 7.0 8.5 15.5 L 43.5 50.5 Q 52.0 59.0 43.5 67.5 L 8.5 102.5 Q 0.0 111.0 -8.5 102.5 L -43.5 67.5 Q -52.0 59.0 -43.5 50.5 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+    <path d="M -8.5 133.5 Q 0.0 125.0 8.5 133.5 L 19.5 144.5 Q 28.0 153.0 19.5 161.5 L 8.5 172.5 Q 0.0 181.0 -8.5 172.5 L -19.5 161.5 Q -28.0 153.0 -19.5 144.5 Z" fill="url(#hollow)"/>
+    <g clip-path="url(#d3)">
+      <path d="M -1.5 139.5 Q 7.0 131.0 15.5 139.5 L 29.5 153.5 Q 38.0 162.0 29.5 170.5 L 15.5 184.5 Q 7.0 193.0 -1.5 184.5 L -15.5 170.5 Q -24.0 162.0 -15.5 153.5 Z" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="14"
+            filter="url(#blur)"/>
+      <path d="M -14.5 123.5 Q -6.0 115.0 2.5 123.5 L 16.5 137.5 Q 25.0 146.0 16.5 154.5 L 2.5 168.5 Q -6.0 177.0 -14.5 168.5 L -28.5 154.5 Q -37.0 146.0 -28.5 137.5 Z" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="8"
+            filter="url(#blur)"/>
+    </g>
+    <path d="M -8.5 133.5 Q 0.0 125.0 8.5 133.5 L 19.5 144.5 Q 28.0 153.0 19.5 161.5 L 8.5 172.5 Q 0.0 181.0 -8.5 172.5 L -19.5 161.5 Q -28.0 153.0 -19.5 144.5 Z" fill="none" stroke="#2f3237" stroke-opacity="0.5" stroke-width="2"/>
+  </g>
+</svg>

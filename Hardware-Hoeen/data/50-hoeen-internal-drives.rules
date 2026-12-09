@@ -1,0 +1,7 @@
+// Internal drives are mounted at login without asking for a password, as USB sticks are (Hoeen shows them as Windows
+// shows its drives; 90-hoeen-internal-drives.rules, udev, says which): for whoever is at the computer
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.udisks2.filesystem-mount-system" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

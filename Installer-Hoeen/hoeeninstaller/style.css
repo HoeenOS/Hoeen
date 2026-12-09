@@ -1,0 +1,5 @@
+/* Install Hoeen: on top of the MacTahoe theme (libadwaita), the big titles of macOS's installer */
+
+.installer-title { font-size: 26px; font-weight: 700; }
+progressbar trough, progressbar progress { min-height: 8px; border-radius: 4px; }
+textview { font-size: 11px; }

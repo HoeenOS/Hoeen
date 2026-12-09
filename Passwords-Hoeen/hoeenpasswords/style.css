@@ -1,0 +1,17 @@
+/* Passwords Hoeen: on top of the MacTahoe theme (libadwaita): codes in digits of one width, the entry's title large,
+   passwords in a typewriter face (l, I and 1 told apart) */
+
+.passwords-code { font-feature-settings: "tnum"; font-weight: 700; letter-spacing: 1px; }
+.passwords-title { font-size: 24px; font-weight: 700; }
+row.passwords-secret .subtitle, label.passwords-secret { font-family: monospace; }
+.passwords-section { font-weight: 700; font-size: 12px; opacity: 0.6; margin: 12px 12px 2px; }
+.passwords-list row { padding: 0 8px; }
+/* the codes' countdown ring: in the accent colour, white on a chosen row (which is in the accent colour) */
+.passwords-list row:selected .accent { color: inherit; }
+/* a password's quality as KeePassXC shows it: a thin bar, red (poor), orange (weak), green (good), dark green
+   (excellent) */
+levelbar.passwords-quality trough, levelbar.passwords-quality block { min-height: 4px; border-radius: 2px; }
+levelbar.passwords-quality.poor block.filled { background-color: #ff453a; }
+levelbar.passwords-quality.weak block.filled { background-color: #ff9f0a; }
+levelbar.passwords-quality.good block.filled { background-color: #34c759; }
+levelbar.passwords-quality.excellent block.filled { background-color: #248a3d; }

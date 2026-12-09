@@ -1,0 +1,21 @@
+{
+  "description": "Fork of Vitals whose dropdown looks like the quick settings of the MacTahoe GTK/Shell theme: glass tiles per sensor group, slider style CPU and memory meters and round action buttons. A glimpse into your computer's temperature, voltage, fan speed, memory usage, processor load, system resources, network speed and storage stats.",
+  "gettext-domain": "vitals",
+  "name": "Vitals Hoeen",
+  "settings-schema": "org.gnome.shell.extensions.vitals",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/corecoding/Vitals",
+  "uuid": "Vitals-Hoeen@rettungsreifen",
+  "version": 84,
+  "donations": {
+    "paypal": "corecoding"
+  }
+}

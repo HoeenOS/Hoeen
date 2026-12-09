@@ -1,0 +1,632 @@
+#!/usr/bin/env python3
+# Hoeen software update service: Hoeen OS's updates (the system image, through rpm-ostree), going back to the version
+# before, packages added to the image (.rpm files from a vendor: printer drivers, VPN clients…), and the image with
+# NVIDIA's driver for computers with an NVIDIA graphics card. GNOME Settings' Software Update page and the package
+# installer (hoeen-package-installer) use it.
+#
+# Runs as root on the system bus, started when asked (D-Bus activation) and ending after an idle minute; only on
+# systems booted from an image (/run/ostree-booted). Looking for and fetching updates needs no password (updates are
+# signed images, as on macOS for an administrator); going back and adding or removing packages ask for an
+# administrator's (polkit: io.github.rettungsreifen.updates.*). Updates themselves are installed at the next start: the
+# image is staged, the version before stays in the boot menu.
+#
+# --notify (in every user's session, hoeen-update-notify.service): a notification when an update is ready, with
+# "Restart Now"; when the NVIDIA driver's key waits to be enrolled, what to do at the next start.
+
+import json
+import os
+import re
+import signal
+import sys
+import time
+
+from gi.repository import Gio, GLib, GLibUnix
+
+BUS_NAME = 'io.github.rettungsreifen.Updates'
+OBJECT_PATH = '/io/github/rettungsreifen/Updates'
+ACTION_UPDATE = 'io.github.rettungsreifen.updates.update'      # look for, fetch updates; automatic updates
+ACTION_ADMIN = 'io.github.rettungsreifen.updates.administer'   # go back, add or remove packages
+STATE = '/var/lib/hoeen-updated/state.json'
+CONFIG = '/etc/rpm-ostreed.conf'
+IDLE = 60                       # seconds without a call before it ends (D-Bus starts it again when asked)
+# Universal Blue's NVIDIA images sign the driver with this key; Secure Boot loads it once it is enrolled (MOK)
+NVIDIA_KEY = 'etc/pki/akmods/certs/akmods-ublue.der'
+MOK_PASSWORD = 'hoeen'
+INTERFACE_XML = '''
+<node>
+  <interface name="io.github.rettungsreifen.Updates">
+    <method name="GetStatus"><arg type="s" name="status" direction="out"/></method>
+    <method name="Check"/>
+    <method name="Update"/>
+    <method name="Rollback"/>
+    <method name="SetAutomatic"><arg type="b" name="enabled" direction="in"/></method>
+    <method name="InstallPackage"><arg type="s" name="path" direction="in"/></method>
+    <method name="RemovePackage"><arg type="s" name="package" direction="in"/></method>
+    <signal name="Changed"><arg type="s" name="status"/></signal>
+  </interface>
+</node>
+'''
+
+
+# ---------- what the image says ----------
+
+def describe(deployment):
+    return {'version': deployment.get('version') or '', 'timestamp': deployment.get('timestamp') or 0,
+            'image': deployment.get('container-image-reference') or deployment.get('origin') or '',
+            'packages': layered(deployment)}
+
+
+def layered(deployment):
+    """the packages added to this deployment: [{'name', 'id'}] (id: what rpm-ostree uninstall takes)"""
+    found = []
+    for nevra in deployment.get('requested-local-packages') or []:
+        name = re.sub(r'-[^-]+-[^-]+$', '', nevra)  # name-version-release.arch → name
+        found.append({'name': name, 'id': nevra})
+    for name in deployment.get('requested-packages') or []:
+        found.append({'name': name, 'id': name})
+    return sorted(found, key=lambda p: p['name'].lower())
+
+
+def registry_ref(image):
+    """docker://… of an rpm-ostree image reference (ostree-unverified-registry:X, ostree-image-signed:docker://X…)"""
+    if 'docker://' in image:
+        return 'docker://' + image.split('docker://', 1)[1]
+    if image.startswith('ostree-unverified-registry:'):
+        return 'docker://' + image.split(':', 1)[1]
+    return None
+
+
+def nvidia_image(image):
+    """the NVIDIA image beside the image a computer runs: …/hoeen:tag → …/hoeen-nvidia:tag"""
+    if 'hoeen-nvidia' in image:
+        return None
+    swapped = re.sub(r'/hoeen([:@]|$)', r'/hoeen-nvidia\1', image)
+    return swapped if swapped != image else None
+
+
+def has_nvidia_card():
+    """an NVIDIA graphics card (PCI vendor 10de, class display: VGA or 3D controller)"""
+    base = '/sys/bus/pci/devices'
+    try:
+        devices = os.listdir(base)
+    except OSError:
+        return False
+    for device in devices:
+        try:
+            with open(os.path.join(base, device, 'vendor')) as f:
+                vendor = f.read().strip()
+            with open(os.path.join(base, device, 'class')) as f:
+                kind = f.read().strip()
+        except OSError:
+            continue
+        if vendor == '0x10de' and kind[:6] in ('0x0300', '0x0302'):
+            return True
+    return False
+
+
+def automatic_policy():
+    try:
+        with open(CONFIG) as f:
+            for line in f:
+                match = re.match(r'\s*AutomaticUpdatePolicy\s*=\s*(\w+)', line)
+                if match:
+                    return match.group(1).lower()
+    except OSError:
+        pass
+    return 'none'
+
+
+def write_policy(policy):
+    try:
+        with open(CONFIG) as f:
+            lines = f.read().splitlines()
+    except OSError:
+        lines = ['[Daemon]']
+    for index, line in enumerate(lines):
+        if re.match(r'\s*#?\s*AutomaticUpdatePolicy\s*=', line):
+            lines[index] = f'AutomaticUpdatePolicy={policy}'
+            break
+    else:
+        daemon = next((i for i, line in enumerate(lines) if line.strip() == '[Daemon]'), None)
+        if daemon is None:
+            lines += ['[Daemon]', f'AutomaticUpdatePolicy={policy}']
+        else:
+            lines.insert(daemon + 1, f'AutomaticUpdatePolicy={policy}')
+    with open(CONFIG + '.new', 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    os.replace(CONFIG + '.new', CONFIG)
+
+
+# ---------- the service ----------
+
+class UpdateService:
+    def __init__(self, emit):
+        self.emit = emit
+        self.status_json = {}
+        self.busy = None          # checking, downloading, rolling-back, installing, removing
+        self.progress = ''
+        self.error = None
+        self.live = None          # whether the package added last works already (or only after a restart)
+        self.layers = [0, 0]      # layers fetched, layers needed (for the progress of a download)
+        self.saved = self._load()
+        self.last_use = time.monotonic()
+
+    def _load(self):
+        try:
+            with open(STATE) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def _save(self):
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        with open(STATE + '.new', 'w') as f:
+            json.dump(self.saved, f)
+        os.replace(STATE + '.new', STATE)
+
+    # ---------- reading ----------
+
+    def refresh(self, then=None):
+        def read(status, out):
+            if status == 0:
+                try:
+                    self.status_json = json.loads(out)
+                except ValueError:
+                    pass
+            self._check_key()
+            self.emit(self.status())
+            if then:
+                then()
+        self.run(['rpm-ostree', 'status', '--json'], read)
+
+    def status(self):
+        deployments = self.status_json.get('deployments') or []
+        booted_index = next((i for i, d in enumerate(deployments) if d.get('booted')), None)
+        booted = deployments[booted_index] if booted_index is not None else {}
+        current = describe(booted)
+        upcoming = deployments[0] if deployments and not deployments[0].get('booted') else None
+        following = None
+        if upcoming is not None:
+            following = describe(upcoming)
+            following['staged'] = bool(upcoming.get('staged'))
+            if 'nvidia' in following['image'] and 'nvidia' not in current['image']:
+                following['kind'] = 'nvidia'
+            elif following['timestamp'] < current['timestamp']:
+                following['kind'] = 'rollback'
+            elif following['version'] == current['version'] and following['packages'] != current['packages']:
+                following['kind'] = 'packages'
+            else:
+                following['kind'] = 'update'
+        previous = None
+        if booted_index is not None and booted_index + 1 < len(deployments):
+            previous = describe(deployments[booted_index + 1])
+        cached = self.status_json.get('cached-update') or None
+        available = None
+        if cached and cached.get('version') and cached.get('version') != current['version'] and \
+                not (following and following['version'] == cached.get('version')):
+            available = {'version': cached.get('version'), 'timestamp': cached.get('timestamp') or 0}
+        nvidia = {'card': has_nvidia_card(), 'running': 'nvidia' in current['image'],
+                  'available': bool(self.saved.get('nvidia-available'))}
+        return {'current': current, 'next': following, 'previous': previous, 'available': available,
+                'automatic': automatic_policy() == 'stage', 'busy': self.busy, 'progress': self.progress,
+                'error': self.error, 'checked': self.saved.get('checked', 0), 'live': self.live, 'nvidia': nvidia,
+                'key': self.saved.get('key'), 'packages': (following or current)['packages']}
+
+    def _check_key(self):
+        """the NVIDIA driver's key: enrolled at a start since it was asked for → nothing more to say"""
+        if self.saved.get('key') == 'pending' and os.path.exists('/' + NVIDIA_KEY):
+            def tested(status, out):
+                if 'is already enrolled' in out:
+                    self.saved.pop('key', None)
+                    self._save()
+            self.run(['mokutil', '--test-key', '/' + NVIDIA_KEY], tested)
+
+    # ---------- running rpm-ostree ----------
+
+    def run(self, argv, done, on_line=None):
+        """argv run, its output (stdout and stderr) line by line to on_line, then done(exit status, output)"""
+        try:
+            process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+        except GLib.Error as error:
+            done(127, error.message)
+            return
+        stream = Gio.DataInputStream.new(process.get_stdout_pipe())
+        output = []
+
+        def read(stream, result):
+            try:
+                line, _length = stream.read_line_finish_utf8(result)
+            except GLib.Error:
+                line = None
+            if line is None:
+                process.wait_async(None, finished)
+                return
+            output.append(line)
+            if on_line:
+                on_line(line)
+            stream.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
+
+        def finished(process, result):
+            try:
+                process.wait_finish(result)
+            except GLib.Error:
+                pass
+            status = process.get_exit_status() if process.get_if_exited() else 1
+            done(status, '\n'.join(output))
+        stream.read_line_async(GLib.PRIORITY_DEFAULT, None, read)
+
+    def _start(self, busy, progress):
+        self.busy, self.progress, self.error = busy, progress, None
+        self.last_use = time.monotonic()
+        self.emit(self.status())
+
+    def _end(self, error=None):
+        self.busy, self.progress, self.error = None, '', error
+        self.last_use = time.monotonic()
+        self.refresh()
+
+    @staticmethod
+    def _failure(output, fallback):
+        """what went wrong: 'offline' and 'space' for the usual (the page says them in the user's words), else the
+        last error line"""
+        lower = output.lower()
+        if any(sign in lower for sign in ('no such host', 'dial tcp', 'could not resolve', 'network is unreachable',
+                                          'connection refused', 'i/o timeout', 'temporary failure in name resolution',
+                                          'tls handshake timeout')):
+            return 'offline'
+        if 'no space left on device' in lower:
+            return 'space'
+        lines = [line.strip() for line in output.splitlines() if line.strip()]
+        errors = [line for line in lines if line.lower().startswith('error')]
+        return (errors or lines or [fallback])[-1][:300]
+
+    # ---------- what can be asked ----------
+
+    def check(self):
+        self._start('checking', '')
+
+        def checked(status, out):
+            if status not in (0, 77):
+                self._end(self._failure(out, 'Looking for updates did not work'))
+                return
+            self.saved['checked'] = int(time.time())
+            self._save()
+            self._check_nvidia(lambda: self._end())
+        self.run(['rpm-ostree', 'upgrade', '--check'], checked)
+
+    def _check_nvidia(self, then):
+        """an NVIDIA graphics card without NVIDIA's driver: is the image with it there to switch to?"""
+        image = self.status()['current']['image']
+        wanted = nvidia_image(image) if has_nvidia_card() else None
+        reference = registry_ref(wanted) if wanted else None
+        if reference is None:
+            self.saved.pop('nvidia-available', None)
+            self._save()
+            then()
+            return
+
+        def inspected(status, _out):
+            self.saved['nvidia-available'] = status == 0
+            self._save()
+            then()
+        self.run(['skopeo', 'inspect', '--raw', reference], inspected)
+
+    def update(self):
+        """the update fetched and staged (installed at the next start); to the NVIDIA image where it belongs"""
+        status = self.status()
+        if status['nvidia']['card'] and not status['nvidia']['running'] and status['nvidia']['available']:
+            target = nvidia_image(status['current']['image'])
+            self._start('downloading', '')
+            self.layers = [0, 0]
+            self.run(['rpm-ostree', 'rebase', target], self._updated, self._download_line)
+            return
+        self._start('downloading', '')
+        self.layers = [0, 0]
+        self.run(['rpm-ostree', 'upgrade'], self._updated, self._download_line)
+
+    def _download_line(self, line):
+        needed = re.search(r'layers needed:\s*(\d+)\s*\(([^)]*)\)', line)
+        if needed:
+            self.layers = [0, int(needed.group(1))]
+            self.progress = f'0/{self.layers[1]} ({needed.group(2)})'
+        elif re.search(r'Fetching (ostree chunk|layer)', line):
+            self.layers[0] += 1
+            if self.layers[1]:
+                self.progress = f'{min(self.layers[0], self.layers[1])}/{self.layers[1]}'
+        else:
+            return
+        self.emit(self.status())
+
+    def _updated(self, status, out):
+        if status not in (0, 77):
+            self._end(self._failure(out, 'The update could not be fetched'))
+            return
+        self.refresh(lambda: self._enroll_key(lambda: self._end()))
+
+    def _enroll_key(self, then):
+        """with Secure Boot, the NVIDIA driver's key is asked for at the next start (the computer's own blue screen:
+        Enroll MOK, password "hoeen"), else the driver isn't loaded"""
+        status = self.status()
+        if not (status['next'] and status['next']['kind'] == 'nvidia'):
+            then()
+            return
+        deployments = self.status_json.get('deployments') or []
+        upcoming = deployments[0] if deployments else {}
+        root = '/ostree/deploy/{}/deploy/{}.{}'.format(upcoming.get('osname', 'default'), upcoming.get('checksum'),
+                                                      upcoming.get('serial', 0))
+        key = next((os.path.join(root, prefix, NVIDIA_KEY) for prefix in ('usr', '')
+                    if os.path.exists(os.path.join(root, prefix, NVIDIA_KEY))), None)
+
+        def secure(status, out):
+            if 'SecureBoot enabled' not in out or key is None:
+                then()
+                return
+
+            def hashed(status, out):
+                if status != 0:
+                    then()
+                    return
+                path = '/run/hoeen-updated-mok.hash'
+                with open(path, 'w') as f:
+                    f.write(out.strip())
+
+                def imported(status, _out):
+                    os.unlink(path)
+                    if status == 0:
+                        self.saved['key'] = 'pending'
+                        self._save()
+                    then()
+                self.run(['mokutil', '--import', key, '--hash-file', path], imported)
+            self.run(['mokutil', f'--generate-hash={MOK_PASSWORD}'], hashed)
+        self.run(['mokutil', '--sb-state'], secure)
+
+    def rollback(self):
+        self._start('rolling-back', '')
+        self.run(['rpm-ostree', 'rollback'],
+                 lambda status, out: self._end(None if status == 0 else self._failure(out, 'Going back did not work')))
+
+    def set_automatic(self, enabled):
+        write_policy('stage' if enabled else 'none')
+        self.run(['rpm-ostree', 'reload'], lambda *_: self.refresh())
+
+    def install_package(self, path):
+        """an .rpm file added to the image; at once where it can be (apply-live), else from the next start"""
+        # a whole path (nothing rpm-ostree could take for an option, nothing relative to where this service runs)
+        if not os.path.isabs(path) or not path.endswith('.rpm') or not os.path.isfile(path):
+            raise ValueError('That is not a package file (.rpm)')
+        self._start('installing', os.path.basename(path))
+        self.live = None
+
+        def installed(status, out):
+            if status != 0:
+                self._end(self._failure(out, 'The package could not be installed'))
+                return
+
+            def applied(status, _out):
+                self.live = status == 0
+                self._end()
+            self.run(['rpm-ostree', 'apply-live'], applied)
+        self.run(['rpm-ostree', 'install', '--idempotent', path], installed)
+
+    def remove_package(self, package):
+        known = {p['id'] for p in self.status()['packages']} | \
+            {p['id'] for p in ((self.status()['next'] or {}).get('packages') or [])}
+        if package not in known:
+            raise ValueError('That package was not added')
+        self._start('removing', package)
+        self.run(['rpm-ostree', 'uninstall', package],
+                 lambda status, out: self._end(None if status == 0 else
+                                               self._failure(out, 'The package could not be removed')))
+
+
+# ---------- D-Bus ----------
+
+def check_authorization(connection, sender, action, callback):
+    subject = ('system-bus-name', {'name': GLib.Variant('s', sender)})
+    params = GLib.Variant('((sa{sv})sa{ss}us)', (subject, action, {}, 1, ''))
+
+    def done(conn, result):
+        try:
+            authorized = conn.call_finish(result).unpack()[0][0]
+        except GLib.Error:
+            authorized = False
+        callback(authorized)
+
+    connection.call('org.freedesktop.PolicyKit1', '/org/freedesktop/PolicyKit1/Authority',
+                    'org.freedesktop.PolicyKit1.Authority', 'CheckAuthorization', params,
+                    GLib.VariantType('((bba{ss}))'), Gio.DBusCallFlags.NONE, -1, None, done)
+
+
+def run_service():
+    node = Gio.DBusNodeInfo.new_for_xml(INTERFACE_XML)
+    loop = GLib.MainLoop()
+    connections = []
+
+    def emit(status):
+        for connection in connections:
+            connection.emit_signal(None, OBJECT_PATH, BUS_NAME, 'Changed', GLib.Variant('(s)', (json.dumps(status),)))
+
+    service = UpdateService(emit)
+
+    def on_method_call(connection, sender, _path, _iface, method, params, invocation):
+        service.last_use = time.monotonic()
+        if method == 'GetStatus':
+            invocation.return_value(GLib.Variant('(s)', (json.dumps(service.status()),)))
+            return
+        if service.busy:
+            invocation.return_dbus_error('io.github.rettungsreifen.Updates.Busy', f'Busy: {service.busy}')
+            return
+        args = params.unpack()
+        work = {'Check': (ACTION_UPDATE, service.check), 'Update': (ACTION_UPDATE, service.update),
+                'SetAutomatic': (ACTION_UPDATE, lambda: service.set_automatic(args[0])),
+                'Rollback': (ACTION_ADMIN, service.rollback),
+                'InstallPackage': (ACTION_ADMIN, lambda: service.install_package(args[0])),
+                'RemovePackage': (ACTION_ADMIN, lambda: service.remove_package(args[0]))}
+        action, start = work[method]
+
+        def authorized(yes):
+            if not yes:
+                invocation.return_dbus_error('io.github.rettungsreifen.Updates.NotAuthorized', 'Not authorized')
+                return
+            try:
+                start()
+            except (ValueError, OSError) as error:
+                invocation.return_dbus_error('io.github.rettungsreifen.Updates.Error', str(error))
+                return
+            invocation.return_value(None)
+        check_authorization(connection, sender, action, authorized)
+
+    def on_bus_acquired(connection, _name):
+        connections.append(connection)
+        connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
+        service.refresh()
+
+    Gio.bus_own_name(Gio.BusType.SYSTEM, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus_acquired, None,
+                     lambda *_: loop.quit())
+
+    def idle():
+        if service.busy is None and time.monotonic() - service.last_use > IDLE:
+            loop.quit()
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    def stop():
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, signal.SIGTERM, stop)
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, signal.SIGINT, stop)
+    GLib.timeout_add_seconds(60, idle)
+    loop.run()
+
+
+# ---------- the notifications (in the user's session) ----------
+
+GERMAN = {
+    'Update Ready': 'Update bereit',
+    'Hoeen OS {version} is installed when the computer restarts.':
+        'Hoeen OS {version} wird beim nächsten Neustart installiert.',
+    'NVIDIA Driver Ready': 'NVIDIA-Treiber bereit',
+    'The driver for your NVIDIA graphics card is set up when the computer restarts.':
+        'Der Treiber für deine NVIDIA-Grafikkarte wird beim nächsten Neustart eingerichtet.',
+    'At the Next Start: Confirm the Key': 'Beim nächsten Start: Schlüssel bestätigen',
+    'A blue screen asks about the graphics driver\'s key: choose “Enroll MOK”, “Continue” and “Yes”, then type the '
+    'password “hoeen”.':
+        'Ein blauer Bildschirm fragt nach dem Schlüssel des Grafiktreibers: Wähle „Enroll MOK“, „Continue“ und '
+        '„Yes“ und gib dann das Passwort „hoeen“ ein.',
+    'Restart Now': 'Jetzt neu starten',
+    'Later': 'Später',
+    'Software Update': 'Softwareupdate',
+}
+_language = os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') \
+    or os.environ.get('LANG') or ''
+
+
+def _(text):
+    return GERMAN.get(text, text) if _language.startswith('de') else text
+
+
+def run_notifier():
+    """a notification for every update that became ready (once per version), and for the NVIDIA driver's key"""
+    loop = GLib.MainLoop()
+    try:
+        session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        system = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    except GLib.Error:
+        return
+    state_path = os.path.join(GLib.get_user_state_dir(), 'hoeen-updates', 'notified.json')
+    try:
+        with open(state_path) as f:
+            told = json.load(f)
+    except (OSError, ValueError):
+        told = {}
+    shown = {}  # notification id → what it is about
+
+    def remember():
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        with open(state_path, 'w') as f:
+            json.dump(told, f)
+
+    def notify(key, summary, body, restart):
+        actions = ['restart', _('Restart Now'), 'later', _('Later')] if restart else []
+        try:
+            reply = session.call_sync(
+                'org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications',
+                'Notify', GLib.Variant('(susssasa{sv}i)', (_('Software Update'), 0, 'system-software-update',
+                                                          summary, body, actions,
+                                                          {'urgency': GLib.Variant('y', 1)}, 0)),
+                GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, -1, None)
+            shown[reply.unpack()[0]] = key
+        except GLib.Error:
+            pass
+
+    def look(status):
+        upcoming = status.get('next')
+        if upcoming and upcoming.get('kind') in ('update', 'nvidia') and \
+                told.get('ready') != upcoming.get('version') + upcoming.get('image', ''):
+            told['ready'] = upcoming.get('version') + upcoming.get('image', '')
+            remember()
+            if upcoming['kind'] == 'nvidia':
+                notify('ready', _('NVIDIA Driver Ready'),
+                       _('The driver for your NVIDIA graphics card is set up when the computer restarts.'), True)
+            else:
+                notify('ready', _('Update Ready'), _('Hoeen OS {version} is installed when the computer restarts.')
+                       .format(version=upcoming.get('version') or ''), True)
+        if status.get('key') == 'pending' and not told.get('key'):
+            told['key'] = True
+            remember()
+            notify('key', _('At the Next Start: Confirm the Key'),
+                   _('A blue screen asks about the graphics driver\'s key: choose “Enroll MOK”, “Continue” and '
+                     '“Yes”, then type the password “hoeen”.'), False)
+        elif status.get('key') != 'pending' and told.get('key'):
+            told.pop('key')
+            remember()
+
+    def ask():
+        def answered(connection, result):
+            try:
+                look(json.loads(connection.call_finish(result).unpack()[0]))
+            except (GLib.Error, ValueError):
+                pass
+        system.call(BUS_NAME, OBJECT_PATH, BUS_NAME, 'GetStatus', None, GLib.VariantType('(s)'),
+                    Gio.DBusCallFlags.NONE, -1, None, answered)
+        return GLib.SOURCE_CONTINUE
+
+    def changed(_connection, _sender, _path, _interface, _signal, params):
+        try:
+            look(json.loads(params.unpack()[0]))
+        except ValueError:
+            pass
+
+    def action(_connection, _sender, _path, _interface, _signal, params):
+        notification, key = params.unpack()
+        if key == 'restart' and notification in shown:
+            session.call('org.gnome.SessionManager', '/org/gnome/SessionManager', 'org.gnome.SessionManager',
+                         'Reboot', None, None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+    system.signal_subscribe(BUS_NAME, BUS_NAME, 'Changed', OBJECT_PATH, None, Gio.DBusSignalFlags.NONE, changed)
+    session.signal_subscribe('org.freedesktop.Notifications', 'org.freedesktop.Notifications', 'ActionInvoked',
+                             '/org/freedesktop/Notifications', None, Gio.DBusSignalFlags.NONE, action)
+    GLib.timeout_add_seconds(120, lambda: ask() and GLib.SOURCE_REMOVE)  # a while after login
+    GLib.timeout_add_seconds(3600, ask)                                     # then every hour
+    loop.run()
+
+
+def main():
+    if not os.path.exists('/run/ostree-booted'):
+        print('Not a system booted from an image: updates come with the package manager', file=sys.stderr)
+        return 1
+    if '--notify' in sys.argv[1:]:
+        run_notifier()
+    elif '--status' in sys.argv[1:]:
+        service = UpdateService(lambda status: None)
+        loop = GLib.MainLoop()
+        service.refresh(lambda: (print(json.dumps(service.status(), indent=2)), loop.quit()))
+        loop.run()
+    else:
+        run_service()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

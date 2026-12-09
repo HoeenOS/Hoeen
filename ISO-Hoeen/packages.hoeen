@@ -1,0 +1,15 @@
+# Added to archiso's releng packages for Hoeen's live system (build.sh)
+
+# the desktop and its installer
+hoeen-desktop
+hoeen-installer
+
+# graphics: whatever the computer has (NVIDIA through nouveau here; the installer puts NVIDIA's driver onto the disk)
+mesa
+vulkan-radeon
+vulkan-intel
+intel-media-driver
+
+# in a virtual machine (test.sh): the clipboard and commands from the host
+spice-vdagent
+qemu-guest-agent

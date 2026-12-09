@@ -1,0 +1,215 @@
+# The parts of Hoeen OS that are compiled for Fedora (or fetched), each in a stage of its own on the image's base, so
+# that its build tools stay out of the image: GNOME Settings with our pages, the first start's setup, Wine's patched
+# DLLs and Hoeen's Windows theme, the terminal, the RGB server, Hardware Hoeen's C services, Air Share's radio, DXVK and
+# VKD3D-Proton. Each stage leaves what it made in /out.
+#
+# build.sh builds a stage only when it isn't in its cache yet (~/.cache/hoeen-image/parts/<stage>/<key>): the key
+# is made of the stage's instructions here (comments not counted), its sources and the versions of the Fedora packages
+# it is built against, so a new base image alone (Universal Blue's, every few days) compiles nothing; the image
+# (Containerfile) takes the stages' /out from that cache. Those versions also come in as DEPS: when they change
+# (Fedora's Wine got newer: the base stays the same), podman's own cache can't hand back the layers built before.
+
+ARG BASE=ghcr.io/ublue-os/silverblue-main:beta
+# how many compilers run at once (build.sh: half the cores)
+ARG JOBS=4
+
+# ---------- GNOME Settings: Fedora's own recipe for the version in the image, with our pages and arrangement ----------
+FROM ${BASE} AS settings
+ARG DEPS
+ARG JOBS
+COPY --from=settings-src panels /hoeen/panels
+COPY --from=settings-src po /hoeen/po
+COPY --from=settings-src hoeen-settings.patch /hoeen/hoeen-settings.patch
+COPY build/settings-spec.py /hoeen/settings-spec.py
+# rpmbuild's tree in /tmp: root's home (/root → /var/roothome) isn't there while an Atomic image is built
+# the source of the version in the image: from Fedora's repositories, else from its build system (Koji): the
+# repositories of a release in development keep only the newest (and dnf 5 has said "done" without leaving the file:
+# what counts is the file)
+RUN set -eux; \
+    top=/tmp/rpmbuild; mkdir -p "$top"; koji=https://kojipkgs.fedoraproject.org/packages; \
+    dnf -y install rpm-build git-core gettext 'dnf5-command(builddep)'; \
+    version=$(rpm -q --qf '%{VERSION}-%{RELEASE}' gnome-control-center); \
+    cd /tmp; dnf -y download --source --destdir /tmp "gnome-control-center-$version" || true; \
+    ls gnome-control-center-*.src.rpm > /dev/null 2>&1 \
+        || curl -fsSLO "$koji/gnome-control-center/${version%-*}/${version#*-}/src/gnome-control-center-$version.src.rpm"; \
+    rpm -i --define "_topdir $top" gnome-control-center-*.src.rpm; \
+    tar -czf "$top/SOURCES/hoeen-panels.tar.gz" -C /hoeen panels po hoeen-settings.patch; \
+    python3 /hoeen/settings-spec.py "$top/SPECS/gnome-control-center.spec"; \
+    dnf -y builddep "$top/SPECS/gnome-control-center.spec"; \
+    rpmbuild -bb --nocheck --define "_topdir $top" --define 'debug_package %{nil}' \
+        --define "_smp_build_ncpus $JOBS" --define "_lto_cflags -flto=$JOBS" \
+        --define "dist $(rpm -E %dist).hoeen" "$top/SPECS/gnome-control-center.spec"; \
+    mkdir /out; cp "$top"/RPMS/*/*.rpm /out/
+
+# ---------- the first start's setup: Fedora's recipe with our page for the widgets and Vitals and the map for the glass
+# window (gnome-initial-setup/); the build tools in a step of their own, so a change of ours rebuilds only the setup ----------
+FROM ${BASE} AS setup
+ARG DEPS
+ARG JOBS
+# (the source as for GNOME Settings)
+RUN set -eux; \
+    top=/tmp/rpmbuild; mkdir -p "$top"; koji=https://kojipkgs.fedoraproject.org/packages; \
+    dnf -y install rpm-build git-core gettext python3-pillow 'dnf5-command(builddep)'; \
+    version=$(rpm -q --qf '%{VERSION}-%{RELEASE}' gnome-initial-setup); \
+    cd /tmp; dnf -y download --source --destdir /tmp "gnome-initial-setup-$version" || true; \
+    ls gnome-initial-setup-*.src.rpm > /dev/null 2>&1 \
+        || curl -fsSLO "$koji/gnome-initial-setup/${version%-*}/${version#*-}/src/gnome-initial-setup-$version.src.rpm"; \
+    rpm -i --define "_topdir $top" gnome-initial-setup-*.src.rpm; \
+    dnf -y builddep "$top/SPECS/gnome-initial-setup.spec"
+COPY gnome-initial-setup /hoeen
+COPY build/setup-spec.py /hoeen/setup-spec.py
+RUN set -eux; \
+    top=/tmp/rpmbuild; \
+    tar -czf "$top/SOURCES/hoeen-setup.tar.gz" -C /hoeen pages po hoeen-setup.patch make-map.py; \
+    python3 /hoeen/setup-spec.py "$top/SPECS/gnome-initial-setup.spec"; \
+    rpmbuild -bb --nocheck --define "_topdir $top" --define 'debug_package %{nil}' \
+        --define "_smp_build_ncpus $JOBS" --define "_lto_cflags -flto=$JOBS" \
+        --define "dist $(rpm -E %dist).hoeen" "$top/SPECS/gnome-initial-setup.spec"; \
+    mkdir /out; cp "$top"/RPMS/*/*.rpm /out/
+
+# ---------- Wine as Hoeen needs it, from Fedora's source of the Wine the image gets (with Fedora's patches): only
+# what changes, setup.sh puts it in place of Fedora's. wine/hoeen-wine.patch: the media controls apps like Spotify
+# need, the text colours a dark theme needs (uxtheme, comctl32); wine/hoeen-theme.py: Hoeen's look for Windows programs,
+# light and dark, made from Wine's own theme (Light; from Wine 11.x on called Aero, the same). The source and its
+# configure in a step of their own, so a change of ours rebuilds only these ----------
+FROM ${BASE} AS wine
+ARG DEPS
+ARG JOBS
+# build.sh --fresh-wine changes it: Fedora's Wine got newer since this stage was built
+ARG WINE_REFRESH=0
+RUN set -eux; \
+    echo "refresh: $WINE_REFRESH"; \
+    dnf -y install rpm-build gcc make flex bison autoconf mingw64-gcc mingw32-gcc python3 librsvg2-tools ImageMagick \
+        'dnf5-command(download)'; \
+    version=$(dnf repoquery --latest-limit 1 --qf '%{version}-%{release}' wine-core.x86_64); \
+    top=/tmp/rpmbuild; mkdir -p "$top"; \
+    cd /tmp; dnf -y download --source --destdir /tmp "wine-$version"; \
+    rpm -i --define "_topdir $top" wine-*.src.rpm; \
+    rpmbuild -bp --nodeps --define "_topdir $top" "$top/SPECS/wine.spec" > /tmp/prep.log 2>&1 \
+        || { tail -40 /tmp/prep.log; exit 1; }; \
+    src=$(dirname "$(find "$top/BUILD" -maxdepth 3 -name configure.ac | head -1)"); \
+    ln -s "$src" /tmp/src; echo "$version" > /tmp/VERSION; \
+    theme=$(basename "$(ls -d "$src"/dlls/aero.msstyles "$src"/dlls/light.msstyles 2>/dev/null | head -1)" .msstyles); \
+    echo "$theme" > /tmp/THEME; cp -a "$src/dlls/$theme.msstyles" /tmp/wine-theme; \
+    cd "$src"; ./configure --enable-archs=x86_64,i386 --without-x --without-freetype --without-wayland \
+        > /tmp/configure.log 2>&1 || { tail -40 /tmp/configure.log; exit 1; }
+COPY wine/hoeen-wine.patch wine/hoeen-theme.py /hoeen/
+RUN set -eux; \
+    cd /tmp/src; patch -p1 < /hoeen/hoeen-wine.patch; \
+    dlls="windows.media.mediacontrol uxtheme comctl32 comctl32_v6"; targets=""; \
+    for dll in $dlls; do for arch in x86_64 i386; do targets="$targets dlls/$dll/$arch-windows/$dll.dll"; done; done; \
+    make -j"$JOBS" $targets; \
+    for arch in x86_64 i386; do \
+        mkdir -p "/out/$arch-windows"; \
+        for dll in $dlls; do cp "dlls/$dll/$arch-windows/$dll.dll" "/out/$arch-windows/"; done; \
+    done; \
+    name=$(cat /tmp/THEME); dir="dlls/$name.msstyles"; theme="$dir/x86_64-windows/$name.msstyles"; \
+    mkdir -p /out/themes; \
+    for variant in light dark; do \
+        JOBS="$JOBS" python3 /hoeen/hoeen-theme.py /tmp/wine-theme "/tmp/theme-$variant" "$variant"; \
+        cp -r "/tmp/theme-$variant/." "$dir/"; \
+        rm -f "$dir/$name.res" "$dir"/*-windows/"$name.msstyles"; \
+        make -j"$JOBS" "$theme"; \
+        cp "$theme" "/out/themes/hoeen-$variant.msstyles"; \
+        cp "/tmp/theme-$variant/hoeen-$variant.reg" /out/themes/; \
+    done; \
+    cp /tmp/VERSION /out/VERSION; \
+    cat /hoeen/hoeen-wine.patch /hoeen/hoeen-theme.py /tmp/VERSION | sha256sum | cut -d" " -f1 > /out/BUILD-ID
+
+# ---------- the terminal (Black Box in the glass look) ----------
+FROM ${BASE} AS terminal
+ARG DEPS
+ARG JOBS
+COPY --from=terminal-src . /src
+RUN set -eux; \
+    dnf -y install meson vala gcc 'dnf5-command(builddep)'; \
+    dnf -y builddep blackbox-terminal; \
+    meson setup --prefix=/usr --buildtype=release /build /src; \
+    meson compile -C /build -j "$JOBS"; \
+    meson install -C /build --destdir /out
+
+# ---------- the RGB server (OpenRGB's server, out of PATH under our name) ----------
+FROM ${BASE} AS rgb
+ARG DEPS
+ARG JOBS
+COPY --from=rgb-src . /src
+RUN set -eux; \
+    dnf -y install gcc-c++ make qt6-qtbase-devel qt6-qttools-devel hidapi-devel libusb1-devel mbedtls-devel \
+        systemd-devel pkgconf-pkg-config; \
+    mkdir /build; cd /build; \
+    export CXXFLAGS="$(rpm -E %optflags | sed 's/-Wp,-D_GLIBCXX_ASSERTIONS//')"; \
+    qmake6 /src/OpenRGB.pro; make -j"$JOBS"; \
+    install -Dm755 openrgb /out/usr/lib/hoeen-rgb/hoeen-rgb-server; \
+    install -d /out/usr/lib/udev/rules.d; \
+    ./openrgb --generate-udev-rules /out/usr/lib/udev/rules.d/60-hoeen-rgb.rules; \
+    install -Dm644 /src/arch/hoeen-rgb-modules-load.conf /out/usr/lib/modules-load.d/hoeen-rgb.conf; \
+    install -Dm644 /src/arch/hoeen-rgb-server.service /out/usr/lib/systemd/user/hoeen-rgb-server.service
+
+# ---------- Hardware Hoeen's services that run all session, in C (its native/ folder): built here for Fedora's
+# libraries, over the Arch-built ones of the payload (COPY after it) ----------
+FROM ${BASE} AS native
+ARG DEPS
+COPY --from=native-src . /src
+RUN set -eux; \
+    dnf -y install gcc make pkgconf-pkg-config glib2-devel json-glib-devel NetworkManager-libnm-devel; \
+    cp -r /src /build; cd /build; make clean; \
+    make CFLAGS="-O2 -g -fPIE -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fstack-clash-protection -fcf-protection" \
+        LDFLAGS="-pie -Wl,-z,relro -Wl,-z,now -Wl,--as-needed"; \
+    make install DESTDIR=/out LIBDIR=/usr/lib/hardware-hoeen
+
+# ---------- Air Share's radio: OWL, the AWDL daemon, as omdrop-owl builds it (the OWL commit its pins name, with its
+# submodules and omdrop-owl's patches to it); omdrop-owl's scripts come with the payload ----------
+FROM ${BASE} AS radio
+ARG DEPS
+ARG JOBS
+ARG OMDROP_OWL_COMMIT=13e822177d15791291b230502c443b99c2597a5f
+RUN set -eux; \
+    dnf -y install git-core cmake gcc gcc-c++ make libpcap-devel libev-devel libnl3-devel; \
+    git clone -q https://github.com/t4t5/omdrop-owl.git /omdrop; \
+    git -C /omdrop checkout -q "$OMDROP_OWL_COMMIT"; \
+    . /omdrop/pins; \
+    git clone -q https://github.com/jedbillyb/owl.git /src; \
+    git -C /src checkout -q "$OWL_COMMIT"; \
+    git -C /src submodule update -q --init --recursive; \
+    for p in /omdrop/patches/owl-*.patch; do git -C /src apply "$p"; done; \
+    cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -Wno-dev; \
+    cmake --build /build --target owl -j"$JOBS"; \
+    install -Dm755 /build/daemon/owl /out/usr/lib/omdrop/owl
+
+# ---------- games: what Proton turns Direct3D into Vulkan with, DXVK (Direct3D 8 to 11) and VKD3D-Proton (Direct3D 12),
+# their releases as their makers built them (checked against their digests); Windows Apps puts them into the drive
+# when the computer has a graphics card with Vulkan ----------
+FROM ${BASE} AS games
+ARG DXVK=3.1.1
+ARG DXVK_SHA256=40565b4a724aadc4433fa4e010b4b23916d9b1f1baeee64e17186db94f54e608
+ARG VKD3D_PROTON=3.0.1
+ARG VKD3D_PROTON_SHA256=3cf2315522af5e43605ef6d3c41dad91387040bf97199934f3f7ab76caaa2f0c
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSLo dxvk.tar.gz "https://github.com/doitsujin/dxvk/releases/download/v$DXVK/dxvk-$DXVK.tar.gz"; \
+    echo "$DXVK_SHA256  dxvk.tar.gz" | sha256sum -c; \
+    curl -fsSLo vkd3d.tar.zst \
+        "https://github.com/HansKristian-Work/vkd3d-proton/releases/download/v$VKD3D_PROTON/vkd3d-proton-$VKD3D_PROTON.tar.zst"; \
+    echo "$VKD3D_PROTON_SHA256  vkd3d.tar.zst" | sha256sum -c; \
+    out=/out/usr/share/hoeen-windows; \
+    mkdir -p "$out/dxvk" "$out/vkd3d-proton"; \
+    tar -xzf dxvk.tar.gz; \
+    cp -r "dxvk-$DXVK/x64" "dxvk-$DXVK/x32" "$out/dxvk/"; \
+    tar --zstd -xf vkd3d.tar.zst; \
+    cp -r "vkd3d-proton-$VKD3D_PROTON/x64" "vkd3d-proton-$VKD3D_PROTON/x86" "$out/vkd3d-proton/"; \
+    echo "dxvk $DXVK vkd3d-proton $VKD3D_PROTON" > "$out/graphics-version"; \
+    ls -R "$out"
+
+# ---------- the boot menu's look: reFind-Hoeen (EvenBetter rEFInd's dark theme, ../reFind-Hoeen) made into a GRUB theme
+# (hoeen/make-grub-theme.py: Hoeen's plain white logo, the theme's icons of other systems, its thin white frame,
+# Source Code Pro ExtraLight as GRUB fonts); hoeen-grub-theme.service puts it where GRUB finds it ----------
+FROM ${BASE} AS grubtheme
+ARG DEPS
+COPY --from=refind-src hoeen /src/hoeen
+COPY --from=refind-src icons/256-96 /src/icons
+COPY --from=branding-src hoeen-logo-white.svg /src/hoeen-logo-white.svg
+RUN set -eux; \
+    dnf -y install grub2-tools-extra python3-pillow librsvg2-tools adobe-source-code-pro-fonts; \
+    font=$(fc-match -f '%{file}' 'Source Code Pro:style=ExtraLight'); \
+    python3 /src/hoeen/make-grub-theme.py /out/usr/share/hoeen-grub-theme /src/hoeen-logo-white.svg "$font" /src/icons; \
+    ls -la /out/usr/share/hoeen-grub-theme; ls /out/usr/share/hoeen-grub-theme/os | wc -l

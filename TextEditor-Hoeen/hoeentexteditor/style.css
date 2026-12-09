@@ -1,0 +1,5 @@
+/* Text Editor Hoeen: on top of the MacTahoe theme (libadwaita), a quiet page and a small status line */
+
+.texteditor-view { font-family: monospace; font-size: 14px; }
+.texteditor-view text { background-color: transparent; }
+.texteditor-status { font-size: 11px; padding: 3px 12px; }

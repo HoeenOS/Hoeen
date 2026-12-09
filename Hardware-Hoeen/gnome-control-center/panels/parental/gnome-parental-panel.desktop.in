@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Parental Controls
+Comment=Which apps and web pages children may use, and how long they may use the computer
+Exec=gnome-control-center parental
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.freedesktop.MalcontentControl-symbolic
+Terminal=false
+Type=Application
+NoDisplay=true
+StartupNotify=true
+Categories=GNOME;GTK;Settings;X-GNOME-Settings-Panel;X-GNOME-AccountSettings;
+OnlyShowIn=GNOME;
+# Translators: Search terms to find the Parental Controls panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+Keywords=Parental;Controls;Child;Children;Kids;Screen Time;Restrictions;Apps;

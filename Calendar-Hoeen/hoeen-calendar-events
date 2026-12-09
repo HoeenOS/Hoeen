@@ -1,0 +1,173 @@
+#!/usr/bin/python3
+"""Calendar Hoeen's events for Widgets Hoeen's Calendar widget, on the session bus as
+io.github.rettungsreifen.CalendarEvents (started at login, or by D-Bus when the widget asks). GNOME Shell keeps
+calendars out of its own process; this reads them with the Calendar app's code, from the same evolution-data-server,
+without the calendars hidden in the app.
+
+It also shows the events' reminders (evolution-data-server's own reminder service doesn't run in GNOME): a
+notification at the time chosen in the event, with Open; one missed while the computer slept still comes, up to 15
+minutes late.
+
+  GetEvents(x since, x until) -> s   JSON list of the occurrences between two unix times:
+                                     {uid, summary, location, start, end, allDay, color, calendar}
+  Changed                            a calendar or its events changed: ask again
+"""
+
+import os
+import signal
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for path in (here, '/usr/share/hoeen-calendar'):
+    if os.path.isdir(os.path.join(path, 'hoeencalendar')):
+        sys.path.insert(0, path)
+        break
+
+from gi.repository import Gio, GLib, GLibUnix  # noqa: E402
+
+from hoeencalendar import store as st  # noqa: E402
+
+NAME = 'io.github.rettungsreifen.CalendarEvents'
+PATH = '/io/github/rettungsreifen/CalendarEvents'
+INTERFACE = NAME + '1'
+XML = f'''
+<node>
+  <interface name="{INTERFACE}">
+    <method name="GetEvents">
+      <arg type="x" name="since" direction="in"/>
+      <arg type="x" name="until" direction="in"/>
+      <arg type="s" name="events" direction="out"/>
+    </method>
+    <signal name="Changed"/>
+  </interface>
+</node>
+'''
+
+
+REMINDER_CHECK_SECONDS = 30
+REMINDER_LATE_SECONDS = 15 * 60
+NOTIFICATIONS = 'org.freedesktop.Notifications'
+APP = 'io.github.rettungsreifen.Calendar'
+
+
+def until_text(seconds):
+    minutes = round(seconds / 60)
+    if minutes <= 0:
+        return 'Now'
+    if minutes < 60:
+        return f'In {minutes} minute{"s" if minutes != 1 else ""}'
+    hours = minutes // 60
+    if hours < 24:
+        return f'In {hours} hour{"s" if hours != 1 else ""}'
+    days = hours // 24
+    return 'Tomorrow' if days == 1 else f'In {days} days'
+
+
+class Reminders:
+    """The events' reminders as notifications."""
+
+    def __init__(self, store):
+        self.store = store
+        self.last = GLib.DateTime.new_now_local().to_unix() - 60
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.shown = {}      # notification id -> the day to open
+        self.bus.signal_subscribe(NOTIFICATIONS, NOTIFICATIONS, 'ActionInvoked', '/org/freedesktop/Notifications',
+                                  None, Gio.DBusSignalFlags.NONE, self._action)
+        GLib.timeout_add_seconds(REMINDER_CHECK_SECONDS, self.check)
+        # the calendars connect a moment after the start
+        GLib.timeout_add_seconds(5, lambda: self.check() and GLib.SOURCE_REMOVE)
+
+    def check(self):
+        now = GLib.DateTime.new_now_local()
+        # whole days, so the store keeps what it read until something changes (reminders go up to two days ahead)
+        start = st.day_start(now).add_days(-1)
+        events = self.store.events(start, start.add_days(5), visible_only=False)
+        for event in events:
+            for seconds in event.alerts():
+                due = event.start.to_unix() - seconds
+                if self.last < due <= now.to_unix() and now.to_unix() - due <= REMINDER_LATE_SECONDS:
+                    self.notify(event, now)
+        self.last = now.to_unix()
+        return GLib.SOURCE_CONTINUE
+
+    def notify(self, event, now):
+        if event.all_day:
+            when = 'Today' if st.same_day(event.start, now) else event.start.format('%A')
+        else:
+            when = f'{until_text(event.start.to_unix() - now.to_unix())}, {self.time(event.start)}'
+        body = when + (f' · {event.location}' if event.location else '')
+        hints = {'desktop-entry': GLib.Variant('s', APP), 'urgency': GLib.Variant('y', 1),
+                 'category': GLib.Variant('s', 'x-gnome.calendar')}
+        try:
+            result = self.bus.call_sync(NOTIFICATIONS, '/org/freedesktop/Notifications', NOTIFICATIONS, 'Notify',
+                                        GLib.Variant('(susssasa{sv}i)', ('Calendar', 0, 'org.gnome.Calendar',
+                                                                         event.title, body, ['default', 'Open'],
+                                                                         hints, 0)),
+                                        GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, 5000, None)
+            self.shown[result.unpack()[0]] = event.start
+        except GLib.Error as e:
+            print(f'reminder for {event.title}: {e.message}', file=sys.stderr)
+
+    @staticmethod
+    def time(dt):
+        twelve = Gio.Settings.new('org.gnome.desktop.interface').get_string('clock-format') == '12h'
+        return dt.format('%-I:%M %p') if twelve else dt.format('%H:%M')
+
+    def _action(self, connection, sender, path, interface, signal, params):
+        notification, action = params.unpack()
+        day = self.shown.pop(notification, None)
+        if day is not None:
+            open_calendar(day)
+
+
+def open_calendar(day):
+    args = ['--date', day.format('%Y-%m-%d'), '--view', 'day']
+    info = Gio.DesktopAppInfo.new(APP + '.desktop')
+    program = info.get_executable() if info else os.path.join(here, 'hoeen-calendar')
+    try:
+        Gio.Subprocess.new([program] + args, Gio.SubprocessFlags.NONE)
+    except GLib.Error as e:
+        print(f'could not open the calendar: {e.message}', file=sys.stderr)
+
+
+class Service:
+    def __init__(self, loop):
+        self.loop = loop
+        self.connection = None
+        self.store = st.Store(st.settings())
+        self.store.connect('changed', lambda *_: self.changed())
+        self.store.connect('calendars-changed', lambda *_: self.changed())
+        self.reminders = Reminders(self.store)
+
+    def changed(self):
+        if self.connection:
+            self.connection.emit_signal(None, PATH, INTERFACE, 'Changed', None)
+
+    def call(self, connection, sender, path, interface, method, params, invocation):
+        if method != 'GetEvents':
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.UnknownMethod', method)
+            return
+        since, until = params.unpack()
+        events = self.store.events(GLib.DateTime.new_from_unix_local(since), GLib.DateTime.new_from_unix_local(until))
+        invocation.return_value(GLib.Variant('(s)', (st.events_json(events),)))
+
+    def acquired(self, connection, name):
+        self.connection = connection
+        info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
+        connection.register_object(PATH, info, self.call, None, None)
+
+    def lost(self, connection, name):
+        print(f'{NAME} is taken or the bus is gone', file=sys.stderr)
+        self.loop.quit()
+
+
+def main():
+    loop = GLib.MainLoop()
+    service = Service(loop)
+    Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.NONE, service.acquired, None, service.lost)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *_: loop.quit() or GLib.SOURCE_REMOVE)
+    loop.run()
+
+
+if __name__ == '__main__':
+    main()

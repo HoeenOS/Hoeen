@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Calendar Hoeen. Which calendars are hidden counts for Widgets Hoeen's Calendar widget too. -->
+<schemalist>
+  <schema id="io.github.rettungsreifen.Calendar" path="/io/github/rettungsreifen/Calendar/">
+    <key name="view" type="s">
+      <choices>
+        <choice value="day"/>
+        <choice value="week"/>
+        <choice value="month"/>
+        <choice value="year"/>
+      </choices>
+      <default>'month'</default>
+      <summary>The view shown last</summary>
+    </key>
+    <key name="hidden-calendars" type="as">
+      <default>[]</default>
+      <summary>Calendars (their evolution-data-server ids) whose events are not shown, also not in the Calendar widget</summary>
+    </key>
+    <key name="default-calendar" type="s">
+      <default>''</default>
+      <summary>The calendar new events go to (an evolution-data-server id), the computer's default when empty</summary>
+    </key>
+    <key name="sidebar" type="b">
+      <default>true</default>
+      <summary>Show the calendars and the small month</summary>
+    </key>
+    <key name="window-width" type="i">
+      <default>1180</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>780</default>
+      <summary>Window height</summary>
+    </key>
+    <key name="window-maximized" type="b">
+      <default>false</default>
+      <summary>Whether the window is maximized</summary>
+    </key>
+  </schema>
+</schemalist>

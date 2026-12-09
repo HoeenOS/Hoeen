@@ -1,0 +1,33 @@
+# Local package for Notes Hoeen: notes like macOS's Notes, with folders, checklists and the Notes widget of Widgets
+# Hoeen. Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-notes
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Notes for the Hoeen desktop: folders, checklists, pinned notes, a widget"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject)
+optdepends=('gnome-shell: the Notes widget through the Widgets Hoeen extension')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-notes"
+  install -Dm644 -t "$share/hoeennotes" "$src"/hoeennotes/*.py "$src"/hoeennotes/style.css
+  python -m compileall -q -d /usr/share/hoeen-notes/hoeennotes "$share/hoeennotes"
+
+  install -Dm755 "$src/hoeen-notes" "$pkgdir/usr/bin/hoeen-notes"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Notes.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Notes.desktop"
+}

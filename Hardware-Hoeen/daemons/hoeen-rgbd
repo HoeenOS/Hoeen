@@ -1,0 +1,760 @@
+#!/usr/bin/env python3
+# Hoeen RGB service: applies the RGB settings made in GNOME Settings through OpenRGB's SDK server,
+# keeps them in ~/.config/hoeen-rgb/state.json and applies them again at login, to devices that turn up later
+# (a Bluetooth keyboard that connects) and after OpenRGB was restarted.
+#
+# Runs as the user on the session bus. Where nothing glows: no device found a while after login and RGB never set
+# up (no state.json), it stops the RGB server and itself; GNOME Settings' RGB page starts both again (D-Bus).
+# It speaks OpenRGB SDK protocol version 4 (OpenRGB 0.9), which OpenRGB 1.0 still serves: devices by index, no
+# acknowledgements.
+
+import json
+import os
+import select
+import socket
+import struct
+import sys
+
+from gi.repository import Gio, GLib
+
+BUS_NAME = 'io.github.rettungsreifen.Rgb'
+OBJECT_PATH = '/io/github/rettungsreifen/Rgb'
+INTERFACE_XML = '''
+<node>
+  <interface name="io.github.rettungsreifen.Rgb1">
+    <method name="GetState">
+      <arg type="s" name="state" direction="out"/>
+    </method>
+    <method name="SetDevice">
+      <arg type="u" name="index" direction="in"/>
+      <arg type="s" name="settings" direction="in"/>
+    </method>
+    <method name="SetAll">
+      <arg type="s" name="settings" direction="in"/>
+    </method>
+    <method name="LoadProfile">
+      <arg type="s" name="name" direction="in"/>
+    </method>
+    <signal name="DevicesChanged"/>
+  </interface>
+</node>
+'''
+
+HOST = '127.0.0.1'
+PORT = 6742
+PROTOCOL = 4
+CLIENT_NAME = 'GNOME Settings'
+STATE_FILE = os.path.join(GLib.get_user_config_dir(), 'hoeen-rgb', 'state.json')
+NOTHING_TO_DO_SEC = 90           # after login: devices found by then, or RGB set up before, or both RGB services go
+SERVER_UNIT = 'hoeen-rgb-server.service'
+# the folder of the earlier MacTahoe Hardware: moved over once
+OLD_STATE_DIR = os.path.join(GLib.get_user_config_dir(), 'mactahoe-rgb')
+
+
+def move_old_state():
+    new = os.path.dirname(STATE_FILE)
+    if os.path.isdir(OLD_STATE_DIR) and not os.path.exists(new):
+        try:
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            os.rename(OLD_STATE_DIR, new)
+        except OSError as e:
+            print(f'could not move {OLD_STATE_DIR}: {e}', file=sys.stderr)
+
+PKT_CONTROLLER_COUNT = 0
+PKT_CONTROLLER_DATA = 1
+PKT_PROTOCOL_VERSION = 40
+PKT_CLIENT_NAME = 50
+PKT_DEVICE_LIST_UPDATED = 100
+PKT_PROFILE_LIST = 150
+PKT_LOAD_PROFILE = 152
+PKT_UPDATE_LEDS = 1050
+PKT_UPDATE_MODE = 1101
+
+FLAG_HAS_SPEED = 1 << 0
+FLAG_HAS_BRIGHTNESS = 1 << 4
+FLAG_HAS_PER_LED_COLOR = 1 << 5
+FLAG_HAS_MODE_SPECIFIC_COLOR = 1 << 6
+
+COLORS_NONE = 0
+COLORS_PER_LED = 1
+COLORS_MODE_SPECIFIC = 2
+
+DEVICE_TYPES = ['motherboard', 'dram', 'gpu', 'cooler', 'ledstrip', 'keyboard', 'mouse', 'mousemat', 'headset',
+                'headset-stand', 'gamepad', 'light', 'speaker', 'virtual', 'storage', 'case', 'microphone',
+                'accessory', 'keypad', 'laptop', 'monitor', 'unknown']
+
+
+class OpenRGBError(Exception):
+    pass
+
+
+class Reader:
+    def __init__(self, data):
+        self.data = data
+        self.pos = 0
+
+    def _take(self, fmt):
+        value = struct.unpack_from(fmt, self.data, self.pos)
+        self.pos += struct.calcsize(fmt)
+        return value[0]
+
+    def u16(self):
+        return self._take('<H')
+
+    def u32(self):
+        return self._take('<I')
+
+    def i32(self):
+        return self._take('<i')
+
+    def string(self):
+        length = self.u16()
+        raw = self.data[self.pos:self.pos + length]
+        self.pos += length
+        return raw.rstrip(b'\0').decode('utf-8', 'replace')
+
+    def skip(self, length):
+        self.pos += length
+
+
+def color_from_hex(text):
+    text = text.lstrip('#')
+    r, g, b = int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16)
+    return r | (g << 8) | (b << 16)
+
+
+def color_to_hex(value):
+    return '#%02x%02x%02x' % (value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff)
+
+
+def pack_string(text):
+    raw = text.encode() + b'\0'
+    return struct.pack('<H', len(raw)) + raw
+
+
+class OpenRGB:
+    """A minimal OpenRGB SDK client (protocol version 4)."""
+
+    def __init__(self, host=HOST, port=PORT):
+        self.host = host
+        self.port = port
+        self.sock = None
+        self.list_updated = False
+        self.on_close = None
+
+    @property
+    def connected(self):
+        return self.sock is not None
+
+    def connect(self):
+        self.close()
+        sock = socket.create_connection((self.host, self.port), timeout=3)
+        self.sock = sock
+        try:
+            self._send(0, PKT_PROTOCOL_VERSION, struct.pack('<I', PROTOCOL))
+            server_version = struct.unpack('<I', self._receive(PKT_PROTOCOL_VERSION))[0]
+            if server_version < 2:
+                raise OpenRGBError(f'the RGB server is too old (protocol {server_version})')
+            self._send(0, PKT_CLIENT_NAME, CLIENT_NAME.encode() + b'\0')
+        except Exception:
+            self.close()
+            raise
+
+    def close(self):
+        if self.sock:
+            self.sock.close()
+            self.sock = None
+            if self.on_close:
+                self.on_close()
+
+    def _send(self, device, packet, payload=b''):
+        header = b'ORGB' + struct.pack('<III', device, packet, len(payload))
+        try:
+            self.sock.sendall(header + payload)
+        except OSError:
+            self.close()
+            raise
+
+    def _read_exact(self, length):
+        chunks = []
+        while length > 0:
+            chunk = self.sock.recv(length)
+            if not chunk:
+                raise OpenRGBError('the RGB server closed the connection')
+            chunks.append(chunk)
+            length -= len(chunk)
+        return b''.join(chunks)
+
+    def _read_packet(self):
+        header = self._read_exact(16)
+        if header[:4] != b'ORGB':
+            raise OpenRGBError('unexpected data from OpenRGB')
+        _device, packet_id, size = struct.unpack('<III', header[4:])
+        payload = self._read_exact(size) if size else b''
+        if packet_id == PKT_DEVICE_LIST_UPDATED:
+            self.list_updated = True
+        return packet_id, payload
+
+    def _receive(self, packet):
+        # the server also sends notifications (a changed device list); they are noted and skipped
+        try:
+            while True:
+                packet_id, payload = self._read_packet()
+                if packet_id == packet:
+                    return payload
+        except (OSError, OpenRGBError):
+            self.close()
+            raise
+
+    def read_notifications(self):
+        """Reads what the server sent on its own; True if the device list changed since the last call."""
+        try:
+            while self.sock is not None and select.select([self.sock], [], [], 0)[0]:
+                self._read_packet()
+        except (OSError, OpenRGBError):
+            self.close()
+            raise
+        updated, self.list_updated = self.list_updated, False
+        return updated
+
+    def controllers(self):
+        self._send(0, PKT_CONTROLLER_COUNT)
+        count = struct.unpack('<I', self._receive(PKT_CONTROLLER_COUNT)[:4])[0]
+        devices = []
+        for index in range(count):
+            self._send(index, PKT_CONTROLLER_DATA, struct.pack('<I', PROTOCOL))
+            devices.append(self._parse_controller(index, self._receive(PKT_CONTROLLER_DATA)))
+        return devices
+
+    def _parse_controller(self, index, data):
+        r = Reader(data)
+        r.u32()  # size
+        device = {'index': index}
+        device_type = r.i32()
+        device['type'] = DEVICE_TYPES[device_type] if 0 <= device_type < len(DEVICE_TYPES) else 'unknown'
+        device['name'] = r.string()
+        device['vendor'] = r.string()
+        device['description'] = r.string()
+        device['version'] = r.string()
+        device['serial'] = r.string()
+        device['location'] = r.string()
+        num_modes = r.u16()
+        device['active_mode'] = r.i32()
+        device['modes'] = [self._parse_mode(r, i) for i in range(num_modes)]
+        zones = []
+        for _ in range(r.u16()):
+            zone = {'name': r.string(), 'type': r.i32()}
+            r.u32()  # leds_min
+            r.u32()  # leds_max
+            zone['leds'] = r.u32()
+            r.skip(r.u16())  # matrix map
+            for _ in range(r.u16()):  # segments
+                r.string()
+                r.i32()
+                r.u32()
+                r.u32()
+            zones.append(zone)
+        device['zones'] = zones
+        num_leds = r.u16()
+        for _ in range(num_leds):
+            r.string()
+            r.u32()
+        device['leds'] = num_leds
+        device['colors'] = [r.u32() for _ in range(r.u16())]
+        return device
+
+    @staticmethod
+    def _parse_mode(r, index):
+        mode = {'index': index, 'name': r.string(), 'value': r.i32(), 'flags': r.u32()}
+        for key in ('speed_min', 'speed_max', 'brightness_min', 'brightness_max', 'colors_min', 'colors_max',
+                    'speed', 'brightness', 'direction', 'color_mode'):
+            mode[key] = r.u32()
+        mode['colors'] = [r.u32() for _ in range(r.u16())]
+        return mode
+
+    @staticmethod
+    def _pack_mode(mode):
+        data = pack_string(mode['name'])
+        data += struct.pack('<iI', mode['value'], mode['flags'])
+        data += struct.pack('<10I', *(mode[key] for key in (
+            'speed_min', 'speed_max', 'brightness_min', 'brightness_max', 'colors_min', 'colors_max',
+            'speed', 'brightness', 'direction', 'color_mode')))
+        data += struct.pack('<H', len(mode['colors']))
+        data += b''.join(struct.pack('<I', c) for c in mode['colors'])
+        return data
+
+    def update_mode(self, device, mode_index, mode):
+        body = struct.pack('<i', mode_index) + self._pack_mode(mode)
+        self._send(device, PKT_UPDATE_MODE, struct.pack('<I', len(body) + 4) + body)
+
+    def update_leds(self, device, colors):
+        body = struct.pack('<H', len(colors)) + b''.join(struct.pack('<I', c) for c in colors)
+        self._send(device, PKT_UPDATE_LEDS, struct.pack('<I', len(body) + 4) + body)
+
+    def profiles(self):
+        self._send(0, PKT_PROFILE_LIST)
+        r = Reader(self._receive(PKT_PROFILE_LIST))
+        r.u32()  # size
+        return [r.string() for _ in range(r.u16())]
+
+    def load_profile(self, name):
+        self._send(0, PKT_LOAD_PROFILE, name.encode() + b'\0')
+
+
+def clamp(value, lower, upper):
+    lower, upper = min(lower, upper), max(lower, upper)
+    return max(lower, min(upper, int(value)))
+
+
+def device_key(device):
+    # USB devices get a different /dev/hidraw node after a reboot, their serial number stays
+    location = device['location']
+    if location.startswith('HID'):
+        location = device['serial']
+    return f"{device['name']}|{location}"
+
+
+# effects offered for all devices at once, with the names devices use for them (first match wins)
+EFFECTS = {
+    'static': ('static', 'direct'),
+    'breathing': ('breathing', 'color pulse', 'pulse'),
+    'cycle': ('color cycle', 'spectrum cycle', 'color shift', 'spectrum'),
+    'rainbow': ('rainbow wave', 'rainbow', 'color wave', 'wave', 'spectrum cycle', 'color cycle', 'color shift'),
+}
+
+
+def effect_mode_index(device, effect):
+    if effect == 'static':
+        return color_mode_index(device)
+    names = {m['name'].lower(): m['index'] for m in device['modes']}
+    for name in EFFECTS.get(effect, ()):
+        if name in names:
+            return names[name]
+    return None
+
+
+def mode_effect(mode):
+    """Which of the shared effects a device's mode is, if any."""
+    name = mode['name'].lower()
+    for effect, names in EFFECTS.items():
+        if name in names:
+            return effect
+    return None
+
+
+def color_mode_index(device, prefer_off=False):
+    """The mode to use for "one color" on a device: Static, else Direct, else any mode with colors."""
+    modes = device['modes']
+    names = {m['name'].lower(): m for m in modes}
+    if prefer_off and 'off' in names:
+        return names['off']['index']
+    for name, flag in (('static', FLAG_HAS_MODE_SPECIFIC_COLOR), ('direct', FLAG_HAS_PER_LED_COLOR)):
+        if name in names and names[name]['flags'] & flag:
+            return names[name]['index']
+    for flag in (FLAG_HAS_PER_LED_COLOR, FLAG_HAS_MODE_SPECIFIC_COLOR):
+        for mode in modes:
+            if mode['flags'] & flag:
+                return mode['index']
+    return None
+
+
+def displayed_color(device):
+    """The color the panel shows for a device: the mode's color, else the first LED's."""
+    if not device['modes'] or not 0 <= device['active_mode'] < len(device['modes']):
+        return None
+    mode = device['modes'][device['active_mode']]
+    if mode['color_mode'] == COLORS_MODE_SPECIFIC and mode['colors']:
+        return color_to_hex(mode['colors'][0])
+    if mode['color_mode'] == COLORS_PER_LED and device['colors']:
+        return color_to_hex(device['colors'][0])
+    return None
+
+
+class RgbService:
+    def __init__(self, client):
+        self.client = client
+        self.devices = []
+        self.error = None
+        self.state = self._load_state()
+        self.known_keys = None
+        self.on_connected = None
+        self.on_devices_changed = None
+
+    # ---------- state file ----------
+
+    @staticmethod
+    def _load_state():
+        try:
+            with open(STATE_FILE) as f:
+                state = json.load(f)
+        except (OSError, ValueError):
+            state = {}
+        state.setdefault('devices', {})
+        state.setdefault('profile', None)
+        state.setdefault('off', False)
+        state.setdefault('effect', None)
+        state.setdefault('all', None)
+        return state
+
+    def _save_state(self):
+        os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+        tmp = STATE_FILE + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(self.state, f, indent=2)
+        os.replace(tmp, STATE_FILE)
+
+    # ---------- OpenRGB ----------
+
+    def ensure_connected(self):
+        if self.client.connected:
+            return True
+        try:
+            self.client.connect()
+            self.devices = self.client.controllers()
+            self.error = None
+        except (OSError, OpenRGBError) as e:
+            self.error = str(e)
+            self.devices = []
+            return False
+        if self.on_connected:
+            self.on_connected()
+        return True
+
+    def refresh(self):
+        if self.ensure_connected():
+            try:
+                self.devices = self.client.controllers()
+            except (OSError, OpenRGBError) as e:
+                self.error = str(e)
+                self.devices = []
+        self._check_devices()
+
+    def _check_devices(self):
+        """Devices that turned up since the last look get the saved settings."""
+        keys = {device_key(device) for device in self.devices}
+        known, self.known_keys = self.known_keys, keys
+        if known is None or keys == known:
+            return
+        added = [device for device in self.devices if device_key(device) not in known]
+        if added and self.client.connected:
+            try:
+                for device in added:
+                    self._restore_device(device)
+                self._save_state()
+                self.devices = self.client.controllers()
+            except (OSError, OpenRGBError, KeyError) as e:
+                self.error = str(e)
+        if self.on_devices_changed:
+            self.on_devices_changed()
+
+    def _restore_device(self, device):
+        if self.state['off']:
+            self._switch_off([device])
+            return
+        settings = self.state['devices'].get(device_key(device))
+        if settings:
+            mode = next((m for m in device['modes'] if m['name'] == settings.get('mode')), None)
+            self._apply(device, dict(settings, mode=mode['index'] if mode else None))
+        elif self.state['all'] and not self.state['profile']:
+            # a device not seen before gets what was last chosen for all devices
+            self._apply_all_settings(device, self.state['all'], was_off=False)
+
+    def restore(self):
+        """Apply the saved settings (or the saved OpenRGB profile) once OpenRGB is reachable."""
+        if not self.ensure_connected():
+            return False
+        if self.state['off']:
+            self._switch_off()
+        elif self.state['devices']:
+            for device in self.devices:
+                if device_key(device) in self.state['devices']:
+                    self._restore_device(device)
+        elif self.state['profile']:
+            self.client.load_profile(self.state['profile'])
+        self.refresh()
+        return True
+
+    def _apply(self, device, settings):
+        index = settings.get('mode')
+        if index is None:
+            index = device['active_mode']
+        if not 0 <= index < len(device['modes']):
+            raise OpenRGBError(f"{device['name']}: invalid mode")
+        mode = dict(device['modes'][index])
+        mode['colors'] = list(mode['colors'])
+
+        if settings.get('brightness') is not None and mode['flags'] & FLAG_HAS_BRIGHTNESS:
+            mode['brightness'] = clamp(settings['brightness'], mode['brightness_min'], mode['brightness_max'])
+        if settings.get('speed') is not None and mode['flags'] & FLAG_HAS_SPEED:
+            mode['speed'] = clamp(settings['speed'], mode['speed_min'], mode['speed_max'])
+
+        color = settings.get('color')
+        if color:
+            value = color_from_hex(color)
+            if mode['flags'] & FLAG_HAS_MODE_SPECIFIC_COLOR:
+                count = max(len(mode['colors']), mode['colors_min'], 1)
+                if mode['colors_max']:
+                    count = min(count, mode['colors_max'])
+                mode['color_mode'] = COLORS_MODE_SPECIFIC
+                mode['colors'] = [value] * count
+            elif mode['flags'] & FLAG_HAS_PER_LED_COLOR:
+                mode['color_mode'] = COLORS_PER_LED
+
+        self.client.update_mode(device['index'], index, mode)
+        if color and mode['color_mode'] == COLORS_PER_LED and device['leds']:
+            self.client.update_leds(device['index'], [color_from_hex(color)] * device['leds'])
+
+    def _remember(self, device, settings):
+        mode_index = settings.get('mode')
+        if mode_index is None:
+            mode_index = device['active_mode']
+        stored = self.state['devices'].setdefault(device_key(device), {})
+        stored['mode'] = device['modes'][mode_index]['name']
+        for key in ('color', 'brightness', 'speed'):
+            if settings.get(key) is not None:
+                stored[key] = settings[key]
+        self.state['profile'] = None
+
+    def set_device(self, index, settings):
+        if not self.ensure_connected():
+            raise OpenRGBError(self.error or 'the RGB server is not running')
+        device = next((d for d in self.devices if d['index'] == index), None)
+        if device is None:
+            raise OpenRGBError('unknown device')
+        if settings.get('color') and settings.get('mode') is None:
+            mode = device['modes'][device['active_mode']] if device['modes'] else None
+            if not mode or not mode['flags'] & (FLAG_HAS_MODE_SPECIFIC_COLOR | FLAG_HAS_PER_LED_COLOR):
+                settings['mode'] = color_mode_index(device)
+        self._apply(device, settings)
+        self._remember(device, settings)
+        self.state['off'] = False
+        self.state['effect'] = None
+        self._save_state()
+        self.refresh()
+
+    def _switch_off(self, devices=None):
+        for device in self.devices if devices is None else devices:
+            index = color_mode_index(device, prefer_off=True)
+            if index is None:
+                continue
+            applied = {'mode': index}
+            if device['modes'][index]['name'].lower() != 'off':
+                applied['color'] = '#000000'
+            self._apply(device, applied)
+
+    def set_all(self, settings):
+        """Settings for every device: off, on (back to before), a color, an effect and/or a brightness (0-100)."""
+        if not self.ensure_connected():
+            raise OpenRGBError(self.error or 'the RGB server is not running')
+
+        if settings.get('off'):
+            # the settings stay, so switching on brings them back
+            self._switch_off()
+            self.state['off'] = True
+            self._save_state()
+            self.refresh()
+            return
+
+        was_off = self.state['off']
+        self.state['off'] = False
+        if settings.get('on') and was_off:
+            self._save_state()
+            self.refresh()
+            if self.state['devices'] or self.state['profile']:
+                self.restore()
+                return
+            settings = {'effect': 'static', 'color': '#ffffff'}
+
+        effect = settings.get('effect')
+        if effect:
+            self.state['effect'] = effect
+        remembered = dict(self.state['all'] or {})
+        remembered.update({key: settings[key] for key in ('effect', 'color', 'brightness') if settings.get(key) is not None})
+        self.state['all'] = remembered
+        for device in self.devices:
+            self._apply_all_settings(device, settings, was_off)
+        self._save_state()
+        self.refresh()
+
+    def _apply_all_settings(self, device, settings, was_off):
+        stored = self.state['devices'].get(device_key(device), {})
+        effect = settings.get('effect')
+        if effect:
+            index = effect_mode_index(device, effect)
+        elif settings.get('color'):
+            current = device['modes'][device['active_mode']] if device['modes'] else None
+            keep = current and current['flags'] & (FLAG_HAS_MODE_SPECIFIC_COLOR | FLAG_HAS_PER_LED_COLOR) and not was_off
+            index = device['active_mode'] if keep else color_mode_index(device)
+        else:
+            index = device['active_mode']
+        if index is None or not 0 <= index < len(device['modes']):
+            return
+        mode = device['modes'][index]
+        applied = {'mode': index}
+        color = settings.get('color') or stored.get('color')
+        if color and mode['flags'] & (FLAG_HAS_MODE_SPECIFIC_COLOR | FLAG_HAS_PER_LED_COLOR):
+            applied['color'] = color
+        if settings.get('brightness') is not None and mode['flags'] & FLAG_HAS_BRIGHTNESS:
+            low, high = mode['brightness_min'], mode['brightness_max']
+            applied['brightness'] = round(low + (high - low) * clamp(settings['brightness'], 0, 100) / 100)
+        self._apply(device, applied)
+        self._remember(device, applied)
+
+    def load_profile(self, name):
+        if not self.ensure_connected():
+            raise OpenRGBError(self.error or 'the RGB server is not running')
+        self.client.load_profile(name)
+        self.state = {'devices': {}, 'profile': name, 'off': False, 'effect': None, 'all': None}
+        self._save_state()
+        self.refresh()
+
+    def get_state(self):
+        self.refresh()
+        profiles = []
+        if self.client.connected:
+            try:
+                profiles = self.client.profiles()
+            except (OSError, OpenRGBError):
+                pass
+        devices = []
+        for device in self.devices:
+            active = device['modes'][device['active_mode']] if 0 <= device['active_mode'] < len(device['modes']) else None
+            brightness = None
+            if active and active['flags'] & FLAG_HAS_BRIGHTNESS and active['brightness_max'] != active['brightness_min']:
+                brightness = round((active['brightness'] - active['brightness_min']) * 100 /
+                                   (active['brightness_max'] - active['brightness_min']))
+            modes = [{key: m[key] for key in ('index', 'name', 'flags', 'color_mode', 'colors_min', 'colors_max',
+                                              'speed_min', 'speed_max', 'brightness_min', 'brightness_max',
+                                              'speed', 'brightness')} for m in device['modes']]
+            devices.append({
+                'index': device['index'],
+                'name': device['name'],
+                'vendor': device['vendor'],
+                'type': device['type'],
+                'active_mode': device['active_mode'],
+                'modes': modes,
+                'color': displayed_color(device),
+                'effect': mode_effect(active) if active else None,
+                'brightness': brightness,
+            })
+        return {'connected': self.client.connected, 'error': self.error, 'devices': devices,
+                'profiles': profiles, 'profile': self.state['profile'], 'off': self.state['off'],
+                'effect': self.state['effect']}
+
+
+def run_service(service):
+    node = Gio.DBusNodeInfo.new_for_xml(INTERFACE_XML)
+    asked = [False]                  # GNOME Settings' RGB page used it: it stays for the session
+
+    def on_method_call(_conn, _sender, _path, _iface, method, params, invocation):
+        asked[0] = True
+        try:
+            if method == 'GetState':
+                invocation.return_value(GLib.Variant('(s)', (json.dumps(service.get_state()),)))
+                return
+            if method == 'SetDevice':
+                index, settings = params.unpack()
+                service.set_device(index, json.loads(settings))
+            elif method == 'SetAll':
+                service.set_all(json.loads(params.unpack()[0]))
+            elif method == 'LoadProfile':
+                service.load_profile(params.unpack()[0])
+            invocation.return_value(None)
+        except (OSError, OpenRGBError, ValueError, KeyError, TypeError) as e:
+            invocation.return_dbus_error('io.github.rettungsreifen.Rgb1.Error', str(e))
+
+    def on_bus_acquired(connection, _name):
+        connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
+        service.on_devices_changed = lambda: connection.emit_signal(None, OBJECT_PATH, 'io.github.rettungsreifen.Rgb1',
+                                                                    'DevicesChanged', None)
+
+    loop = GLib.MainLoop()
+    Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus_acquired, None,
+                     lambda *_: loop.quit())
+
+    # what OpenRGB sends on its own: a changed device list (a device connected or went away), or the end of the
+    # connection (OpenRGB stopped; it is reconnected and the settings applied again once it is back)
+    watch = {'source': 0, 'refresh': 0, 'reconnect': 0}
+
+    def list_updated():
+        watch['refresh'] = 0
+        service.refresh()
+        return GLib.SOURCE_REMOVE
+
+    def reconnect():
+        if service.restore():
+            watch['reconnect'] = 0
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    def on_socket(_fd, condition):
+        try:
+            if condition & (GLib.IOCondition.HUP | GLib.IOCondition.ERR | GLib.IOCondition.NVAL):
+                raise OpenRGBError('the RGB server closed the connection')
+            updated = service.client.read_notifications()
+        except (OSError, OpenRGBError):
+            watch['source'] = 0
+            service.client.close()
+            return GLib.SOURCE_REMOVE
+        if updated and not watch['refresh']:
+            # devices are often added one after another; look once they are all there
+            watch['refresh'] = GLib.timeout_add(1000, list_updated)
+        return GLib.SOURCE_CONTINUE
+
+    def on_connected():
+        if watch['source']:
+            GLib.source_remove(watch['source'])
+        watch['source'] = GLib.io_add_watch(service.client.sock.fileno(), GLib.PRIORITY_DEFAULT,
+                                            GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR |
+                                            GLib.IOCondition.NVAL, on_socket)
+
+    def on_closed():
+        # the watch must not outlive its socket
+        if watch['source']:
+            GLib.source_remove(watch['source'])
+            watch['source'] = 0
+        if not watch['reconnect']:
+            watch['reconnect'] = GLib.timeout_add_seconds(3, reconnect)
+
+    service.on_connected = on_connected
+    service.client.on_close = on_closed
+
+    # OpenRGB's server needs a few seconds to detect the devices after login
+    tries = [0]
+
+    def try_restore():
+        tries[0] += 1
+        if service.restore() or tries[0] >= 60:
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    def nothing_to_do():
+        # no RGB here (a computer without lit devices, a VM): the server's detection and this would wait all session
+        if not asked[0] and not service.devices and not os.path.exists(STATE_FILE):
+            Gio.Subprocess.new(['systemctl', '--user', 'stop', SERVER_UNIT], Gio.SubprocessFlags.NONE)
+            loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    if not service.restore():
+        GLib.timeout_add_seconds(2, try_restore)
+    GLib.timeout_add_seconds(NOTHING_TO_DO_SEC, nothing_to_do)
+    loop.run()
+
+
+def main():
+    move_old_state()
+    args = sys.argv[1:]
+    port = PORT
+    if '--port' in args:
+        port = int(args[args.index('--port') + 1])
+    service = RgbService(OpenRGB(HOST, port))
+    if '--dump' in args:
+        if not service.ensure_connected():
+            sys.exit(f'OpenRGB: {service.error}')
+        print(json.dumps(service.get_state(), indent=2))
+        return
+    run_service(service)
+
+
+if __name__ == '__main__':
+    main()

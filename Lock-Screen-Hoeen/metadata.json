@@ -1,0 +1,12 @@
+{
+  "uuid": "lock-screen-hoeen@rettungsreifen",
+  "name": "Lock Screen Hoeen",
+  "description": "macOS-like lock screen for GNOME: the wallpaper you set, date and a large clock at the top and avatar, name and password field at the bottom of the main monitor. Only active while the screen is locked; GNOME's own authentication is left untouched.",
+  "session-modes": [
+    "unlock-dialog"
+  ],
+  "shell-version": [
+    "51"
+  ],
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme"
+}

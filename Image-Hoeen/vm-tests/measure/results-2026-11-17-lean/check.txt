@@ -1,0 +1,15 @@
+== user services
+active active active active inactive active active inactive inactive inactive
+== system services
+inactive active inactive inactive inactive inactive
+== power profile: balanced
+== our services' logs
+== fan service
+Nov 17 23:10:29 hoeen systemd[1]: Starting hoeen-fand.service - Hoeen fan control (fan curves set in GNOME Settings)...
+Nov 17 23:10:29 hoeen systemd[1]: Started hoeen-fand.service - Hoeen fan control (fan curves set in GNOME Settings).
+Nov 17 23:12:30 hoeen systemd[1]: hoeen-fand.service: Deactivated successfully.
+== rgb
+Nov 17 23:13:13 hoeen systemd[2901]: Started hoeen-rgb-server.service - Hoeen RGB server (OpenRGB's SDK server, for the RGB Lighting page of GNOME Settings).
+Nov 17 23:13:13 hoeen systemd[2901]: Starting hoeen-rgbd.service - Hoeen RGB settings (applies the RGB Lighting settings at login)...
+Nov 17 23:13:13 hoeen systemd[2901]: Started hoeen-rgbd.service - Hoeen RGB settings (applies the RGB Lighting settings at login).
+== bluetooth start attempts this boot: 1

@@ -1,0 +1,16 @@
+[Unit]
+Description=Hoeen guard (closes the app that takes the most memory when it runs out, instead of the whole session)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+ExecStart=/usr/lib/hardware-hoeen/hoeen-guardd
+# with the desktop's services: never a candidate itself, and the session's share of the processor
+Slice=session.slice
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Epic Games Hoeen's icon until Epic's own launcher is installed (then the launcher's icon, taken from its AppImage
+     into the user's icons, stands in its place): a game controller on a dark rounded square -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3f4b"/>
+      <stop offset="1" stop-color="#1c1f26"/>
+    </linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9dce3"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="25" fill="url(#bg)"/>
+  <path d="M42 46h44c11 0 18 9 20 22l3 15c1.5 8-3 13-9 13-4 0-7-2-10-6l-5-7H43l-5 7c-3 4-6 6-10 6-6 0-10.5-5-9-13l3-15
+           c2-13 9-22 20-22z" fill="url(#pad)"/>
+  <path d="M40 60v14M33 67h14" stroke="#2b2f38" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="84" cy="62" r="4.2" fill="#007aff"/>
+  <circle cx="93" cy="70" r="4.2" fill="#ff3b30"/>
+  <circle cx="75" cy="70" r="4.2" fill="#34c759"/>
+  <circle cx="84" cy="78" r="4.2" fill="#ffcc00"/>
+</svg>

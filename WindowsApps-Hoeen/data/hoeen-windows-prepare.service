@@ -1,0 +1,23 @@
+[Unit]
+Description=Windows Apps: the Windows drive made ahead, so the first installation doesn't wait for it
+# when the first start's setup couldn't make it (hoeen-windows-prepare@.service), or for users made later: at their
+# first login, until the drive is there; Windows Apps keeps it up to date
+ConditionPathExists=!%h/.local/share/hoeen-windows/system.reg
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+# only for people's accounts: GDM's own sessions (the login screen, the first start's setup) have users of their own,
+# with numbers from 60000 on
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+# once the desktop has settled, and gently: in the background, the disk for others first
+ExecStartPre=/usr/bin/sleep 20
+ExecStart=/usr/bin/hoeen-windows-apps --prepare
+Slice=background.slice
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=graphical-session.target

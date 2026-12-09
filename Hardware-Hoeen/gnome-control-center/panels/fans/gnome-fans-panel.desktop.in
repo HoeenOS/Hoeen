@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Fans
+Comment=Control the speed of the mainboard and graphics card fans
+Exec=gnome-control-center fans
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.Settings-fans-symbolic
+Terminal=false
+Type=Application
+NoDisplay=true
+StartupNotify=true
+Categories=GNOME;GTK;Settings;HardwareSettings;X-GNOME-Settings-Panel;X-GNOME-DevicesSettings;
+OnlyShowIn=GNOME;
+# Translators: Search terms to find the Fans panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+Keywords=Fan;Fans;Cooling;Temperature;Curve;Speed;RPM;

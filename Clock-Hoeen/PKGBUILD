@@ -1,0 +1,39 @@
+# Local package for Clock Hoeen: world clocks, alarms, a stopwatch and a timer in the MacTahoe look. Widgets Hoeen's
+# Clock, Timer, Alarms and World Clock widgets belong to it, and its alarms and timer ring from Widgets Hoeen.
+# Built and installed by install.sh.
+
+pkgname=hoeen-clock
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Clock for the Hoeen desktop: world clocks, alarms, a stopwatch and a timer"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita libgweather-4 python python-cairo python-gobject)
+optdepends=('gnome-shell: alarms and the timer ring through the Widgets Hoeen extension')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-clock" f
+  for f in "$src"/hoeenclock/*.py "$src"/hoeenclock/style.css; do
+    install -Dm644 "$f" "$share/hoeenclock/$(basename "$f")"
+  done
+  install -Dm644 -t "$share/hoeenclock/icons/hicolor/scalable/actions" "$src"/hoeenclock/icons/hicolor/scalable/actions/*.svg
+  python -m compileall -q -d /usr/share/hoeen-clock/hoeenclock "$share/hoeenclock"
+
+  install -Dm755 "$src/hoeen-clock" "$pkgdir/usr/bin/hoeen-clock"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Clock.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Clock.desktop"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Clock.gschema.xml" \
+    "$pkgdir/usr/share/glib-2.0/schemas/io.github.rettungsreifen.Clock.gschema.xml"
+}

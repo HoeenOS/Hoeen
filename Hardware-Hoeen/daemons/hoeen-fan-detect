@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+# Hoeen fan service's driver search (hoeen-fand --detect hands over to this): loads the driver of this computer's fan
+# chip and keeps it for every boot (/etc/modules-load.d/hoeen-fans.conf, its options in /etc/modprobe.d). Runs as root
+# once, when the package first comes (hardware-hoeen.install) and from setup-fan-driver.sh; the fan service itself is
+# in C (native/fand.c).
+#   hoeen-fan-detect [--json]
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+SYSFS = os.environ.get('HOEEN_SYSFS', '/sys/class/hwmon')
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def read_int(path):
+    value = read(path)
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def write(path, value):
+    with open(path, 'w') as f:
+        f.write(str(value))
+
+
+def chip_name(name):
+    # Frank Crawford's it87 driver adds the Gigabyte board id to the name: "it8689_90040607"
+    if name and name.startswith('it') and '_' in name:
+        return name.split('_', 1)[0]
+    return name
+
+
+# ---------- finding the driver of the fan chip (--detect, as root) ----------
+
+# the Super I/O drivers, tried in this order: each probes for its own chips and loads only where it finds one
+SUPERIO_DRIVERS = ('it87', 'nct6775', 'nct6687', 'nct6683', 'f71882fg', 'w83627ehf', 'w83627hf', 'sch5627',
+                   'sch5636')
+# drivers of laptops' embedded controllers, which the kernel loads by itself on their makers' machines
+LAPTOP_DRIVERS = ('dell_smm_hwmon', 'thinkpad_acpi', 'asus_wmi_sensors', 'asus_ec_sensors')
+MODULES_FILE = '/etc/modules-load.d/hoeen-fans.conf'
+OPTIONS_FILE = '/etc/modprobe.d/hoeen-fans.conf'
+# fan chips of Gigabyte boards whose own fan curves the kernel's it87 cannot switch off; Frank Crawford's can
+IT87_VECTOR_CHIPS = ('it8686', 'it8688', 'it8689', 'it87952', 'it8792', 'it8795')
+
+
+def loaded_drivers():
+    """kernel module -> hwmon chip names, of the chips there are now"""
+    found = {}
+    for entry in os.listdir(SYSFS) if os.path.isdir(SYSFS) else []:
+        path = os.path.join(SYSFS, entry)
+        module = os.path.basename(os.path.realpath(os.path.join(path, 'device', 'driver', 'module')))
+        if not os.path.exists(os.path.join(path, 'device', 'driver', 'module')):
+            # platform drivers without a module link: the name tells
+            module = {'thinkpad': 'thinkpad_acpi', 'dell_smm': 'dell_smm_hwmon'}.get(read(os.path.join(path, 'name')))
+        if module:
+            found.setdefault(module, []).append(chip_name(read(os.path.join(path, 'name')) or ''))
+    return found
+
+
+def modprobe(*args):
+    run = subprocess.run(['modprobe', *args], capture_output=True, text=True)
+    return run.returncode == 0, run.stderr.strip()
+
+
+def module_path(module):
+    run = subprocess.run(['modinfo', '-n', module], capture_output=True, text=True)
+    return run.stdout.strip() if run.returncode == 0 else ''
+
+
+def detect():
+    """Load the driver of this computer's fan chip and keep it for every boot. Returns what was found and done."""
+    vendor = read('/sys/class/dmi/id/board_vendor') or read('/sys/class/dmi/id/sys_vendor') or ''
+    gigabyte = 'gigabyte' in vendor.lower()
+    msi = 'micro-star' in vendor.lower() or vendor.lower().startswith('msi')
+    report = {'vendor': vendor, 'modules': [], 'options': [], 'chips': [], 'advice': []}
+    present = loaded_drivers()
+    superio = [m for m in SUPERIO_DRIVERS if m in present]
+
+    if not superio:
+        for module in SUPERIO_DRIVERS:
+            if not module_path(module):
+                continue
+            ok, error = modprobe(module)
+            if not ok and module == 'it87' and 'busy' in error.lower():
+                # the BIOS reserves the chip for ACPI (Gigabyte does); its own tools ignore that too
+                ok, error = modprobe(module, 'ignore_resource_conflict=1')
+                if ok:
+                    report['options'].append('it87 ignore_resource_conflict=1')
+            if ok:
+                time.sleep(1)
+                present = loaded_drivers()
+                if module in present:
+                    superio = [module]
+                    break
+                modprobe('-r', module)
+            elif module == 'nct6775' and 'busy' in error.lower():
+                report['advice'].append({'id': 'acpi-lax', 'say': 'The Nuvoton fan chip is reserved by the BIOS. '
+                                         'Add acpi_enforce_resources=lax to the kernel command line to use it.'})
+
+    for module in superio:
+        report['modules'].append(module)
+        report['chips'] += present.get(module, [])
+        if module == 'it87' and gigabyte and 'it87 ignore_resource_conflict=1' not in report['options']:
+            report['options'].append('it87 ignore_resource_conflict=1')
+        if module == 'it87' and gigabyte and '/updates/' not in module_path('it87') and \
+                set(present.get('it87', [])) & set(IT87_VECTOR_CHIPS):
+            report['advice'].append({'id': 'it87-dkms-git', 'say': 'This Gigabyte fan chip follows its own curves '
+                                     'with the kernel\'s it87 driver; Frank Crawford\'s it87 (it87-dkms-git) lets the '
+                                     'fan service set its fans.'})
+        if module == 'nct6683':
+            report['advice'].append({'id': 'nct6687d-dkms-git' if msi else 'nct6683-read-only',
+                                     'say': 'The nct6683 driver only reads this Nuvoton chip; on MSI boards the '
+                                     'nct6687 driver (nct6687d-dkms-git) can set its fans.'})
+
+    for module in LAPTOP_DRIVERS:
+        if module in present:
+            report['chips'] += present[module]
+    if 'thinkpad_acpi' in present and read('/sys/module/thinkpad_acpi/parameters/fan_control') not in ('Y', '1'):
+        report['options'].append('thinkpad_acpi fan_control=1')
+        report['advice'].append({'id': 'reboot', 'say': 'ThinkPad fan control is allowed from the next start on.'})
+
+    header = '# written by hoeen-fand --detect: the driver of this computer\'s fan chip\n'
+    if report['modules']:
+        with open(MODULES_FILE, 'w') as f:
+            f.write(header + ''.join(f'{m}\n' for m in report['modules']))
+    if report['options']:
+        with open(OPTIONS_FILE, 'w') as f:
+            f.write(header + ''.join(f'options {o}\n' for o in report['options']))
+    return report
+
+
+def main():
+    report = detect()
+    if '--json' in sys.argv[1:]:
+        print(json.dumps(report))
+    else:
+        chips = ', '.join(report['chips']) or 'none'
+        print(f"Fan chips: {chips}; driver loaded at every start: {', '.join(report['modules']) or 'none'}")
+        for advice in report['advice']:
+            print(f"  {advice['say']}")
+
+
+if __name__ == '__main__':
+    main()

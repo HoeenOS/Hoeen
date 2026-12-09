@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hoeen in a virtual machine: the pointer drawn by GNOME Shell itself, in every session (the login screen and the
+# first start's setup too). With 3D acceleration (a virtio GPU with GL, as Hoeen's test VMs run) QEMU shows the
+# hardware cursor the guest sets only once its image changes: until the first app started, the pointer was invisible
+# (clicks worked). On a real computer nothing changes.
+if systemd-detect-virt --vm --quiet; then
+    echo MUTTER_DEBUG_DISABLE_HW_CURSORS=1
+fi

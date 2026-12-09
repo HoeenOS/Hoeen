@@ -1,0 +1,24 @@
+11:20:48 measuring; settling for 120 s
+11:22:48 memory at rest
+11:22:49 doing nothing for 180 s
+11:25:49 disk
+11:26:20 io.github.rettungsreifen.Files {'pss_kb': 51783, 'rss_kb': 93048} cpu 0
+11:26:48 io.github.rettungsreifen.TextEditor {'pss_kb': 44908, 'rss_kb': 86444} cpu 0.01
+11:27:16 io.github.rettungsreifen.Calculator {'pss_kb': 41610, 'rss_kb': 81420} cpu 0.0
+11:27:44 io.github.rettungsreifen.Clock {'pss_kb': 46339, 'rss_kb': 88380} cpu 0.02
+11:28:12 io.github.rettungsreifen.Calendar {'pss_kb': 49377, 'rss_kb': 98360} cpu 0.0
+11:28:40 io.github.rettungsreifen.Weather {'pss_kb': 71837, 'rss_kb': 120080} cpu 0
+11:29:08 io.github.rettungsreifen.Reminders {'pss_kb': 47017, 'rss_kb': 94676} cpu 0.0
+11:29:36 io.github.rettungsreifen.Notes {'pss_kb': 43443, 'rss_kb': 84592} cpu 0
+11:30:04 io.github.rettungsreifen.Preview {'pss_kb': 44452, 'rss_kb': 86412} cpu 0.0
+11:30:32 io.github.rettungsreifen.Player {'pss_kb': 112384, 'rss_kb': 182972} cpu 0.0
+11:31:00 io.github.rettungsreifen.Contacts {'pss_kb': 50650, 'rss_kb': 101504} cpu 0.0
+11:31:28 io.github.rettungsreifen.Backup {'pss_kb': 43944, 'rss_kb': 84736} cpu 0.02
+11:31:56 io.github.rettungsreifen.Chess {'pss_kb': 45133, 'rss_kb': 86476} cpu 0.0
+11:32:24 io.github.rettungsreifen.Fusion {'pss_kb': 41926, 'rss_kb': 82496} cpu 0
+11:32:52 io.github.rettungsreifen.DiskUtility {'pss_kb': 45046, 'rss_kb': 87068} cpu 0.01
+11:33:20 io.github.rettungsreifen.Vitals {'pss_kb': 60824, 'rss_kb': 96024} cpu 0
+11:33:48 io.github.rettungsreifen.Passwords {'pss_kb': 64900, 'rss_kb': 108024} cpu 0.01
+11:34:16 org.gnome.Settings {'pss_kb': 40583, 'rss_kb': 84640} cpu 0.01
+11:34:16 the shell with and without extensions
+11:37:06 sent to http://10.0.2.2:8765/upload/measure.json

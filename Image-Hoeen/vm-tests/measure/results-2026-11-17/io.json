@@ -1,0 +1,239 @@
+{
+ "disk_written_120s": 12840960,
+ "processes": [
+  {
+   "name": "systemd-journal",
+   "cmd": "/usr/lib/systemd/systemd-journald ",
+   "write_bytes": 6746112,
+   "wchar": 180
+  },
+  {
+   "name": "btrfs-transaction",
+   "cmd": "",
+   "write_bytes": 966656,
+   "wchar": 0
+  },
+  {
+   "name": "hoeen-terminal",
+   "cmd": "/usr/bin/hoeen-terminal ",
+   "write_bytes": 86016,
+   "wchar": 148
+  },
+  {
+   "name": "kworker/u16:5-btrfs-endio-write",
+   "cmd": "",
+   "write_bytes": 81920,
+   "wchar": 0
+  },
+  {
+   "name": "systemd",
+   "cmd": "/usr/lib/systemd/systemd --switched-root --system --deserialize=59 rhgb ",
+   "write_bytes": 16384,
+   "wchar": 821
+  },
+  {
+   "name": "kworker/u16:0-btrfs-endio-write",
+   "cmd": "",
+   "write_bytes": 16384,
+   "wchar": 0
+  },
+  {
+   "name": "auditd",
+   "cmd": "/usr/bin/auditd ",
+   "write_bytes": 8192,
+   "wchar": 644
+  },
+  {
+   "name": "gnome-shell",
+   "cmd": "/usr/bin/gnome-shell --mode=user ",
+   "write_bytes": 0,
+   "wchar": 21101
+  },
+  {
+   "name": "qemu-ga",
+   "cmd": "/usr/bin/qemu-ga --method=virtio-serial --path=/dev/virtio-ports/org.qemu.guest_agent.0 -F/etc/qemu-ga/fsfreeze-hook ",
+   "write_bytes": 0,
+   "wchar": 19168
+  },
+  {
+   "name": "systemd",
+   "cmd": "/usr/lib/systemd/systemd --user ",
+   "write_bytes": 0,
+   "wchar": 4384
+  },
+  {
+   "name": "gvfsd-trash",
+   "cmd": "/usr/libexec/gvfsd-trash --spawner :1.6 /org/gtk/gvfs/exec_spaw/1 ",
+   "write_bytes": 0,
+   "wchar": 720
+  },
+  {
+   "name": "NetworkManager",
+   "cmd": "/usr/bin/NetworkManager --no-daemon ",
+   "write_bytes": 0,
+   "wchar": 440
+  },
+  {
+   "name": "at-spi2-registr",
+   "cmd": "/usr/libexec/at-spi2-registryd --use-gnome-session ",
+   "write_bytes": 0,
+   "wchar": 224
+  },
+  {
+   "name": "polkitd",
+   "cmd": "/usr/lib/polkit-1/polkitd --no-debug --log-level=notice ",
+   "write_bytes": 0,
+   "wchar": 128
+  },
+  {
+   "name": "rtkit-daemon",
+   "cmd": "/usr/libexec/rtkit-daemon ",
+   "write_bytes": 0,
+   "wchar": 128
+  },
+  {
+   "name": "ibus-extension-",
+   "cmd": "/usr/libexec/ibus-extension-gtk3 ",
+   "write_bytes": 0,
+   "wchar": 96
+  },
+  {
+   "name": "xdg-desktop-por",
+   "cmd": "/usr/libexec/xdg-desktop-portal-gtk ",
+   "write_bytes": 0,
+   "wchar": 96
+  },
+  {
+   "name": "systemd-resolve",
+   "cmd": "/usr/lib/systemd/systemd-resolved ",
+   "write_bytes": 0,
+   "wchar": 92
+  },
+  {
+   "name": "gdm-session-wor",
+   "cmd": "gdm-session-worker [pam/gdm-password] ",
+   "write_bytes": 0,
+   "wchar": 72
+  },
+  {
+   "name": "ibus-daemon",
+   "cmd": "/usr/bin/ibus-daemon --panel disable ",
+   "write_bytes": 0,
+   "wchar": 64
+  },
+  {
+   "name": "systemd",
+   "cmd": "/usr/lib/systemd/systemd --user ",
+   "write_bytes": 0,
+   "wchar": 41
+  },
+  {
+   "name": "upowerd",
+   "cmd": "/usr/libexec/upowerd ",
+   "write_bytes": 0,
+   "wchar": 40
+  },
+  {
+   "name": "gnome-session-s",
+   "cmd": "/usr/libexec/gnome-session-service --session=gnome ",
+   "write_bytes": 0,
+   "wchar": 40
+  },
+  {
+   "name": "gsd-media-keys",
+   "cmd": "/usr/libexec/gsd-media-keys ",
+   "write_bytes": 0,
+   "wchar": 40
+  },
+  {
+   "name": "gsd-power",
+   "cmd": "/usr/libexec/gsd-power ",
+   "write_bytes": 0,
+   "wchar": 40
+  },
+  {
+   "name": "oo7-daemon",
+   "cmd": "/usr/libexec/oo7-daemon ",
+   "write_bytes": 0,
+   "wchar": 32
+  },
+  {
+   "name": "gsd-color",
+   "cmd": "/usr/libexec/gsd-color ",
+   "write_bytes": 0,
+   "wchar": 32
+  },
+  {
+   "name": "udisksd",
+   "cmd": "/usr/libexec/udisks2/udisksd ",
+   "write_bytes": 0,
+   "wchar": 8
+  },
+  {
+   "name": "avahi-daemon",
+   "cmd": "avahi-daemon: running [hoeen.local] ",
+   "write_bytes": 0,
+   "wchar": 7
+  }
+ ],
+ "journal_lines": 565,
+ "journal_talkers": [
+  [
+   "hoeen-terminal",
+   360
+  ],
+  [
+   "systemd",
+   130
+  ],
+  [
+   "audit",
+   48
+  ],
+  [
+   "flatpak",
+   10
+  ],
+  [
+   "systemd-logind",
+   6
+  ],
+  [
+   "sudo",
+   4
+  ],
+  [
+   "uresourced",
+   2
+  ],
+  [
+   "gsd-power",
+   2
+  ],
+  [
+   "(systemd)",
+   1
+  ],
+  [
+   "rpm-ostree",
+   1
+  ],
+  [
+   "gsd-usb-protection",
+   1
+  ]
+ ],
+ "journal_samples": {
+  "hoeen-terminal": "Terminal.vala:38: Failed to open file \u201c/proc/4809/cmdline\u201d: No such file or directory",
+  "audit": "USER_AUTH pid=4930 uid=1000 auid=1000 ses=3 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='op=PAM:authentication grantors=pam_unix acct=\"hoeen\"",
+  "sudo": "   hoeen : TTY=pts/0 ; PWD=/var/home/hoeen ; USER=root ; COMMAND=/usr/sbin/python3 -c '#012import json, os#012out = {}#012for p in os.listdir(\\'/proc\\'):#012   ",
+  "systemd-logind": "Existing logind session ID 3 used by new audit session, ignoring.",
+  "systemd": "Starting flatpak-system-update.service - Flatpak Automatic Update...",
+  "(systemd)": "pam_unix(systemd-user:session): session opened for user root(uid=0) by root(uid=0)",
+  "flatpak": "Nothing unused to uninstall",
+  "uresourced": "Setting resources on user-0.slice (MemoryMin: 0, MemoryLow: 0, CPUWeight: 100, IOWeight: 100)",
+  "rpm-ostree": "In idle state; will auto-exit in 61 seconds",
+  "gsd-power": "gsd_power_backlight_percentage_to_abs: assertion 'max > min' failed",
+  "gsd-usb-protection": "Failed to fetch USBGuard parameters: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable"
+ }
+}

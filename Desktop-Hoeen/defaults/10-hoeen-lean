@@ -1,0 +1,13 @@
+# Hoeen kept lean (written by hand, not by update-defaults.sh; package hoeen-defaults: /etc/dconf/db/hoeen.d/10-hoeen-lean):
+# settings that keep programs from starting, and staying, for little use. Measured: Image-Hoeen/vm-tests/measure.
+
+# the overview's search starts no Firefox (17 MB, its bookmarks and history) and no GNOME Software (102 MB, staying
+# until logout: apps to install are found in Software itself)
+[org/gnome/desktop/search-providers]
+disabled=['firefox.desktop', 'org.mozilla.firefox.desktop', 'org.gnome.Software.desktop']
+
+# the file indexer (no longer started at login) indexes nothing when a program asks for it: GTK's file chooser then
+# searches the folders itself
+[org/freedesktop/tracker/miner/files]
+index-recursive-directories=@as []
+index-single-directories=@as []

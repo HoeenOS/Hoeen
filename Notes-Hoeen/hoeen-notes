@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+# Notes Hoeen: runs from this checkout or from where the package puts it (/usr/share/hoeen-notes)
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for path in (here, '/usr/share/hoeen-notes'):
+    if os.path.isdir(os.path.join(path, 'hoeennotes')):
+        sys.path.insert(0, path)
+        break
+
+# drawn by GTK's cairo renderer (unless GSK_RENDERER says otherwise): no graphics driver loaded into the app,
+# about 115 MB less per open app (measured: Image-Hoeen/vm-tests/measure)
+os.environ.setdefault('GSK_RENDERER', 'cairo')
+from hoeennotes.main import main  # noqa: E402
+
+sys.exit(main(sys.argv))

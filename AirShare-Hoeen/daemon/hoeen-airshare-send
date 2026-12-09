@@ -1,0 +1,460 @@
+#!/usr/bin/python3
+"""Air Share: send files to nearby devices, like macOS's AirDrop sheet.
+
+    hoeen-airshare-send FILE…      (Files' and Photos' Share, Preview's)
+
+Android phones and tablets show up as Quick Share finds them on the network (they must be visible: Quick Share set
+to "Everyone", or its share screen open); iPhones, iPads and Macs once "Look for Apple devices" opened AirDrop's radio
+window (Air Share's service; on Wi-Fi cards that can't do both, Wi-Fi pauses meanwhile) and they answer (AirDrop
+receiving set to "Everyone for 10 Minutes"). A click on a device sends: the device asks its user, and the tile shows
+the PIN (Android), waiting, the progress and the outcome. A click on a tile that is sending stops it."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+for folder in (HERE, '/usr/lib/airshare-hoeen'):
+    if os.path.exists(os.path.join(folder, 'quickshare_send.py')):
+        sys.path.insert(0, folder)
+        break
+
+import gi  # noqa: E402
+
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
+
+import quickshare_send  # noqa: E402
+
+APP_ID = 'io.github.rettungsreifen.AirShareSend'
+BUS_NAME = 'io.github.rettungsreifen.AirShare'
+OBJECT_PATH = '/io/github/rettungsreifen/AirShare'
+INTERFACE = 'io.github.rettungsreifen.AirShare1'
+SEND_TO_PEER = os.environ.get('HOEEN_AIRSHARE_SEND_TO_PEER', '/usr/lib/omdrop/send-to-peer')
+LOOK_AGAIN_SEC = 15
+# the phone link (GSConnect, KDE Connect's protocol): paired phones it is connected to take files too
+GSCONNECT = 'org.gnome.Shell.Extensions.GSConnect'
+GSCONNECT_PATH = '/org/gnome/Shell/Extensions/GSConnect'
+GSCONNECT_DEVICE = 'org.gnome.Shell.Extensions.GSConnect.Device'
+ICONS = {'phone': 'phone-symbolic', 'tablet': 'tablet-symbolic', 'laptop': 'computer-symbolic',
+         'device': 'phone-symbolic', 'iphone': 'phone-apple-iphone-symbolic', 'ipad': 'tablet-symbolic',
+         'mac': 'computer-apple-ipad-symbolic', 'apple': 'computer-symbolic'}
+
+CSS = """
+.airshare-device { padding: 10px 6px; border-radius: 16px; min-width: 104px; }
+.airshare-avatar { min-width: 64px; min-height: 64px; border-radius: 9999px;
+  background-color: alpha(currentColor, 0.1); -gtk-icon-size: 30px; }
+.airshare-device.sending .airshare-avatar { background-color: alpha(@accent_bg_color, 0.25); }
+.airshare-device.sent .airshare-avatar { background-color: alpha(@success_color, 0.25); }
+.airshare-device.problem .airshare-avatar { background-color: alpha(@error_color, 0.2); }
+.airshare-status { font-size: 0.85em; }
+.airshare-pin { font-weight: bold; font-feature-settings: "tnum"; }
+"""
+
+
+def device_name():
+    """this computer's name as Settings shows it (what the phone's user sees)"""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        reply = bus.call_sync('org.freedesktop.hostname1', '/org/freedesktop/hostname1',
+                              'org.freedesktop.DBus.Properties', 'Get',
+                              GLib.Variant('(ss)', ('org.freedesktop.hostname1', 'PrettyHostname')),
+                              GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, 2000, None)
+        name = reply.unpack()[0]
+    except GLib.Error:
+        name = ''
+    name = name or GLib.get_host_name().split('.')[0] or 'Linux'
+    return re.sub(r'[\x00-\x1f\x7f]', '', name).strip()[:63] or 'Linux'
+
+
+def apple_kind(name):
+    lowered = (name or '').lower()
+    for word in ('iphone', 'ipad', 'mac'):
+        if word in lowered:
+            return word
+    return 'apple'
+
+
+class Device:
+    def __init__(self, key, name, kind, protocol, target):
+        self.key, self.name, self.kind, self.protocol, self.target = key, name, kind, protocol, target
+        self.job = None
+
+
+class DeviceTile(Gtk.Button):
+    def __init__(self, window, device):
+        super().__init__(css_classes=['flat', 'airshare-device'])
+        self.window, self.device = window, device
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.avatar = Gtk.Image(icon_name=ICONS.get(device.kind, 'phone-symbolic'), css_classes=['airshare-avatar'],
+                                halign=Gtk.Align.CENTER)
+        box.append(self.avatar)
+        self.name = Gtk.Label(label=device.name, wrap=True, max_width_chars=14, justify=Gtk.Justification.CENTER,
+                              lines=2, ellipsize=Pango.EllipsizeMode.END)
+        box.append(self.name)
+        self.status = Gtk.Label(label=self.idle_text(), css_classes=['dim-label', 'airshare-status'], wrap=True,
+                                max_width_chars=16, justify=Gtk.Justification.CENTER)
+        box.append(self.status)
+        self.progress = Gtk.ProgressBar(visible=False, margin_start=8, margin_end=8)
+        box.append(self.progress)
+        self.set_child(box)
+        self.connect('clicked', lambda *_: window.tile_clicked(self))
+
+    def idle_text(self):
+        return {'quickshare': 'Android', 'airdrop': 'AirDrop', 'gsconnect': 'Phone Link'}[self.device.protocol]
+
+    def show(self, text, kind=None, fraction=None):
+        self.status.set_label(text)
+        for name in ('sending', 'sent', 'problem'):
+            if name == kind:
+                self.add_css_class(name)
+            else:
+                self.remove_css_class(name)
+        self.progress.set_visible(fraction is not None)
+        if fraction is not None:
+            self.progress.set_fraction(fraction)
+
+
+class AppleSend:
+    """send-to-peer for one device; on_event(kind, **data) in the main loop"""
+
+    def __init__(self, mac, paths, name, on_event):
+        self.on_event = on_event
+        self.process = subprocess.Popen([SEND_TO_PEER, '--mac', mac, '--wait', '30', '--name', name, '--', *paths],
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        threading.Thread(target=self._follow, daemon=True).start()
+
+    def _event(self, kind, **data):
+        GLib.idle_add(lambda: self.on_event(kind, **data) and False)
+
+    def _follow(self):
+        last = ''
+        uploaded = declined = False
+        for line in self.process.stdout:
+            line = line.strip()
+            if line:
+                last = line
+            if 'waiting up to' in line or 'FOUND' in line:
+                self._event('waiting')
+            elif 'ASK -> accepted' in line:
+                self._event('sending', sent=0, total=0)
+            elif 'ASK' in line and 'declined' in line:
+                declined = True
+            elif 'UPLOAD' in line and '-> ok' in line:
+                uploaded = True
+        status = self.process.wait()
+        if declined:
+            self._event('declined')
+        elif uploaded and status == 0:
+            self._event('done')
+        elif status < 0:
+            self._event('canceled')
+        else:
+            self._event('failed', reason=last or f'send-to-peer ended ({status})')
+
+    def cancel(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+
+
+class SendWindow(Adw.ApplicationWindow):
+    def __init__(self, app, paths):
+        super().__init__(application=app, title='Air Share', default_width=560, default_height=440)
+        self.paths = [os.path.abspath(path) for path in paths if os.path.isfile(path)]
+        self.name = device_name()
+        self.devices = {}
+        self.tiles = {}
+        self.apple_listing = None
+        self.apple_wanted = False
+
+        header = Adw.HeaderBar()
+        what = (f'“{os.path.basename(self.paths[0])}”' if len(self.paths) == 1
+                else f'{len(self.paths)} files')
+        header.set_title_widget(Adw.WindowTitle(title='Air Share', subtitle=f'Send {what}'))
+
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=5,
+                                min_children_per_line=2, row_spacing=8, column_spacing=8, valign=Gtk.Align.START,
+                                margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        self.empty = Adw.StatusPage(icon_name='hoeen-airshare-symbolic', title='Looking for Devices…',
+                                    description='Android: Quick Share visible to Everyone, or its share screen '
+                                                'open. iPhone, iPad, Mac: look for Apple devices below, with '
+                                                'AirDrop receiving set to Everyone for 10 Minutes.')
+        spinner = Adw.Spinner(halign=Gtk.Align.CENTER)
+        self.empty.set_child(spinner)
+        self.stack = Gtk.Stack()
+        self.stack.add_named(self.empty, 'empty')
+        self.stack.add_named(Gtk.ScrolledWindow(child=self.flow, vexpand=True), 'devices')
+
+        self.apple_row = Adw.ActionRow(title='iPhone, iPad and Mac')
+        self.apple_button = Gtk.Button(label='Look for Apple Devices', valign=Gtk.Align.CENTER)
+        self.apple_button.connect('clicked', lambda *_: self.look_for_apple())
+        self.apple_row.add_suffix(self.apple_button)
+        apple_group = Adw.PreferencesGroup(margin_start=12, margin_end=12, margin_bottom=12)
+        apple_group.add(self.apple_row)
+        self.update_apple_row()
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(self.stack)
+        box.append(apple_group)
+        self.toasts = Adw.ToastOverlay(child=box)
+        view = Adw.ToolbarView()
+        view.add_top_bar(header)
+        view.set_content(self.toasts)
+        self.set_content(view)
+
+        if not self.paths:
+            self.empty.set_title('Nothing to Send')
+            self.empty.set_description('The files given could not be found.')
+            spinner.set_visible(False)
+            return
+        try:
+            self.browser = quickshare_send.Browser(
+                lambda *a: GLib.idle_add(lambda: self.found_android(*a) and False),
+                lambda key: GLib.idle_add(lambda: self.lost(key) and False),
+                include_self=bool(os.environ.get('HOEEN_AIRSHARE_SEND_SELF')))
+        except Exception as error:  # noqa: BLE001 -- no network: Apple devices may still be there
+            self.browser = None
+            self.toasts.add_toast(Adw.Toast(title=f'Android devices can’t be looked for: {error}'))
+        self.watch_phone_link()
+        self.connect('close-request', lambda *_: self.closing() or False)
+        self.subscription = self.bus().signal_subscribe(BUS_NAME, INTERFACE, 'Changed', OBJECT_PATH, None,
+                                                        Gio.DBusSignalFlags.NONE,
+                                                        lambda *_: self.update_apple_row())
+
+    # ---------- the service (AirDrop's radio window) ----------
+
+    def bus(self):
+        if not hasattr(self, '_bus'):
+            self._bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        return self._bus
+
+    def service_state(self):
+        if not os.path.exists(SEND_TO_PEER):
+            return None
+        try:
+            reply = self.bus().call_sync(BUS_NAME, OBJECT_PATH, INTERFACE, 'GetState', None,
+                                         GLib.VariantType('(s)'), Gio.DBusCallFlags.NONE, 5000, None)
+            return json.loads(reply.unpack()[0])
+        except (GLib.Error, ValueError):
+            return None
+
+    def update_apple_row(self):
+        state = self.service_state()
+        if state is None or not state.get('available', False):
+            self.apple_row.set_subtitle(state.get('hint') if state else 'AirDrop isn’t available on this computer.')
+            self.apple_button.set_visible(False)
+            return
+        on = state.get('apple_on')
+        if on:
+            self.apple_row.set_subtitle('Looking: they show up as they answer.')
+            self.apple_button.set_visible(False)
+            self.list_apple()
+        else:
+            note = 'Wi-Fi pauses while AirDrop is on (this Wi-Fi card can’t do both).' if state.get('pauses_wifi') \
+                else 'AirDrop turns on for this.'
+            self.apple_row.set_subtitle('Starting…' if self.apple_wanted else note)
+            self.apple_button.set_visible(not self.apple_wanted)
+
+    def look_for_apple(self):
+        self.apple_wanted = True
+        state = self.service_state() or {}
+        try:
+            if not state.get('apple'):
+                self.bus().call_sync(BUS_NAME, OBJECT_PATH, INTERFACE, 'SetProtocol',
+                                     GLib.Variant('(sb)', ('apple', True)), None, Gio.DBusCallFlags.NONE, 5000, None)
+            self.bus().call_sync(BUS_NAME, OBJECT_PATH, INTERFACE, 'Start', None, None, Gio.DBusCallFlags.NONE,
+                                 5000, None)
+        except GLib.Error as error:
+            self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(error.message)))
+        self.update_apple_row()
+
+    def list_apple(self):
+        """send-to-peer --list --names --stream once; again a while after it ends, while the window is open"""
+        if self.apple_listing or not self.get_visible():
+            return
+
+        def run():
+            try:
+                process = subprocess.Popen([SEND_TO_PEER, '--list', '--names', '--stream', '--name', self.name],
+                                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            except OSError:
+                return
+            self.apple_listing = process
+            for line in process.stdout:
+                parts = re.split(r'\s{2,}', line.strip())
+                if len(parts) >= 4 and re.fullmatch(r'[0-9a-f]{2}(:[0-9a-f]{2}){5}', parts[0]):
+                    mac, name = parts[0], parts[3]
+                    if name != '(no response)':
+                        GLib.idle_add(lambda m=mac, n=name: self.found_apple(m, n) and False)
+            process.wait()
+            self.apple_listing = None
+            GLib.timeout_add_seconds(LOOK_AGAIN_SEC, lambda: self.update_apple_row() and False)
+        threading.Thread(target=run, daemon=True).start()
+
+    # ---------- the phone link ----------
+
+    def watch_phone_link(self):
+        """GSConnect's paired, connected devices (only when its service runs: it isn't started for this)"""
+        self.phone_link = None
+        try:
+            names = self.bus().call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                                         'ListNames', None, GLib.VariantType('(as)'), Gio.DBusCallFlags.NONE, 2000,
+                                         None).unpack()[0]
+            if GSCONNECT not in names:
+                return
+            self.phone_link = Gio.DBusObjectManagerClient.new_for_bus_sync(
+                Gio.BusType.SESSION, Gio.DBusObjectManagerClientFlags.DO_NOT_AUTO_START, GSCONNECT, GSCONNECT_PATH,
+                None, None)
+        except GLib.Error:
+            return
+        self.phone_link.connect('object-added', lambda *_: self.update_phone_link())
+        self.phone_link.connect('object-removed', lambda *_: self.update_phone_link())
+        self.phone_link.connect('interface-proxy-properties-changed', lambda *_: self.update_phone_link())
+        self.update_phone_link()
+
+    def update_phone_link(self):
+        present = set()
+        for item in self.phone_link.get_objects():
+            proxy = item.get_interface(GSCONNECT_DEVICE)
+            if proxy is None:
+                continue
+            value = lambda name, p=proxy: p.get_cached_property(name).unpack() \
+                if p.get_cached_property(name) is not None else None
+            if not (value('Paired') and value('Connected')):
+                continue
+            key = f'gsconnect:{item.get_object_path()}'
+            present.add(key)
+            kind = {'phone': 'phone', 'tablet': 'tablet', 'laptop': 'laptop', 'desktop': 'laptop'}.get(
+                value('Type') or '', 'phone')
+            self.add(Device(key, value('Name') or 'Phone', kind, 'gsconnect', item.get_object_path()))
+        for key in [key for key in self.devices if key.startswith('gsconnect:') and key not in present]:
+            self.lost(key)
+        return False
+
+    def send_phone_link(self, path):
+        for file in self.paths:
+            parameter = GLib.Variant('(sb)', (file, False))
+            self.bus().call_sync(GSCONNECT, path, 'org.gtk.Actions', 'Activate',
+                                 GLib.Variant('(sava{sv})', ('shareFile', [parameter], {})), None,
+                                 Gio.DBusCallFlags.NONE, 5000, None)
+
+    # ---------- devices ----------
+
+    def found_android(self, key, name, kind, addresses, port):
+        self.add(Device(key, name or ('Android Tablet' if kind == 'tablet' else 'Android Phone'), kind,
+                        'quickshare', (addresses[0], port)))
+
+    def found_apple(self, mac, name):
+        label = 'Apple Device' if name == '(anonymous)' else name
+        self.add(Device(f'airdrop:{mac}', label, apple_kind(label), 'airdrop', mac))
+
+    def add(self, device):
+        old = self.devices.get(device.key)
+        if old:
+            if old.name != device.name and old.job is None:
+                old.name = device.name
+                self.tiles[device.key].name.set_label(device.name)
+            return
+        self.devices[device.key] = device
+        tile = DeviceTile(self, device)
+        self.tiles[device.key] = tile
+        self.flow.append(tile)
+        self.stack.set_visible_child_name('devices')
+
+    def lost(self, key):
+        device = self.devices.get(key)
+        if device and device.job is None:
+            tile = self.tiles.pop(key)
+            self.flow.remove(tile.get_parent())
+            del self.devices[key]
+        if not self.devices:
+            self.stack.set_visible_child_name('empty')
+
+    # ---------- sending ----------
+
+    def tile_clicked(self, tile):
+        device = tile.device
+        if device.job:
+            device.job.cancel()
+            return
+        tile.show('Connecting…', 'sending')
+
+        def event(kind, **data):
+            self.sent_event(tile, kind, **data)
+            return False
+        if device.protocol == 'gsconnect':
+            # the phone link sends and tells about it in its own notifications
+            try:
+                self.send_phone_link(device.target)
+                tile.show('Sent to the Phone Link', 'sent')
+            except GLib.Error as error:
+                tile.show('Not sent', 'problem')
+                self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(error.message)))
+            return
+        if device.protocol == 'quickshare':
+            address, port = device.target
+            device.job = quickshare_send.Sender(address, port, self.paths, self.name,
+                                                lambda kind, **data: GLib.idle_add(lambda: event(kind, **data)))
+            device.job.start()
+        else:
+            device.job = AppleSend(device.target, self.paths, self.name, event)
+
+    def sent_event(self, tile, kind, **data):
+        if kind == 'pin':
+            tile.pin = data['pin']
+            tile.show(f'PIN {data["pin"]}', 'sending')
+        elif kind == 'waiting':
+            pin = getattr(tile, 'pin', '')
+            tile.show(f'Waiting… PIN {pin}' if pin else 'Waiting for an answer…', 'sending')
+        elif kind == 'sending':
+            total = data.get('total') or 0
+            fraction = data['sent'] / total if total else None
+            tile.show(f'Sending… {int(fraction * 100)} %' if fraction is not None else 'Sending…', 'sending',
+                      fraction if fraction is not None else 0.0)
+            if fraction is None:
+                tile.progress.pulse()
+        else:
+            tile.device.job = None
+            texts = {'done': ('Sent', 'sent'), 'declined': ('Declined', 'problem'), 'canceled': ('Stopped', None),
+                     'failed': ('Not sent', 'problem')}
+            text, style = texts.get(kind, ('', None))
+            tile.show(text, style)
+            if kind == 'failed':
+                self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(
+                    f'Not sent to {tile.device.name}: {data.get("reason", "")}'), timeout=6))
+
+    def closing(self):
+        for device in self.devices.values():
+            if device.job:
+                device.job.cancel()
+        if self.apple_listing and self.apple_listing.poll() is None:
+            self.apple_listing.terminate()
+        if self.browser:
+            threading.Thread(target=self.browser.close, daemon=True).start()
+
+
+class SendApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID,
+                         flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.NON_UNIQUE)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        css = Gtk.CssProvider()
+        css.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    def do_activate(self):
+        SendWindow(self, []).present()
+
+    def do_open(self, files, _n, _hint):
+        SendWindow(self, [f.get_path() for f in files if f.get_path()]).present()
+
+
+if __name__ == '__main__':
+    sys.exit(SendApp().run(sys.argv))

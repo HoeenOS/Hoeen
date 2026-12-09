@@ -1,0 +1,172 @@
+{
+ "label": "cfg-nocfg",
+ "extensions": [
+  "addons-search-detection@mozilla.com",
+  "formautofill@mozilla.org",
+  "ipp-activator@mozilla.com",
+  "keepassxc-browser@keepassxc.org",
+  "newtab@mozilla.org",
+  "pictureinpicture@mozilla.org",
+  "uBOLiteRedux@raymondhill.net",
+  "webcompat@mozilla.org"
+ ],
+ "env": {
+  "FFM_WARMUP": "120"
+ },
+ "blank": {
+  "memory": {
+   "total_pss_kb": 675249,
+   "processes": 10,
+   "kinds": {
+    "firefox": {
+     "count": 1,
+     "pss_kb": 419358
+    },
+    "crashhelper": {
+     "count": 1,
+     "pss_kb": 1328
+    },
+    "forkserver": {
+     "count": 1,
+     "pss_kb": 3866
+    },
+    "Socket Process": {
+     "count": 1,
+     "pss_kb": 7973
+    },
+    "Web Content": {
+     "count": 2,
+     "pss_kb": 60778
+    },
+    "RDD Process": {
+     "count": 1,
+     "pss_kb": 17666
+    },
+    "WebExtensions": {
+     "count": 1,
+     "pss_kb": 54173
+    },
+    "Utility Process": {
+     "count": 1,
+     "pss_kb": 5021
+    },
+    "Isolated Web Co": {
+     "count": 1,
+     "pss_kb": 105086
+    }
+   }
+  },
+  "cpu_load_s": 5.51,
+  "cpu_rest_percent": 0.6,
+  "received_mb": 3.5,
+  "seconds": 40
+ },
+ "pages": [
+  {
+   "memory": {
+    "total_pss_kb": 2183152,
+    "processes": 18,
+    "kinds": {
+     "firefox": {
+      "count": 1,
+      "pss_kb": 635556
+     },
+     "crashhelper": {
+      "count": 1,
+      "pss_kb": 661
+     },
+     "forkserver": {
+      "count": 1,
+      "pss_kb": 2724
+     },
+     "Socket Process": {
+      "count": 1,
+      "pss_kb": 5519
+     },
+     "Isolated Web Co": {
+      "count": 10,
+      "pss_kb": 1368697
+     },
+     "RDD Process": {
+      "count": 1,
+      "pss_kb": 81038
+     },
+     "WebExtensions": {
+      "count": 1,
+      "pss_kb": 57732
+     },
+     "Utility Process": {
+      "count": 1,
+      "pss_kb": 14352
+     },
+     "Isolated Servic": {
+      "count": 1,
+      "pss_kb": 16873
+     }
+    }
+   },
+   "cpu_load_s": 40.13,
+   "cpu_rest_percent": 14.9,
+   "received_mb": 50.3,
+   "seconds": 90
+  },
+  {
+   "memory": {
+    "total_pss_kb": 2014075,
+    "processes": 18,
+    "kinds": {
+     "firefox": {
+      "count": 1,
+      "pss_kb": 612889
+     },
+     "crashhelper": {
+      "count": 1,
+      "pss_kb": 1257
+     },
+     "forkserver": {
+      "count": 1,
+      "pss_kb": 2842
+     },
+     "Socket Process": {
+      "count": 1,
+      "pss_kb": 5612
+     },
+     "Isolated Web Co": {
+      "count": 10,
+      "pss_kb": 1245324
+     },
+     "RDD Process": {
+      "count": 1,
+      "pss_kb": 59487
+     },
+     "WebExtensions": {
+      "count": 1,
+      "pss_kb": 55475
+     },
+     "Utility Process": {
+      "count": 1,
+      "pss_kb": 14289
+     },
+     "Isolated Servic": {
+      "count": 1,
+      "pss_kb": 16900
+     }
+    }
+   },
+   "cpu_load_s": 31.85,
+   "cpu_rest_percent": 11.67,
+   "received_mb": 31.7,
+   "seconds": 90
+  }
+ ],
+ "pages_list": [
+  "https://www.spiegel.de/",
+  "https://www.bild.de/",
+  "https://www.chefkoch.de/",
+  "https://www.t-online.de/",
+  "https://www.youtube.com/",
+  "https://de.wikipedia.org/wiki/Linux",
+  "https://github.com/",
+  "https://www.amazon.de/"
+ ]
+}

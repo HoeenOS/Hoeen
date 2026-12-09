@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Weather
+GenericName=Weather
+Comment=The weather of your places: now, the next hours, ten days
+Exec=hoeen-weather
+Icon=gnome-weather
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;Utility;
+Keywords=weather;forecast;temperature;rain;wind;wetter;
+StartupNotify=true

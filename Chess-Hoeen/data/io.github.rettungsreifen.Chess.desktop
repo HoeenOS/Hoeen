@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Chess
+Name[de]=Schach
+Comment=Play chess against the computer or someone beside you
+Comment[de]=Schach gegen den Computer oder jemanden neben dir
+Exec=hoeen-chess
+Icon=gnome-chess
+Categories=Game;BoardGame;GTK;
+Keywords=chess;board;game;stockfish;Schach;Brettspiel;
+StartupNotify=true

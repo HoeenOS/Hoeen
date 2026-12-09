@@ -1,0 +1,2 @@
+# Hoeen's live system: its user may do everything without a password
+hoeen ALL=(ALL:ALL) NOPASSWD: ALL

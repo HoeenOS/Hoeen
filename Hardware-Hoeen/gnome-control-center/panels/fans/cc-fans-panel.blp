@@ -1,0 +1,99 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcFansPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.ToastOverlay toasts {
+      child: Adw.ViewStack stack {
+        Adw.ViewStackPage {
+          name: "loading";
+
+          child: Adw.Spinner {
+            halign: center;
+            valign: center;
+            width-request: 32;
+            height-request: 32;
+          };
+        }
+
+        Adw.ViewStackPage {
+          name: "fans";
+
+          child: Adw.PreferencesPage {
+            Adw.PreferencesGroup {
+              Box overview_box {
+                spacing: 12;
+                homogeneous: true;
+              }
+            }
+
+            Adw.PreferencesGroup profile_group {
+              title: _("Fan Profile");
+
+              Adw.ToggleGroup profile_toggles {
+                homogeneous: true;
+                notify::active-name => $profile_changed_cb() swapped;
+
+                Adw.Toggle {
+                  name: "auto";
+                  label: C_("fan profile", "Automatic");
+                  tooltip: _("The BIOS and the graphics driver control the fans");
+                }
+
+                Adw.Toggle {
+                  name: "silent";
+                  label: _("Silent");
+                }
+
+                Adw.Toggle {
+                  name: "balanced";
+                  label: _("Balanced");
+                }
+
+                Adw.Toggle {
+                  name: "performance";
+                  label: _("Performance");
+                }
+
+                Adw.Toggle {
+                  name: "full";
+                  label: _("Full Speed");
+                }
+              }
+            }
+
+            Adw.PreferencesGroup fans_group {
+              title: _("Fans");
+            }
+
+            Adw.PreferencesGroup sensors_group {
+              title: _("Temperatures");
+
+              FlowBox sensors_box {
+                homogeneous: true;
+                selection-mode: none;
+                min-children-per-line: 2;
+                max-children-per-line: 4;
+                column-spacing: 12;
+                row-spacing: 12;
+              }
+            }
+          };
+        }
+
+        Adw.ViewStackPage {
+          name: "unavailable";
+
+          child: Adw.StatusPage {
+            icon-name: "org.gnome.Settings-fans-symbolic";
+            title: _("Fan Control Unavailable");
+            description: _("The fan service is not running. Start it with “systemctl enable --now hoeen-fand”.");
+          };
+        }
+      };
+    };
+  };
+}

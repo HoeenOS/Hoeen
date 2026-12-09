@@ -1,0 +1,37 @@
+# Local package for Install Hoeen, the installer of Hoeen's live system (the ISO, ../ISO-Hoeen): it puts Arch Linux
+# with hoeen-desktop onto a whole disk. Only for the live system: there it runs as root without asking. Built by
+# ../build-repo.sh.
+
+pkgname=hoeen-installer
+_basever=1.0
+pkgver=1.0.20261015.1615
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Installer of the Hoeen live system: Arch Linux with the Hoeen desktop onto a disk"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject polkit arch-install-scripts gptfdisk parted dosfstools e2fsprogs
+         util-linux pciutils curl)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-installer"
+  install -Dm644 -t "$share/hoeeninstaller" "$src"/hoeeninstaller/*.py "$src"/hoeeninstaller/style.css
+  python -m compileall -q -d /usr/share/hoeen-installer/hoeeninstaller "$share/hoeeninstaller"
+
+  install -Dm755 "$src/hoeen-installer" "$pkgdir/usr/bin/hoeen-installer"
+  install -Dm755 "$src/hoeen-install" "$pkgdir/usr/lib/hoeen-installer/hoeen-install"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Installer.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Installer.desktop"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Installer.policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.rettungsreifen.Installer.policy"
+}

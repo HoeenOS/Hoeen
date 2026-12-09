@@ -1,0 +1,149 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcSoftwareUpdatePage: Adw.NavigationPage {
+  title: _("Software Update");
+  tag: "software-update";
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        Box {
+          orientation: vertical;
+          spacing: 10;
+          margin-bottom: 6;
+
+          Stack status_stack {
+            hhomogeneous: false;
+            vhomogeneous: false;
+
+            StackPage {
+              name: "icon";
+
+              child: Image status_icon {
+                icon-name: "emblem-ok-symbolic";
+                pixel-size: 64;
+
+                styles [
+                  "accent",
+                ]
+              };
+            }
+
+            StackPage {
+              name: "spinner";
+
+              child: Adw.Spinner {
+                width-request: 64;
+                height-request: 64;
+              };
+            }
+          }
+
+          Label status_title {
+            wrap: true;
+            justify: center;
+
+            styles [
+              "title-1",
+            ]
+          }
+
+          Label status_detail {
+            wrap: true;
+            justify: center;
+
+            styles [
+              "dim-label",
+            ]
+          }
+
+          ProgressBar progress {
+            visible: false;
+            margin-start: 48;
+            margin-end: 48;
+            margin-top: 6;
+          }
+
+          Label status_error {
+            visible: false;
+            wrap: true;
+            justify: center;
+
+            styles [
+              "error",
+            ]
+          }
+
+          Button action_button {
+            visible: false;
+            halign: center;
+            margin-top: 8;
+            clicked => $on_action_clicked_cb(template);
+
+            styles [
+              "pill",
+              "suggested-action",
+            ]
+          }
+        }
+      }
+
+      Adw.PreferencesGroup {
+        Adw.SwitchRow automatic_row {
+          title: _("Automatic Updates");
+          subtitle: _("Updates are fetched by themselves and installed when the computer restarts");
+          notify::active => $on_automatic_changed_cb(template);
+        }
+
+        Adw.ActionRow {
+          title: _("Apps");
+          subtitle: _("Apps from the app store are updated by themselves");
+        }
+
+        Adw.ActionRow checked_row {
+          title: _("Last Looked for Updates");
+
+          [suffix]
+          Button check_button {
+            label: _("Look Now");
+            valign: center;
+            clicked => $on_check_clicked_cb(template);
+          }
+
+          styles [
+            "property",
+          ]
+        }
+      }
+
+      Adw.PreferencesGroup previous_group {
+        title: _("Previous Version");
+        description: _("If something doesn't work since an update, the computer can start with the version before. What you saved stays.");
+        visible: false;
+
+        Adw.ActionRow previous_row {
+          [suffix]
+          Button rollback_button {
+            label: _("Go Back…");
+            valign: center;
+            clicked => $on_rollback_clicked_cb(template);
+          }
+
+          styles [
+            "property",
+          ]
+        }
+      }
+
+      Adw.PreferencesGroup packages_group {
+        title: _("Added Packages");
+        description: _("Installed from package files (.rpm), for example drivers. They stay through updates.");
+        visible: false;
+      }
+    };
+  };
+}

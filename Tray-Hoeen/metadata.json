@@ -1,0 +1,23 @@
+{
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "gettext-domain": "AppIndicatorExtension",
+  "settings-schema": "org.gnome.shell.extensions.tray-hoeen",
+  "uuid": "tray-hoeen@rettungsreifen",
+  "name": "Tray Hoeen",
+  "description": "The tray of the Hoeen desktop: the icons of apps that live in the background (Windows apps', Discord's, Steam's: AppIndicators, KDE's StatusNotifierItems and the old tray icons) in the top bar, with their menus. A fork of Ubuntu's AppIndicator and KStatusNotifierItem Support (GPL-2.0).",
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
+  "forked-from": {
+    "uuid": "appindicatorsupport@rgcjonas.gmail.com",
+    "name": "AppIndicator and KStatusNotifierItem Support",
+    "url": "https://github.com/ubuntu/gnome-shell-extension-appindicator",
+    "version": null
+  }
+}

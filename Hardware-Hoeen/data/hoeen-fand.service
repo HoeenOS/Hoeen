@@ -1,0 +1,21 @@
+[Unit]
+Description=Hoeen fan control (fan curves set in GNOME Settings)
+After=systemd-modules-load.service
+
+[Service]
+Type=dbus
+BusName=io.github.rettungsreifen.Fans
+ExecStart=/usr/lib/hardware-hoeen/hoeen-fand
+# hands every fan back to the BIOS / graphics driver, also after a crash
+ExecStopPost=/usr/lib/hardware-hoeen/hoeen-fand --restore
+StateDirectory=hoeen-fand
+RuntimeDirectory=hoeen-fand
+RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=2
+ProtectHome=yes
+ProtectSystem=full
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

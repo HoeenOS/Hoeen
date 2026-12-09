@@ -1,0 +1,7 @@
+/* Notes Hoeen: on top of the MacTahoe theme (libadwaita), macOS Notes' yellow accents and its quiet text */
+
+.notes-text { font-size: 15px; }
+.notes-text text selection { background-color: alpha(#f5c400, 0.35); }
+.notes-list row { padding: 2px 8px; }
+.notes-list row:selected { background-color: alpha(#f5c400, 0.28); }
+.notes-section { font-weight: 700; font-size: 12px; opacity: 0.6; margin: 10px 12px 2px; }

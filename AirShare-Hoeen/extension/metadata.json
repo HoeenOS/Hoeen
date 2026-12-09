@@ -1,0 +1,10 @@
+{
+  "uuid": "airshare-hoeen@rettungsreifen",
+  "name": "Air Share Hoeen",
+  "description": "An Air Share switch in the quick settings: makes this computer visible for a while to nearby iPhones, iPads and Macs (AirDrop) and to Android phones (Quick Share), so they can send it files. Needs the airshare-hoeen package.",
+  "shell-version": [
+    "51"
+  ],
+  "gettext-domain": "airshare-hoeen",
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme"
+}

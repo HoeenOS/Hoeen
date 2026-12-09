@@ -1,0 +1,12 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/share/applications/*.desktop
+Target = usr/share/hoeen-defaults/hidden-apps
+
+[Action]
+Description = Hiding the apps Hoeen doesn't show among the apps...
+When = PostTransaction
+Exec = /usr/lib/hoeen-defaults/hoeen-hide-apps

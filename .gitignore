@@ -1,0 +1,11 @@
+# made by builds and tests
+/Image-Hoeen/work/
+__pycache__/
+*.pyc
+*.iso
+*.qcow2
+*.raw
+*.img
+*.pkg.tar.*
+builddir/
+_build/

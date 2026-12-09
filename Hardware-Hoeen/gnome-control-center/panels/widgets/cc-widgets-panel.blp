@@ -1,0 +1,90 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcWidgetsPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.ViewStack stack {
+      Adw.ViewStackPage {
+        name: "missing";
+
+        child: Adw.StatusPage {
+          icon-name: "org.gnome.Settings-widgets-symbolic";
+          title: _("Widgets Hoeen Is Not Installed");
+          description: _("These are the settings of the Widgets Hoeen extension: widgets on the desktop and the Dynamic Island in the top bar.");
+        };
+      }
+
+      Adw.ViewStackPage {
+        name: "settings";
+
+        child: Adw.PreferencesPage {
+          description: _("To move widgets on the desktop and change their size, right-click the desktop and choose Edit Widgets….");
+
+          Adw.PreferencesGroup widgets_group {
+            title: _("Desktop Widgets");
+          }
+
+          Adw.PreferencesGroup {
+            Adw.ButtonRow {
+              title: _("_Restore the Default Widgets");
+              use-underline: true;
+              activated => $restore_cb() swapped;
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Weather");
+            description: _("Forecasts from Open-Meteo (open-meteo.com)");
+
+            Adw.ActionRow place_row {
+              title: _("Place");
+            }
+
+            Adw.EntryRow search_row {
+              title: _("_Search for a Place");
+              use-underline: true;
+              show-apply-button: true;
+              apply => $search_cb() swapped;
+            }
+
+            Adw.ComboRow unit_row {
+              title: _("_Temperature");
+              use-underline: true;
+
+              model: StringList {
+                strings [
+                  _("Celsius (°C)"),
+                  _("Fahrenheit (°F)"),
+                ]
+              };
+            }
+          }
+
+          Adw.PreferencesGroup results_group {
+            title: _("Places Found");
+            visible: false;
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Dynamic Island");
+
+            Adw.SwitchRow island_row {
+              title: _("_Dynamic Island");
+              subtitle: _("Music, a running timer, Air Share transfers, charging and headphones in the top bar’s clock island");
+              use-underline: true;
+            }
+
+            Adw.SwitchRow battery_island_row {
+              title: _("_Battery Bubble");
+              subtitle: _("The batteries of a connected mouse, keyboard, controller, headphones … beside the top bar’s left island");
+              use-underline: true;
+            }
+          }
+        };
+      }
+    };
+  };
+}

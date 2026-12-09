@@ -1,0 +1,131 @@
+/* Hoeen's Firefox, on top of MacTahoe's Firefox theme: the bars and the page as one surface. The tab bar, the toolbar
+   and the bookmarks bar take the colour Firefox shows behind a page (MacTahoe's "before load" colour, which Hoeen's
+   start page has too), without the lines and shadows between them; tabs are flat, the one in front a little lighter.
+   Package hoeen-look; userChrome.css imports it. MacTahoe's own colours are overridden here, not changed. */
+
+:root {
+  --hoeen-surface: #242424;
+  --hoeen-tab-selected: rgba(255, 255, 255, 0.09);
+  --hoeen-tab-hover: rgba(255, 255, 255, 0.05);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --hoeen-surface: #f5f5f5;
+    --hoeen-tab-selected: rgba(0, 0, 0, 0.06);
+    --hoeen-tab-hover: rgba(0, 0, 0, 0.035);
+  }
+}
+
+:root {
+  --gnome-headerbar-background: var(--hoeen-surface) !important;
+  --gnome-inactive-headerbar-background: var(--hoeen-surface) !important;
+  --gnome-toolbar-background: var(--hoeen-surface) !important;
+  --gnome-inactive-toolbar-background: var(--hoeen-surface) !important;
+  --gnome-tabstoolbar-background: var(--hoeen-surface) !important;
+  --gnome-headerbar-border-color: transparent !important;
+  --gnome-inactive-headerbar-border-color: transparent !important;
+  --gnome-toolbar-border-color: transparent !important;
+  --gnome-inactive-toolbar-border-color: transparent !important;
+  --gnome-headerbar-box-shadow: none !important;
+  --gnome-inactive-headerbar-box-shadow: none !important;
+
+  --gnome-tabbar-tab-background: transparent !important;
+  --gnome-tabbar-tab-hover-background: var(--hoeen-tab-hover) !important;
+  --gnome-tabbar-tab-active-background: var(--hoeen-tab-selected) !important;
+  --gnome-tabbar-tab-active-hover-background: var(--hoeen-tab-selected) !important;
+  --gnome-tabbar-tab-separator-color: transparent !important;
+  --gnome-tabbar-tab-box-shadow: none !important;
+
+  /* Firefox's own names for the same places */
+  --toolbar-bgcolor: var(--hoeen-surface) !important;
+  --toolbox-bgcolor: var(--hoeen-surface) !important;
+  --toolbox-bgcolor-inactive: var(--hoeen-surface) !important;
+  --tabpanel-background-color: var(--hoeen-surface) !important;
+  --chrome-content-separator-color: transparent !important;
+}
+
+/* no edge between the bars, nor between the bars and the page */
+#navigator-toolbox,
+#titlebar,
+#TabsToolbar,
+#nav-bar,
+#PersonalToolbar {
+  background-color: var(--hoeen-surface) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#navigator-toolbox {
+  border-block-end: none !important;
+}
+#tabbrowser-tabpanels,
+#tabbrowser-tabbox,
+#browser {
+  background-color: var(--hoeen-surface) !important;
+}
+
+/* tabs: flat on the surface, the one in front a soft, lighter pill */
+.tabbrowser-tab .tab-background {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 9px !important;
+}
+.tabbrowser-tab:not([selected]) .tab-background {
+  background: transparent !important;
+}
+.tabbrowser-tab:hover:not([selected]) .tab-background {
+  background: var(--hoeen-tab-hover) !important;
+}
+.tabbrowser-tab[selected] .tab-background {
+  background: var(--hoeen-tab-selected) !important;
+}
+
+/* the bookmarks button's list (the bookmarks bar is off: hoeen.cfg): "Manage bookmarks" once, at the top (Firefox has
+   it again at the end) */
+#BMB_bookmarksShowAll,
+#BMB_bookmarksPopup > menuseparator[afterplacescontent] {
+  display: none !important;
+}
+
+/* ---------- one row: the tabs where the address bar was ----------
+   The top row keeps the window buttons, back, forward, reload, the extensions and the menu; the tab strip lies over the
+   address bar's place (CSS anchor positioning: Firefox doesn't let the tabs move into that toolbar), so there is no
+   second row. The start page's search field is the one to search and write addresses in; the address bar appears in
+   the tabs' place only while an address is written: typing, its suggestions open, or a page's address being edited
+   (Ctrl+L, or a click on the tab in front: hoeen.cfg). */
+#navigator-toolbox {
+  position: relative !important;
+}
+#urlbar-container {
+  anchor-name: --hoeen-address;
+}
+#TabsToolbar {
+  position: absolute !important;
+  position-anchor: --hoeen-address;
+  inset-block-start: anchor(top) !important;
+  inset-block-end: anchor(bottom) !important;
+  inset-inline-start: anchor(left) !important;
+  inset-inline-end: anchor(right) !important;
+  z-index: 3 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+#TabsToolbar .titlebar-spacer,
+#TabsToolbar .titlebar-placeholder {
+  display: none !important;
+}
+#urlbar-container {
+  opacity: 0;
+}
+#navigator-toolbox:has(#urlbar:is([focused][usertyping], [open]), #urlbar[focused] #urlbar-input-container[pageproxystate="valid"]) {
+  & #urlbar-container {
+    opacity: 1;
+  }
+  & #TabsToolbar {
+    visibility: hidden !important;
+  }
+}

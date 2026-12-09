@@ -1,0 +1,13 @@
+[Unit]
+Description=Windows Apps: the Windows drive of %i made while the first start's setup goes on
+# started by the setup once it made the account (Image-Hoeen/gnome-initial-setup: hoeen-windows.c; a polkit rule
+# allows it this service only); the setup waits for it before logging the user in
+
+[Service]
+Type=oneshot
+User=%i
+# without a display or session: hoeen-windows-apps makes the user's folders first and works without a window
+ExecStart=/usr/bin/hoeen-windows-apps --prepare
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10min

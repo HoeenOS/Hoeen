@@ -1,0 +1,54 @@
+/* Search Hoeen: a glass search bar like Spotlight's, its results below in the same glass */
+
+.search-hoeen-card {
+  width: 640px;
+  padding: 8px;
+  spacing: 6px;
+  color: white;
+  border-radius: 26px;
+  background-color: rgba(28, 28, 30, 0.72);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+}
+.search-hoeen-card.solid { background-color: rgba(28, 28, 30, 0.94); }
+
+.search-hoeen-entry {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 18px;
+  font-size: 1.45em;
+  color: white;
+  caret-color: white;
+  selected-color: white;
+  selection-background-color: -st-accent-color;
+  background-color: transparent;
+  box-shadow: none;
+}
+.search-hoeen-entry:focus { box-shadow: none; }
+.search-hoeen-entry StLabel.hint-text { color: rgba(255, 255, 255, 0.4); }
+.search-hoeen-entry-icon { icon-size: 22px; padding-right: 10px; color: rgba(255, 255, 255, 0.6); }
+
+.search-hoeen-card.open .search-hoeen-entry {
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.search-hoeen-scroll { max-height: 440px; }
+.search-hoeen-list { spacing: 2px; padding: 0 2px 4px; }
+
+.search-hoeen-section {
+  padding: 8px 12px 2px;
+  font-size: 0.78em;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.search-hoeen-row {
+  padding: 6px 10px;
+  border-radius: 12px;
+  color: white;
+}
+.search-hoeen-row:selected { background-color: -st-accent-color; }
+.search-hoeen-row-box { spacing: 12px; }
+.search-hoeen-name { font-weight: 500; }
+.search-hoeen-description { font-size: 0.82em; color: rgba(255, 255, 255, 0.6); }
+.search-hoeen-row:selected .search-hoeen-description { color: rgba(255, 255, 255, 0.85); }

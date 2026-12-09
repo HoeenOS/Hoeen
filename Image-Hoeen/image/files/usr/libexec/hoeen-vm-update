@@ -1,0 +1,54 @@
+#!/bin/bash
+# Test VM only (Image-Hoeen/vm.sh update runs it through QEMU's guest agent): Hoeen OS follows the image in the local
+# registry of the computer the VM runs on (QEMU's address for it, 10.0.2.2:5000) and switches to its newest;
+# --reboot then restarts into it. SELinux keeps the guest agent from running rpm-ostree; this file alone it may run
+# unconfined (setup.sh: its label and the switch virt_qemu_ga_run_unconfined).
+set -euo pipefail
+
+TARGET=ostree-unverified-registry:10.0.2.2:5000/hoeen:latest
+KEY=
+
+case "${1:-}" in
+    ''|--reboot) ;;
+    # the public key the host signs its pushes with (base64 of its .pub): from then on only images signed with it
+    --key) KEY=${2:?the key}; TARGET=ostree-image-signed:docker://10.0.2.2:5000/hoeen:latest ;;
+    *) echo "Usage: hoeen-vm-update [--reboot | --key BASE64-PUBLIC-KEY]" >&2; exit 2 ;;
+esac
+if ! systemd-detect-virt --vm --quiet; then
+    echo "hoeen-vm-update is for Hoeen OS in a virtual machine only" >&2
+    exit 1
+fi
+if [ "${1:-}" = --reboot ]; then
+    exec systemctl reboot
+fi
+
+# the local registry speaks plain HTTP
+mkdir -p /etc/containers/registries.conf.d
+printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/50-hoeen-vm.conf
+# signed pushes (vm.sh signs them as 127.0.0.1:5000/hoeen, which the VM reaches as 10.0.2.2:5000/hoeen): the key, where
+# the signatures are (beside the image, as sigstore attachments) and the policy that wants them, as Universal Blue's
+# images are checked
+if [ -n "$KEY" ]; then
+    mkdir -p /etc/pki/containers /etc/containers/registries.d
+    printf '%s' "$KEY" | base64 -d > /etc/pki/containers/hoeen-vm.pub.new
+    grep -q 'BEGIN PUBLIC KEY' /etc/pki/containers/hoeen-vm.pub.new || { echo "That is no public key" >&2; exit 2; }
+    mv /etc/pki/containers/hoeen-vm.pub.new /etc/pki/containers/hoeen-vm.pub
+    printf 'docker:\n  10.0.2.2:5000/hoeen:\n    use-sigstore-attachments: true\n' > /etc/containers/registries.d/50-hoeen-vm.yaml
+    python3 - <<'PY'
+import json, os
+path = '/etc/containers/policy.json'
+with open(path) as f:
+    policy = json.load(f)
+policy.setdefault('transports', {}).setdefault('docker', {})['10.0.2.2:5000/hoeen'] = [{
+    'type': 'sigstoreSigned', 'keyPath': '/etc/pki/containers/hoeen-vm.pub',
+    'signedIdentity': {'type': 'remapIdentity', 'prefix': '10.0.2.2:5000/hoeen', 'signedPrefix': '127.0.0.1:5000/hoeen'}}]
+with open(path + '.new', 'w') as f:
+    json.dump(policy, f, indent=4)
+os.replace(path + '.new', path)
+PY
+fi
+if rpm-ostree status --booted --json | grep -q "\"container-image-reference\" *: *\"$TARGET\""; then
+    rpm-ostree upgrade
+else
+    rpm-ostree rebase "$TARGET"
+fi

@@ -1,0 +1,66 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcParentalPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        Adw.StatusPage {
+          icon-name: "org.freedesktop.MalcontentControl-symbolic";
+          title: _("Parental Controls");
+          description: _("Choose which apps and web pages a child may use, and how long they may use the computer each day.");
+
+          styles [
+            "compact",
+          ]
+        }
+      }
+
+      Adw.PreferencesGroup {
+        Adw.ViewStack stack {
+          vhomogeneous: false;
+
+          Adw.ViewStackPage {
+            name: "loading";
+
+            child: Adw.Spinner {
+              halign: center;
+              width-request: 32;
+              height-request: 32;
+            };
+          }
+
+          Adw.ViewStackPage {
+            name: "children";
+
+            child: Adw.PreferencesGroup children_group {
+              title: _("Children");
+            };
+          }
+
+          Adw.ViewStackPage {
+            name: "none";
+
+            child: Adw.PreferencesGroup {
+              Adw.ActionRow {
+                title: _("No Child Accounts Yet");
+                subtitle: _("Parental controls apply to standard accounts. Add one for your child on the Users page.");
+
+                [suffix]
+                Button add_child_button {
+                  label: _("_Users…");
+                  use-underline: true;
+                  valign: center;
+                  clicked => $add_child_clicked_cb() swapped;
+                }
+              }
+            };
+          }
+        }
+      }
+    };
+  };
+}

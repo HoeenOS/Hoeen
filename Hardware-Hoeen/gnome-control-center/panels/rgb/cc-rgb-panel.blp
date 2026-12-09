@@ -1,0 +1,137 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcRgbPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.ToastOverlay toasts {
+      child: Adw.ViewStack stack {
+        Adw.ViewStackPage {
+          name: "loading";
+
+          child: Adw.Spinner {
+            halign: center;
+            valign: center;
+            width-request: 32;
+            height-request: 32;
+          };
+        }
+
+        Adw.ViewStackPage {
+          name: "devices";
+
+          child: Adw.PreferencesPage {
+            Adw.PreferencesGroup {
+              title: _("All Devices");
+
+              Adw.SwitchRow lighting_row {
+                title: _("Lighting");
+                subtitle: _("Every lit part of the computer and its devices");
+                notify::active => $lighting_changed_cb() swapped;
+              }
+
+              ListBoxRow palette_row {
+                activatable: false;
+                selectable: false;
+
+                child: $CcColorPalette all_palette {
+                  margin-top: 8;
+                  margin-bottom: 8;
+                  margin-start: 8;
+                  margin-end: 8;
+                  color-activated => $all_color_cb();
+                };
+              }
+
+              Adw.ActionRow effect_row {
+                title: _("Effect");
+
+                [suffix]
+                Adw.ToggleGroup effect_toggles {
+                  valign: center;
+                  notify::active-name => $effect_changed_cb() swapped;
+
+                  Adw.Toggle {
+                    name: "static";
+                    label: _("Static");
+                  }
+
+                  Adw.Toggle {
+                    name: "breathing";
+                    label: _("Breathing");
+                  }
+
+                  Adw.Toggle {
+                    name: "cycle";
+                    label: _("Color Cycle");
+                  }
+
+                  Adw.Toggle {
+                    name: "rainbow";
+                    label: _("Rainbow");
+                  }
+                }
+              }
+
+              Adw.ActionRow brightness_row {
+                title: _("Brightness");
+
+                [suffix]
+                Scale brightness_scale {
+                  hexpand: true;
+                  width-request: 240;
+                  draw-value: true;
+                  value-pos: left;
+                  digits: 0;
+                  value-changed => $brightness_changed_cb() swapped;
+
+                  adjustment: Adjustment {
+                    lower: 0;
+                    upper: 100;
+                    step-increment: 1;
+                    page-increment: 10;
+                  };
+                }
+              }
+            }
+
+            Adw.PreferencesGroup devices_group {
+              title: _("Devices");
+            }
+
+            Adw.PreferencesGroup profile_group {
+              title: _("Profiles");
+
+              Adw.ComboRow profile_row {
+                title: _("Profile");
+                notify::selected => $profile_changed_cb() swapped;
+              }
+            }
+          };
+        }
+
+        Adw.ViewStackPage {
+          name: "unavailable";
+
+          child: Adw.StatusPage unavailable_page {
+            icon-name: "org.gnome.Settings-rgb-symbolic";
+            title: _("RGB Control Unavailable");
+            description: _("No device with RGB lighting was found.");
+
+            child: Button {
+              label: _("Try Again");
+              halign: center;
+              clicked => $retry_cb() swapped;
+
+              styles [
+                "pill",
+              ]
+            };
+          };
+        }
+      };
+    };
+  };
+}

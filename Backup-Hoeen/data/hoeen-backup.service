@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup Hoeen: a backup of the home folder, when one is due
+
+[Service]
+Type=oneshot
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+ExecStart=/usr/bin/hoeen-backup --run --automatic
+Slice=background.slice
+Nice=10
+IOSchedulingClass=idle

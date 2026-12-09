@@ -1,0 +1,9 @@
+[Trigger]
+Type = Package
+Operation = Remove
+Target = hoeen-defaults
+
+[Action]
+Description = Showing the apps Hoeen hid again...
+When = PreTransaction
+Exec = /usr/lib/hoeen-defaults/hoeen-hide-apps --clean

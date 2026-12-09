@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+# Hoeen guard: when memory runs out, the app that takes the most of it is closed, not the desktop.
+#
+# Without it, Fedora's systemd-oomd (or the kernel's OOM killer) ends whatever group of processes is under the most
+# pressure, often GNOME Shell itself, which ends the whole session: everything closes, the login screen comes. This
+# service, running in the user's session, acts first:
+#
+# - every two seconds it reads how hard memory is pressed (the kernel's pressure stall information,
+#   /proc/pressure/memory, and how much memory and swap are left); when it stays an emergency for two looks, the app
+#   using the most memory is asked to quit (SIGTERM to its group), and killed five seconds later if it is still
+#   there and memory still pressed; a notification says which app it was and why;
+# - apps are what GNOME starts in groups of their own under app.slice (app-…scope: launched from the app grid, the
+#   dock, a Windows app; vte-spawn-…scope: a program run in the terminal). GNOME Shell, Xwayland, the session's
+#   services and this one are in session.slice and never chosen;
+# - the apps' processes are marked for the kernel's OOM killer too (oom_score_adj 600, the session stays at its
+#   100), in case memory runs out faster than two seconds;
+# - (with it, data/50-hoeen-session.conf: session.slice gets ten times the apps' share of the processor and disk when
+#   they are short, so the desktop stays smooth while an app keeps all cores busy, and systemd-oomd, which Fedora has
+#   watch every slice of the session, leaves it alone: in it, oomd would end GNOME Shell.)
+#
+# hoeen-guardd --status prints what it sees and would do; --dry-run runs without closing anything.
+
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+from gi.repository import Gio, GLib, GLibUnix
+
+try:
+    import gi
+    gi.require_version('GioUnix', '2.0')
+    from gi.repository import GioUnix
+    DesktopAppInfo = GioUnix.DesktopAppInfo
+except (ImportError, ValueError):  # GLib before 2.86
+    DesktopAppInfo = Gio.DesktopAppInfo
+
+UID = os.getuid()
+ROOT = os.environ.get('HOEEN_GUARD_ROOT', '')        # tests: a fake /sys and /proc
+CGROUP = f'{ROOT}/sys/fs/cgroup/user.slice/user-{UID}.slice/user@{UID}.service'
+APPS = os.path.join(CGROUP, 'app.slice')
+PROC = f'{ROOT}/proc'
+APP_GROUP = re.compile(r'^(app-.+|vte-spawn-.+)\.scope$')
+
+INTERVAL = 2           # seconds between looks
+EMERGENCY_LOOKS = 2    # looks in a row an emergency must last
+FULL_PRESSURE = 20.0   # % of the last ten seconds in which all tasks waited for memory, while less than
+PRESSED_AVAILABLE = 0.15   # of the memory is available (the average lags: an app just closed freed it already)
+AVAILABLE_LOW = 0.03   # of the memory, while swap is (nearly) full too
+SWAP_LOW = 0.10
+KILL_AFTER = 5         # seconds between asking an app to quit and killing it
+CALM_AFTER = 10        # seconds after closing an app before another may be chosen
+APP_OOM_SCORE = 600
+
+GERMAN = (os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES')
+          or os.environ.get('LANG') or '').startswith('de')
+
+
+def words(english, german):
+    return german if GERMAN else english
+
+
+def read(path, default=''):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+def full_pressure():
+    """% of the last ten seconds in which every task waited for memory"""
+    match = re.search(r'^full avg10=([\d.]+)', read(f'{PROC}/pressure/memory'), re.M)
+    return float(match.group(1)) if match else 0.0
+
+
+def memory():
+    """(available share of the memory, free share of swap; 1 without swap)"""
+    info = {}
+    for line in read(f'{PROC}/meminfo').splitlines():
+        key, _, value = line.partition(':')
+        info[key] = int(value.split()[0]) if value.split() else 0
+    total = info.get('MemTotal', 1) or 1
+    swap = info.get('SwapTotal', 0)
+    return info.get('MemAvailable', total) / total, (info.get('SwapFree', 0) / swap) if swap else 1.0
+
+
+def emergency():
+    available, swap_free = memory()
+    pressure = full_pressure()
+    urgent = ((pressure >= FULL_PRESSURE and available < PRESSED_AVAILABLE)
+              or (available <= AVAILABLE_LOW and swap_free <= SWAP_LOW))
+    return urgent, pressure, available
+
+
+def apps():
+    """[(bytes, group)] of the apps, the largest first"""
+    found = []
+    try:
+        names = os.listdir(APPS)
+    except OSError:
+        return found
+    for name in names:
+        if not APP_GROUP.match(name):
+            continue
+        path = os.path.join(APPS, name)
+        used = sum(int(read(os.path.join(path, f), '0').strip() or 0) for f in ('memory.current', 'memory.swap.current'))
+        found.append((used, name))
+    return sorted(found, reverse=True)
+
+
+def pids(group):
+    return [int(p) for p in read(os.path.join(APPS, group, 'cgroup.procs')).split() if p.isdigit()]
+
+
+def unescape(text):
+    return re.sub(r'\\x([0-9a-fA-F]{2})', lambda m: chr(int(m.group(1), 16)), text)
+
+
+def app_name(group):
+    """what the user calls it: the app's name from its launcher, else its largest program's"""
+    match = re.match(r'^app-(?:gnome-|flatpak-)?(.+?)(?:-\d+)?\.scope$', group)
+    if match and not group.startswith('vte-spawn-'):
+        desktop_id = unescape(match.group(1))
+        for candidate in (desktop_id + '.desktop', desktop_id.replace('-', '.') + '.desktop'):
+            try:
+                info = DesktopAppInfo.new(candidate)
+            except TypeError:
+                info = None
+            if info:
+                return info.get_name()
+    largest, name = -1, None
+    for pid in pids(group):
+        rss = re.search(r'^VmRSS:\s+(\d+)', read(f'{PROC}/{pid}/status'), re.M)
+        if rss and int(rss.group(1)) > largest:
+            largest, name = int(rss.group(1)), read(f'{PROC}/{pid}/comm').strip()
+    if name and group.startswith('vte-spawn-'):
+        return words(f'{name} (in the terminal)', f'{name} (im Terminal)')
+    return name or group
+
+
+def mark_apps():
+    """the apps' processes first for the kernel's OOM killer (raising one's own processes' score needs no rights)"""
+    for _, group in apps():
+        for pid in pids(group):
+            path = f'{PROC}/{pid}/oom_score_adj'
+            try:
+                if int(read(path, '0').strip() or 0) < APP_OOM_SCORE:
+                    with open(path, 'w') as f:
+                        f.write(str(APP_OOM_SCORE))
+            except (OSError, ValueError):
+                pass
+
+
+def notify(title, body):
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        bus.call_sync('org.freedesktop.Notifications', '/org/freedesktop/Notifications',
+                      'org.freedesktop.Notifications', 'Notify',
+                      GLib.Variant('(susssasa{sv}i)', ('Hoeen', 0, 'dialog-warning-symbolic', title, body, [],
+                                                      {'urgency': GLib.Variant('y', 2)}, -1)),
+                      None, Gio.DBusCallFlags.NONE, 5000, None)
+    except GLib.Error as error:
+        print(f'hoeen-guardd: no notification: {error.message}', file=sys.stderr)
+
+
+class Guard:
+    def __init__(self, dry_run=False):
+        self.dry_run = dry_run
+        self.looks = 0
+        self.asked = {}          # group → (when it was asked to quit, whether it was killed since)
+        self.last_mark = 0
+        self.last_action = -CALM_AFTER
+
+    def signal(self, group, sig):
+        print(f'hoeen-guardd: {sig} to {group}', flush=True)
+        if not self.dry_run:
+            subprocess.run(['systemctl', '--user', 'kill', '--kill-whom=all', f'--signal={sig}', group],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def look(self):
+        now = time.monotonic()
+        if now - self.last_mark > 10:
+            self.last_mark = now
+            mark_apps()
+
+        urgent, pressure, available = emergency()
+        self.looks = self.looks + 1 if urgent else 0
+        running = {group for _, group in apps()}
+        for group in list(self.asked):
+            if group not in running:
+                del self.asked[group]
+        if self.looks < EMERGENCY_LOOKS:
+            return GLib.SOURCE_CONTINUE
+
+        # still pressed: an app asked before that hasn't quit is killed; otherwise, after a calm while, the largest
+        # app is asked (one asked or killed before and still listed isn't chosen again)
+        for group, (asked, killed) in self.asked.items():
+            if not killed and now - asked >= KILL_AFTER:
+                self.signal(group, 'SIGKILL')
+                self.asked[group] = (now, True)
+                self.last_action = now
+                return GLib.SOURCE_CONTINUE
+        if any(not killed for _, killed in self.asked.values()) or now - self.last_action < CALM_AFTER:
+            return GLib.SOURCE_CONTINUE
+        candidates = [(used, group) for used, group in apps() if group not in self.asked]
+        if not candidates:
+            return GLib.SOURCE_CONTINUE
+        used, group = candidates[0]
+        name = app_name(group)
+        print(f'hoeen-guardd: memory pressure {pressure:.0f} %, {available:.0%} available: closing {name} '
+              f'({used / 2**30:.1f} GB)', flush=True)
+        self.signal(group, 'SIGTERM')
+        self.asked[group] = (now, False)
+        self.last_action = now
+        notify(words(f'“{name}” Was Closed', f'„{name}“ wurde beendet'),
+               words('The memory was full. Hoeen closed the app that needed the most, so everything else keeps '
+                     'running.',
+                     'Der Arbeitsspeicher war voll. Hoeen hat die App mit dem größten Bedarf geschlossen, damit alles '
+                     'andere weiterläuft.'))
+        return GLib.SOURCE_CONTINUE
+
+
+def status():
+    urgent, pressure, available = emergency()
+    _, swap_free = memory()
+    print(f'memory pressure (full, avg10): {pressure:.1f} %   available: {available:.0%}   swap free: {swap_free:.0%}'
+          f'   emergency: {"yes" if urgent else "no"}')
+    for used, group in apps()[:8]:
+        print(f'{used / 2**20:9.0f} MB  {app_name(group)}  [{group}]')
+
+
+def main():
+    if '--status' in sys.argv:
+        status()
+        return 0
+    guard = Guard(dry_run='--dry-run' in sys.argv)
+    loop = GLib.MainLoop()
+    GLib.timeout_add_seconds(INTERVAL, guard.look)
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, sig, lambda: (loop.quit(), GLib.SOURCE_REMOVE)[1])
+    loop.run()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

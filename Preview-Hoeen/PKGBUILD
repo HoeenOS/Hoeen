@@ -1,0 +1,38 @@
+# Local package for Preview Hoeen: pictures and PDFs for the Hoeen desktop, like macOS's Preview.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-preview
+_basever=1.0
+pkgver=1.0.20261119.1839
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Pictures and PDFs for the Hoeen desktop, like macOS's Preview"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject python-cairo glycin glycin-gtk4 poppler-glib fontconfig)
+optdepends=('tesseract: Live Text (the text in pictures)'
+            'tesseract-data-eng: Live Text in English'
+            'tesseract-data-deu: Live Text in German'
+            'sane: Import from Scanner'
+            'sane-airscan: scanners in the network, without drivers')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-preview"
+  install -Dm644 -t "$share/hoeenpreview" "$src"/hoeenpreview/*.py "$src"/hoeenpreview/style.css
+  cp -r --no-preserve=ownership "$src/hoeenpreview/icons" "$share/hoeenpreview/"
+  python -m compileall -q -d /usr/share/hoeen-preview/hoeenpreview "$share/hoeenpreview"
+
+  install -Dm755 "$src/hoeen-preview" "$pkgdir/usr/bin/hoeen-preview"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Preview.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Preview.desktop"
+}

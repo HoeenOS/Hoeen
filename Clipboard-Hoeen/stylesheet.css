@@ -1,0 +1,86 @@
+/* Clipboard Hoeen: the history as a glass card, like Glass Panel Hoeen's menus and dialogs */
+
+.clipboard-hoeen-card {
+  width: 420px;
+  padding: 12px;
+  spacing: 10px;
+  color: white;
+  border-radius: 24px;
+  background-color: rgba(28, 28, 30, 0.72);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+/* without the shell's blur behind it */
+.clipboard-hoeen-card.solid { background-color: rgba(28, 28, 30, 0.94); }
+
+.clipboard-hoeen-header { spacing: 8px; padding: 2px 4px 0 8px; }
+.clipboard-hoeen-title { font-weight: bold; font-size: 1.1em; }
+
+.clipboard-hoeen-clear {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+.clipboard-hoeen-clear:hover { background-color: rgba(255, 255, 255, 0.2); }
+.clipboard-hoeen-clear:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
+
+.clipboard-hoeen-search {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 9999px;
+  color: white;
+  caret-color: white;
+  selected-color: white;
+  selection-background-color: -st-accent-color;
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+.clipboard-hoeen-search:focus { box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.3); }
+.clipboard-hoeen-search StLabel.hint-text { color: rgba(255, 255, 255, 0.45); }
+.clipboard-hoeen-search-icon { icon-size: 16px; padding-right: 6px; color: rgba(255, 255, 255, 0.6); }
+
+.clipboard-hoeen-scroll { max-height: 470px; }
+.clipboard-hoeen-list { spacing: 6px; }
+
+.clipboard-hoeen-section {
+  padding: 4px 8px 0;
+  font-size: 0.8em;
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.clipboard-hoeen-row {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+.clipboard-hoeen-row:hover { background-color: rgba(255, 255, 255, 0.11); }
+
+.clipboard-hoeen-item {
+  padding: 9px 4px 8px 12px;
+  border-radius: 16px;
+  color: white;
+}
+.clipboard-hoeen-item:focus { box-shadow: inset 0 0 0 2px -st-accent-color; }
+.clipboard-hoeen-item:active { background-color: rgba(255, 255, 255, 0.08); }
+
+.clipboard-hoeen-text { font-size: 0.95em; }
+.clipboard-hoeen-picture { border-radius: 8px; }
+.clipboard-hoeen-meta { padding-top: 4px; font-size: 0.78em; color: rgba(255, 255, 255, 0.5); }
+
+.clipboard-hoeen-actions { padding: 6px 6px 6px 2px; spacing: 2px; }
+.clipboard-hoeen-action {
+  padding: 6px;
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.clipboard-hoeen-action:hover { color: white; background-color: rgba(255, 255, 255, 0.14); }
+.clipboard-hoeen-action.pinned { color: -st-accent-color; }
+
+.clipboard-hoeen-empty {
+  padding: 26px 16px 22px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.55);
+}

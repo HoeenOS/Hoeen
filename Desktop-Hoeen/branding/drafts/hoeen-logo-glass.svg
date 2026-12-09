@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hoeen OS: two glass discs in balance on a glass beam, the sea (blue) and the sun (orange), the pivot between
+     them; after the balance of Hoenn's sea and land -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sea" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#6fd6ff"/>
+      <stop offset="0.55" stop-color="#1a8cff"/>
+      <stop offset="1" stop-color="#0b4fc7"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#ffd25a"/>
+      <stop offset="0.5" stop-color="#ff9a2e"/>
+      <stop offset="1" stop-color="#f2522b"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#dfe6ee"/>
+      <stop offset="1" stop-color="#a3b1c2"/>
+    </linearGradient>
+    <linearGradient id="pivot" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#e4e9f0"/>
+      <stop offset="1" stop-color="#b4c0ce"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.36" cy="0.26" r="0.62">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.78" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.2"/>
+    </radialGradient>
+    <filter id="drop" x="-20%" y="-40%" width="140%" height="190%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dy="8"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#drop)">
+    <!-- the beam -->
+    <rect x="120" y="238" width="272" height="36" rx="18" fill="url(#glass)"/>
+    <rect x="121.5" y="239.5" width="269" height="33" rx="16.5" fill="none" stroke="#ffffff" stroke-opacity="0.8"
+          stroke-width="3"/>
+    <!-- the pivot: a glass diamond in the middle -->
+    <rect x="232" y="232" width="48" height="48" rx="10" transform="rotate(45 256 256)" fill="url(#pivot)"/>
+    <rect x="233.5" y="233.5" width="45" height="45" rx="8.5" transform="rotate(45 256 256)" fill="none"
+          stroke="#ffffff" stroke-opacity="0.9" stroke-width="3"/>
+    <!-- the sea -->
+    <circle cx="120" cy="256" r="88" fill="url(#sea)"/>
+    <circle cx="120" cy="256" r="88" fill="url(#shade)"/>
+    <circle cx="120" cy="256" r="88" fill="url(#shine)"/>
+    <circle cx="120" cy="256" r="52" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="3"/>
+    <circle cx="120" cy="256" r="86.5" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="3"/>
+    <!-- the sun -->
+    <circle cx="392" cy="256" r="88" fill="url(#sun)"/>
+    <circle cx="392" cy="256" r="88" fill="url(#shade)"/>
+    <circle cx="392" cy="256" r="88" fill="url(#shine)"/>
+    <circle cx="392" cy="256" r="52" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="3"/>
+    <circle cx="392" cy="256" r="86.5" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="3"/>
+  </g>
+</svg>

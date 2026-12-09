@@ -1,0 +1,5 @@
+# The boot and the shutdown show the splash (Hoeen's logo), not the kernel's and systemd's messages: quiet alone lets
+# systemd print its lines as soon as something takes a while (a program that is slow to quit at shutdown), before the
+# splash is there; no blinking cursor in between. bootc puts these on the kernel's command line when it installs or
+# updates the system
+kargs = ["rhgb", "quiet", "systemd.show_status=false", "vt.global_cursor_default=0"]

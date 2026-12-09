@@ -1,0 +1,687 @@
+/* Widgets Hoeen
+   Widgets: the dark glass of Glass Panel Hoeen's islands (rgba(28, 28, 30, 0.72) with an inner glow),
+   macOS widget proportions and corners. Dynamic Island: black, like the iPhone's.
+   St draws one box-shadow per element, so each rule has only one. */
+
+/* ---------- widget cards ---------- */
+
+.hoeen-widget {
+  background-color: rgba(28, 28, 30, 0.72);
+  border-radius: 22px;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+  padding: 14px 16px;
+  color: white;
+}
+
+.hoeen-widget:dragged {
+  box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.55);
+}
+
+.hoeen-widget-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.hoeen-widget-button StIcon { icon-size: 14px; }
+.hoeen-widget-button:hover { background-color: rgba(255, 255, 255, 0.2); }
+.hoeen-widget-button:active { background-color: rgba(255, 255, 255, 0.28); }
+.hoeen-widget-button:insensitive { color: rgba(255, 255, 255, 0.3); }
+
+.hoeen-widget-button.flat { background-color: transparent; }
+.hoeen-widget-button.flat:hover { background-color: rgba(255, 255, 255, 0.12); }
+
+.hoeen-widget-button-primary { background-color: #ff9500; }
+.hoeen-widget-button-primary:hover { background-color: #ffa526; }
+.hoeen-widget-button-primary:active { background-color: #e08400; }
+
+.hoeen-widget-pill {
+  padding: 4px 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.hoeen-widget-pill:hover { background-color: rgba(255, 255, 255, 0.24); }
+
+.hoeen-widget-message { spacing: 8px; }
+.hoeen-widget-message-icon { icon-size: 28px; color: rgba(255, 255, 255, 0.6); }
+.hoeen-widget-message-text { font-size: 13px; color: rgba(255, 255, 255, 0.8); text-align: center; }
+
+/* ---------- weather ---------- */
+
+.hoeen-weather-place { spacing: 4px; }
+.hoeen-weather-place-name { font-size: 13px; font-weight: 700; }
+.hoeen-weather-place-icon { icon-size: 10px; margin-top: 3px; }
+.hoeen-weather-temperature { font-size: 40px; font-weight: 300; font-feature-settings: "tnum"; }
+.hoeen-weather-icon { icon-size: 22px; margin-bottom: 4px; }
+.hoeen-weather-condition { font-size: 13px; font-weight: 600; }
+.hoeen-weather-range { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+
+.hoeen-weather-hours { padding-top: 6px; }
+.hoeen-weather-hour { spacing: 3px; }
+.hoeen-weather-hour-time { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
+.hoeen-weather-hour-icon { icon-size: 16px; }
+.hoeen-weather-hour-temperature { font-size: 12px; font-weight: 600; }
+
+.hoeen-widget-small .hoeen-weather-temperature { font-size: 34px; }
+.hoeen-widget-small .hoeen-weather-icon { icon-size: 18px; margin-bottom: 2px; }
+.hoeen-weather-separator { height: 1px; margin: 8px 0 4px; background-color: rgba(255, 255, 255, 0.15); }
+.hoeen-weather-day { spacing: 10px; }
+.hoeen-weather-day-name { font-size: 13px; font-weight: 600; width: 52px; }
+.hoeen-weather-day-icon { icon-size: 16px; width: 22px; }
+.hoeen-weather-day-low { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.55); width: 32px; text-align: right; }
+.hoeen-weather-day-high { font-size: 13px; font-weight: 600; width: 32px; text-align: right; }
+.hoeen-weather-day-bar { height: 5px; }
+
+.hoeen-tone-sun { color: #ffcc00; }
+.hoeen-tone-moon { color: #e5e5ea; }
+.hoeen-tone-cloud { color: #e5e5ea; }
+.hoeen-tone-rain { color: #64d2ff; }
+.hoeen-tone-snow { color: #ffffff; }
+.hoeen-tone-storm { color: #ffd60a; }
+
+/* ---------- calendar ---------- */
+
+.hoeen-calendar-month {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #ff453a;
+  padding: 0 0 4px 2px;
+}
+
+.hoeen-calendar-weekday { font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, 0.5); padding-bottom: 2px; }
+
+.hoeen-calendar-day {
+  font-size: 10px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  min-width: 17px;
+  min-height: 17px;
+  text-align: center;
+}
+
+.hoeen-calendar-weekend { color: rgba(255, 255, 255, 0.55); }
+
+.hoeen-calendar-medium { spacing: 16px; }
+.hoeen-calendar-today-box { width: 112px; }
+.hoeen-calendar-weekday-name { font-size: 11px; font-weight: 700; color: #ff453a; }
+.hoeen-calendar-big-day { font-size: 34px; font-weight: 300; font-feature-settings: "tnum"; margin-bottom: 4px; }
+
+/* a dot under days with events (large) */
+.hoeen-calendar-cell { spacing: 1px; }
+.hoeen-calendar-dot { width: 4px; height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.55); }
+
+/* what comes next */
+.hoeen-calendar-upcoming { spacing: 5px; }
+.hoeen-calendar-upcoming-large { margin-top: 10px; spacing: 6px; }
+.hoeen-calendar-event { spacing: 7px; }
+.hoeen-calendar-event-bar { width: 3px; border-radius: 2px; }
+.hoeen-calendar-event-title { font-size: 12px; font-weight: 600; }
+.hoeen-calendar-event-time { font-size: 11px; color: rgba(255, 255, 255, 0.6); font-feature-settings: "tnum"; }
+.hoeen-calendar-no-events { font-size: 11px; color: rgba(255, 255, 255, 0.5); }
+
+.hoeen-calendar-header { spacing: 6px; }
+.hoeen-widget-large .hoeen-calendar-month { font-size: 17px; letter-spacing: 0; padding: 2px 0 10px 4px; }
+.hoeen-calendar-year { font-size: 17px; font-weight: 700; color: rgba(255, 255, 255, 0.55); padding-top: 2px; }
+.hoeen-widget-large .hoeen-calendar-weekday { font-size: 11px; padding-bottom: 6px; }
+.hoeen-widget-large .hoeen-calendar-day { font-size: 14px; min-width: 26px; min-height: 26px; }
+
+.hoeen-calendar-today {
+  color: white;
+  font-weight: 800;
+  background-color: #ff453a;
+  border-radius: 9999px;
+}
+
+/* ---------- timer ---------- */
+
+.hoeen-timer-ring { width: 92px; height: 92px; }
+.hoeen-timer-time { font-size: 20px; font-weight: 600; font-feature-settings: "tnum"; }
+.hoeen-timer-buttons { spacing: 12px; padding-top: 6px; }
+.hoeen-timer-medium { spacing: 16px; }
+.hoeen-widget-medium .hoeen-timer-ring { width: 128px; height: 128px; }
+.hoeen-widget-medium .hoeen-timer-time { font-size: 24px; }
+.hoeen-timer-side { spacing: 6px; }
+.hoeen-timer-preset { padding: 5px 0; font-size: 11px; }
+
+/* ---------- alarms (Clock Hoeen) ---------- */
+
+.hoeen-alarms-header { spacing: 5px; }
+.hoeen-alarms-header-icon { icon-size: 13px; color: #ff9500; }
+.hoeen-alarms-header-text { font-size: 11px; font-weight: 700; color: #ff9500; }
+.hoeen-alarms-big-time { font-size: 36px; font-weight: 300; font-feature-settings: "tnum"; }
+.hoeen-alarms-what { font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+.hoeen-alarms-until { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
+.hoeen-alarms-bottom { margin-top: 6px; }
+.hoeen-alarms-time.hoeen-alarms-off,
+.hoeen-alarms-big-time.hoeen-alarms-off,
+.hoeen-alarms-what.hoeen-alarms-off { color: rgba(255, 255, 255, 0.4); }
+.hoeen-alarms-list { spacing: 2px; }
+.hoeen-alarms-list .hoeen-alarms-header { margin-bottom: 4px; }
+.hoeen-alarms-row { spacing: 10px; padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.hoeen-alarms-time { font-size: 22px; font-weight: 300; font-feature-settings: "tnum"; min-width: 62px; }
+.hoeen-alarms-list-large .hoeen-alarms-row { padding: 9px 0; }
+.hoeen-alarms-list-large .hoeen-alarms-time { font-size: 28px; min-width: 80px; }
+
+/* an on/off switch like the iPhone's */
+.hoeen-switch { width: 36px; height: 22px; border-radius: 11px; padding: 2px; background-color: rgba(255, 255, 255, 0.2); }
+.hoeen-switch:checked { background-color: #30d158; }
+.hoeen-switch:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+.hoeen-switch-knob { width: 18px; height: 18px; border-radius: 9px; background-color: white; }
+
+/* ---------- world clock (Clock Hoeen) ---------- */
+
+.hoeen-world-cell { spacing: 3px; }
+.hoeen-world-face { width: 92px; height: 92px; margin-bottom: 3px; }
+.hoeen-world-medium .hoeen-world-face { width: 62px; height: 62px; }
+.hoeen-world-name { font-size: 12px; font-weight: 700; }
+.hoeen-world-offset { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
+.hoeen-world-list { spacing: 8px; }
+.hoeen-world-row { spacing: 12px; }
+.hoeen-world-face-row { width: 40px; height: 40px; }
+.hoeen-world-list .hoeen-world-name { font-size: 14px; }
+.hoeen-world-time { font-size: 22px; font-weight: 300; font-feature-settings: "tnum"; }
+
+/* ---------- reminders (Reminders Hoeen) ---------- */
+
+.hoeen-reminders { spacing: 4px; }
+.hoeen-reminders-header { margin-bottom: 4px; spacing: 8px; }
+.hoeen-reminders-title { font-size: 15px; font-weight: 700; }
+.hoeen-reminders-count { font-size: 24px; font-weight: 700; font-feature-settings: "tnum"; }
+.hoeen-reminders-row { spacing: 8px; padding: 2px 0; }
+.hoeen-reminders-check {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 1.5px solid #0a84ff;
+  margin-top: 1px;
+}
+.hoeen-reminders-check:hover { background-color: rgba(255, 255, 255, 0.12); }
+.hoeen-reminders-name { font-size: 13px; }
+.hoeen-reminders-due { font-size: 11px; color: rgba(255, 255, 255, 0.55); font-feature-settings: "tnum"; }
+.hoeen-reminders-medium .hoeen-reminders-due { margin-left: 8px; }
+.hoeen-reminders-overdue { color: #ff453a; }
+.hoeen-reminders-flag { icon-size: 12px; color: #ff9f0a; }
+.hoeen-reminders-none { font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+
+/* notes (Notes Hoeen): the folder's name in Notes' yellow, the note, its checklist's circles */
+.hoeen-notes { spacing: 3px; }
+.hoeen-notes-band { spacing: 6px; margin-bottom: 4px; }
+.hoeen-notes-band-icon { icon-size: 14px; color: #ffd60a; }
+.hoeen-notes-folder { font-size: 13px; font-weight: 700; color: #ffd60a; }
+.hoeen-notes-title { font-size: 15px; font-weight: 700; }
+.hoeen-notes-date { font-size: 11px; color: rgba(255, 255, 255, 0.5); margin-bottom: 2px; }
+.hoeen-notes-row { spacing: 6px; }
+.hoeen-notes-line { font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+.hoeen-notes-heading { font-weight: 700; color: #ffffff; }
+.hoeen-notes-done { color: rgba(255, 255, 255, 0.45); }
+.hoeen-notes-circle { width: 10px; height: 10px; border-radius: 6px; border: 1.5px solid #ffd60a; }
+.hoeen-notes-circle-done { background-color: #ffd60a; }
+.hoeen-notes-none { font-size: 13px; color: rgba(255, 255, 255, 0.5); }
+.hoeen-notes-item-button { border-radius: 8px; padding: 3px 4px; }
+.hoeen-notes-item-button:hover { background-color: rgba(255, 255, 255, 0.08); }
+.hoeen-notes-item-title { font-size: 13px; font-weight: 700; }
+.hoeen-notes-item-detail { font-size: 11px; color: rgba(255, 255, 255, 0.55); }
+
+/* ---------- music ---------- */
+
+.hoeen-music { spacing: 14px; }
+
+.hoeen-music-cover {
+  width: 112px;
+  height: 112px;
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.1);
+  background-size: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.hoeen-music-cover-icon { icon-size: 40px; color: rgba(255, 255, 255, 0.5); }
+.hoeen-music-info { spacing: 1px; }
+.hoeen-music-app { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.5); }
+.hoeen-music-title { font-size: 15px; font-weight: 700; }
+.hoeen-music-artist { font-size: 13px; color: rgba(255, 255, 255, 0.65); }
+.hoeen-music-progress { spacing: 3px; padding-top: 8px; }
+.hoeen-music-track { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.18); }
+.hoeen-music-fill { height: 4px; border-radius: 2px; background-color: white; }
+.hoeen-music-time { font-size: 10px; font-weight: 600; font-feature-settings: "tnum"; color: rgba(255, 255, 255, 0.5); }
+.hoeen-music-controls { spacing: 6px; padding-top: 2px; }
+.hoeen-music-play StIcon { icon-size: 18px; }
+
+.hoeen-widget-small .hoeen-music-cover { width: 72px; height: 72px; border-radius: 12px; }
+.hoeen-widget-small .hoeen-music-title { font-size: 13px; }
+.hoeen-widget-small .hoeen-music-artist { font-size: 12px; }
+
+.hoeen-music-large { spacing: 10px; }
+.hoeen-widget-large .hoeen-music-cover { width: 148px; height: 148px; border-radius: 16px; }
+.hoeen-widget-large .hoeen-music-cover-icon { icon-size: 52px; }
+.hoeen-widget-large .hoeen-music-title { font-size: 17px; }
+.hoeen-widget-large .hoeen-music-artist { font-size: 14px; }
+.hoeen-widget-large .hoeen-music-controls { spacing: 28px; }
+.hoeen-widget-large .hoeen-widget-button { width: 40px; height: 40px; }
+.hoeen-widget-large .hoeen-music-controls StIcon { icon-size: 18px; }
+.hoeen-widget-large .hoeen-music-play StIcon { icon-size: 26px; }
+
+/* ---------- Vitals ---------- */
+
+.hoeen-vitals-row { spacing: 6px; }
+.hoeen-vitals-icon { icon-size: 14px; }
+.hoeen-vitals-name { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.65); }
+.hoeen-vitals-value { font-size: 12px; font-weight: 700; font-feature-settings: "tnum"; color: white; }
+
+.hoeen-vitals-list .hoeen-vitals-name { font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+
+.hoeen-vitals-rings .hoeen-vitals-cell { spacing: 1px; }
+.hoeen-vitals-rings .hoeen-vitals-name { font-size: 9px; }
+.hoeen-vitals-rings .hoeen-vitals-value { font-size: 11px; }
+.hoeen-vitals-ring { width: 38px; height: 38px; }
+.hoeen-vitals-rings .hoeen-vitals-icon { icon-size: 14px; }
+.hoeen-widget-medium .hoeen-vitals-ring { width: 56px; height: 56px; }
+.hoeen-widget-large .hoeen-vitals-ring { width: 64px; height: 64px; }
+.hoeen-widget-medium .hoeen-vitals-rings .hoeen-vitals-icon,
+.hoeen-widget-large .hoeen-vitals-rings .hoeen-vitals-icon { icon-size: 20px; }
+.hoeen-widget-medium .hoeen-vitals-rings .hoeen-vitals-cell,
+.hoeen-widget-large .hoeen-vitals-rings .hoeen-vitals-cell { spacing: 3px; }
+.hoeen-widget-medium .hoeen-vitals-rings .hoeen-vitals-value,
+.hoeen-widget-large .hoeen-vitals-rings .hoeen-vitals-value { font-size: 13px; }
+.hoeen-widget-medium .hoeen-vitals-rings .hoeen-vitals-name,
+.hoeen-widget-large .hoeen-vitals-rings .hoeen-vitals-name { font-size: 10px; }
+
+.hoeen-vitals-bar { height: 6px; margin-top: 5px; }
+.hoeen-vitals-graph { margin-top: 4px; }
+
+.hoeen-vitals-numbers .hoeen-vitals-cell { spacing: 2px; }
+.hoeen-vitals-big { font-size: 26px; font-weight: 300; }
+.hoeen-widget-large .hoeen-vitals-big { font-size: 32px; }
+
+/* ---------- batteries ---------- */
+
+.hoeen-batteries-cell { spacing: 3px; }
+.hoeen-batteries-ring { width: 42px; height: 42px; }
+.hoeen-batteries-icon { icon-size: 16px; }
+.hoeen-batteries-level-box { spacing: 3px; }
+.hoeen-batteries-value { font-size: 13px; font-weight: 700; font-feature-settings: "tnum"; color: white; }
+.hoeen-batteries-name { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.65); }
+.hoeen-bolt.hoeen-batteries-bolt { width: 7px; height: 11px; }
+.hoeen-batteries-value.hoeen-batteries-charging,
+.hoeen-batteries-bolt.hoeen-batteries-charging,
+.hoeen-batteries-part.hoeen-batteries-charging { color: #30d158; }
+.hoeen-batteries-value.hoeen-batteries-low,
+.hoeen-batteries-part.hoeen-batteries-low { color: #ff453a; }
+
+.hoeen-batteries-single .hoeen-batteries-ring { width: 84px; height: 84px; }
+.hoeen-batteries-single .hoeen-batteries-icon { icon-size: 30px; }
+.hoeen-batteries-single .hoeen-batteries-cell { spacing: 4px; }
+.hoeen-batteries-single .hoeen-batteries-value { font-size: 17px; }
+.hoeen-widget-medium .hoeen-batteries-ring { width: 60px; height: 60px; }
+.hoeen-widget-medium .hoeen-batteries-icon { icon-size: 22px; }
+.hoeen-widget-medium .hoeen-batteries-cell { spacing: 4px; }
+
+.hoeen-batteries-list { spacing: 8px; }
+.hoeen-batteries-row { spacing: 10px; }
+.hoeen-batteries-list .hoeen-batteries-ring { width: 38px; height: 38px; }
+.hoeen-batteries-list .hoeen-batteries-name { font-size: 13px; color: white; }
+.hoeen-batteries-list .hoeen-batteries-value { font-size: 15px; }
+.hoeen-batteries-parts { spacing: 8px; }
+.hoeen-batteries-part { font-size: 11px; font-weight: 600; font-feature-settings: "tnum"; color: rgba(255, 255, 255, 0.6); }
+
+/* ---------- editing ---------- */
+
+.hoeen-widget-remove {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  color: white;
+  background-color: rgba(88, 88, 92, 0.96);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.hoeen-widget-remove StIcon { icon-size: 12px; }
+.hoeen-widget-remove:hover { background-color: rgba(110, 110, 115, 0.98); }
+.hoeen-widget-resize { width: 30px; height: 30px; }
+
+.hoeen-widgets-drop {
+  border-radius: 22px;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.hoeen-widgets-gallery {
+  spacing: 20px;
+  padding: 16px 20px;
+  border-radius: 28px;
+  color: white;
+  background-color: rgba(28, 28, 30, 0.86);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+.hoeen-widgets-gallery-title { width: 210px; spacing: 4px; }
+.hoeen-widgets-gallery-heading { font-size: 17px; font-weight: 700; }
+.hoeen-widgets-gallery-hint { font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.hoeen-widgets-gallery-tiles { spacing: 6px; }
+
+.hoeen-widgets-gallery-tile { padding: 8px; border-radius: 16px; color: white; }
+.hoeen-widgets-gallery-tile:hover { background-color: rgba(255, 255, 255, 0.1); }
+.hoeen-widgets-gallery-tile:active { background-color: rgba(255, 255, 255, 0.16); }
+.hoeen-widgets-gallery-tile:shown { color: rgba(255, 255, 255, 0.5); }
+.hoeen-widgets-gallery-tile-box { spacing: 6px; width: 76px; }
+
+.hoeen-widgets-gallery-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: white;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.hoeen-widgets-gallery-icon StIcon { icon-size: 26px; }
+.hoeen-widgets-gallery-tile:shown .hoeen-widgets-gallery-icon { opacity: 0.5; }
+.hoeen-widgets-gallery-icon-weather { background-gradient-start: #4aa8ff; background-gradient-end: #1f6fe5; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-clock { background-color: #3a3a3c; }
+.hoeen-widgets-gallery-icon-calendar { background-gradient-start: #ff6b5e; background-gradient-end: #e5332a; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-music { background-gradient-start: #ff5a7a; background-gradient-end: #e5254b; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-vitals { background-gradient-start: #7d7aff; background-gradient-end: #4b48d6; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-timer { background-gradient-start: #ffb340; background-gradient-end: #ff8a00; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-alarms { background-gradient-start: #ff8a5c; background-gradient-end: #f0532d; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-worldclock { background-gradient-start: #5ac8fa; background-gradient-end: #1d8fe0; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-reminders { background-gradient-start: #4aa8ff; background-gradient-end: #0a6fe0; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-notes { background-gradient-start: #ffd60a; background-gradient-end: #f5b400; background-gradient-direction: vertical; }
+.hoeen-widgets-gallery-icon-batteries { background-gradient-start: #5ee27a; background-gradient-end: #28b14a; background-gradient-direction: vertical; }
+
+.hoeen-widgets-gallery-badge {
+  icon-size: 12px;
+  padding: 3px;
+  border-radius: 9999px;
+  color: white;
+  background-color: #30d158;
+}
+
+.hoeen-widgets-gallery-name { font-size: 11px; font-weight: 600; }
+
+.hoeen-widgets-gallery-done {
+  padding: 8px 22px;
+  border-radius: 9999px;
+  font-weight: 700;
+  color: white;
+  background-color: #0a84ff;
+}
+
+.hoeen-widgets-gallery-done:hover { background-color: #2a95ff; }
+.hoeen-widgets-gallery-done:active { background-color: #0070e0; }
+
+/* ---------- Dynamic Island ---------- */
+
+#panel #panelCenter.hoeen-island,
+#panel.glass-panel #panelCenter.hoeen-island {
+  background-color: rgba(0, 0, 0, 0.94);
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition-duration: 300ms;
+}
+
+.hoeen-island-side { padding: 0 6px; }
+.hoeen-island-leading { padding-left: 8px; }
+.hoeen-island-trailing { padding-right: 10px; }
+
+.hoeen-island-cover {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.18);
+  background-size: cover;
+}
+
+.hoeen-island-timer-icon { icon-size: 14px; color: #ff9f0a; }
+
+/* drawn: four bars 3 px wide with round ends, 2 px apart */
+.hoeen-island-bars {
+  width: 18px;
+  height: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* a notice: a symbol on the left, a few words (and a small symbol) on the right */
+.hoeen-island-notice { spacing: 4px; }
+.hoeen-island-notice-icon { icon-size: 15px; color: white; }
+.hoeen-island-notice-badge { icon-size: 13px; color: white; }
+.hoeen-island-notice-label {
+  font-size: 13px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+  color: white;
+  max-width: 160px;
+}
+.hoeen-island-notice-charging { color: #30d158; }
+.hoeen-island-notice-icon.hoeen-island-notice-charging { color: white; }
+.hoeen-island-notice-low { color: #ff453a; }
+.hoeen-island-notice-airshare { color: #0a84ff; }
+.hoeen-island-notice-label.hoeen-island-notice-airshare { color: white; }
+.hoeen-island-notice-done { color: #30d158; }
+.hoeen-island-notice-failed { color: rgba(255, 255, 255, 0.6); }
+.hoeen-island-notice-headphones { color: white; }
+
+.hoeen-island-countdown {
+  font-size: 13px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+  color: #ff9f0a;
+}
+
+.hoeen-island-done { color: #ffd60a; }
+
+.hoeen-island-card {
+  width: 380px;
+  padding: 16px 18px;
+  spacing: 14px;
+  border-radius: 30px;
+  color: white;
+  background-color: rgba(0, 0, 0, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.hoeen-island-music { spacing: 12px; }
+.hoeen-island-music-top { spacing: 12px; }
+
+.hoeen-island-card-cover {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.12);
+  background-size: cover;
+}
+
+.hoeen-island-card-cover-icon { icon-size: 24px; color: rgba(255, 255, 255, 0.5); }
+.hoeen-island-title { font-size: 15px; font-weight: 700; }
+.hoeen-island-artist { font-size: 13px; color: rgba(255, 255, 255, 0.6); }
+.hoeen-island-app-icon { icon-size: 18px; }
+.hoeen-island-progress { spacing: 8px; }
+.hoeen-island-time { font-size: 10px; font-weight: 600; font-feature-settings: "tnum"; color: rgba(255, 255, 255, 0.5); }
+.hoeen-island-track { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.2); }
+.hoeen-island-fill { height: 4px; border-radius: 2px; background-color: white; }
+.hoeen-island-controls { spacing: 24px; }
+
+.hoeen-island-button {
+  padding: 8px;
+  border-radius: 9999px;
+  color: white;
+  background-color: transparent;
+}
+
+.hoeen-island-button StIcon { icon-size: 20px; }
+.hoeen-island-button:hover { background-color: rgba(255, 255, 255, 0.12); }
+.hoeen-island-button:active { background-color: rgba(255, 255, 255, 0.2); }
+.hoeen-island-button:insensitive { color: rgba(255, 255, 255, 0.3); }
+.hoeen-island-play StIcon { icon-size: 28px; }
+
+.hoeen-island-timer { spacing: 10px; }
+.hoeen-island-card-timer-icon { icon-size: 22px; color: #ff9f0a; }
+.hoeen-island-timer-label { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.6); }
+.hoeen-island-timer-time { font-size: 26px; font-weight: 600; font-feature-settings: "tnum"; color: #ff9f0a; }
+.hoeen-island-timer-pause { color: #ff9f0a; background-color: rgba(255, 159, 10, 0.22); }
+.hoeen-island-timer-pause:hover { background-color: rgba(255, 159, 10, 0.32); }
+.hoeen-island-timer-stop { background-color: rgba(255, 255, 255, 0.12); }
+
+/* a transfer coming in */
+.hoeen-island-transfer { spacing: 12px; }
+.hoeen-island-transfer-top { spacing: 12px; }
+.hoeen-island-transfer-icon { icon-size: 26px; color: #0a84ff; }
+.hoeen-island-answer { spacing: 8px; }
+.hoeen-island-pill {
+  padding: 6px 16px;
+  border-radius: 9999px;
+  font-weight: 600;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.hoeen-island-pill:hover { background-color: rgba(255, 255, 255, 0.22); }
+.hoeen-island-pill-accept { background-color: #0a84ff; }
+.hoeen-island-pill-accept:hover { background-color: #2a95ff; }
+
+/* headphones that connected: left, right and case */
+.hoeen-island-headphones { spacing: 14px; }
+.hoeen-island-headphones-icon { icon-size: 26px; color: white; }
+.hoeen-island-parts { spacing: 8px; }
+.hoeen-island-part { spacing: 5px; }
+.hoeen-island-part-value { font-size: 15px; font-weight: 700; font-feature-settings: "tnum"; }
+.hoeen-island-part-track {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+.hoeen-island-part-fill { height: 5px; border-radius: 3px; background-color: white; }
+.hoeen-island-part-charging { background-color: #30d158; }
+.hoeen-island-part-low { background-color: #ff453a; }
+.hoeen-island-part-name { font-size: 11px; color: rgba(255, 255, 255, 0.6); }
+
+/* ---------- the battery bubble beside the top bar's left island (glass like the islands) ---------- */
+
+.hoeen-battery-island {
+  background-color: rgba(28, 28, 30, 0.72);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+  border-radius: 9999px;
+  padding: 0 12px;
+  color: white;
+  font-weight: bold;
+  font-feature-settings: "tnum";
+}
+
+.hoeen-battery-island:hover { background-color: rgba(58, 58, 60, 0.76); }
+.hoeen-battery-island:active,
+.hoeen-battery-island:checked { background-color: rgba(72, 72, 74, 0.8); }
+.hoeen-battery-island:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+
+.hoeen-battery-island-box { spacing: 12px; }
+.hoeen-battery-item { spacing: 4px; }
+.hoeen-battery-icon { icon-size: 16px; }
+.hoeen-bolt.hoeen-battery-bolt { width: 7px; height: 11px; }
+.hoeen-battery-level.hoeen-battery-charging,
+.hoeen-battery-bolt.hoeen-battery-charging,
+.hoeen-battery-row-level.hoeen-battery-charging { color: #30d158; }
+.hoeen-battery-level.hoeen-battery-low,
+.hoeen-battery-row-level.hoeen-battery-low { color: #ff453a; }
+
+/* its card */
+.hoeen-battery-menu { min-width: 300px; }
+/* rows that can't be clicked are drawn insensitive in menus: these are only there to be read */
+.popup-menu-item.hoeen-battery-row,
+.popup-menu-item.hoeen-battery-row:insensitive { spacing: 10px; color: white; }
+.hoeen-battery-row-part { padding-left: 38px; }
+.hoeen-battery-row-icon { icon-size: 16px; }
+.hoeen-battery-row-part .hoeen-battery-row-icon { icon-size: 14px; }
+.hoeen-battery-row-part .hoeen-battery-row-name { color: rgba(255, 255, 255, 0.7); }
+.hoeen-battery-track { width: 64px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.15); }
+.hoeen-battery-fill { height: 6px; border-radius: 3px; background-color: white; }
+.hoeen-battery-fill.hoeen-battery-charging { background-color: #30d158; }
+.hoeen-battery-fill.hoeen-battery-low { background-color: #ff453a; }
+.hoeen-battery-row-level-box { min-width: 50px; spacing: 3px; }
+.hoeen-battery-row-level { font-feature-settings: "tnum"; text-align: right; }
+
+/* ---------- app icons on the desktop (icons.js): like macOS's desktop, a grey box around the selected icon and
+   its name on an accent colored pill; icons.js counts on the image's padding (4px) and the spacing (2px) ---------- */
+
+.hoeen-desktop-icon {
+  spacing: 2px;
+  padding: 0 2px;
+}
+
+.hoeen-desktop-icon-image {
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.hoeen-desktop-icon:hover .hoeen-desktop-icon-image { background-color: rgba(255, 255, 255, 0.08); }
+.hoeen-desktop-icon:selected .hoeen-desktop-icon-image {
+  background-color: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.hoeen-desktop-icon-label {
+  padding: 1px 4px;
+  border-radius: 6px;
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+.hoeen-desktop-icons-large .hoeen-desktop-icon-label { font-size: 13px; }
+.hoeen-desktop-icons-small .hoeen-desktop-icon-label { font-size: 11px; }
+
+/* a name cut short, in full while pointed at: over the icons below it */
+.hoeen-desktop-icon-label:expanded { background-color: rgba(0, 0, 0, 0.55); }
+
+.hoeen-desktop-icon:selected .hoeen-desktop-icon-label {
+  background-color: -st-accent-color;
+  text-shadow: none;
+}
+
+/* a folder an icon is dragged onto */
+.hoeen-desktop-icon:drop .hoeen-desktop-icon-image {
+  background-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+/* New Folder, Rename (icons.js): the name, and what went wrong */
+.hoeen-name-dialog-entry { width: 360px; margin-top: 4px; }
+.hoeen-name-dialog-error { margin-top: 8px; color: #ff6b6b; max-width: 360px; }
+
+/* an untrusted launcher: what it runs */
+.hoeen-trust-dialog-command {
+  max-width: 420px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: rgba(0, 0, 0, 0.25);
+  font-family: monospace;
+  font-size: 10pt;
+}
+
+.hoeen-desktop-icon-drop {
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+}
+
+/* the selection box a drag over the empty desktop draws (icons.js): see-through, with a light edge, like macOS's; the
+   corners as round as Files' (its RUBBERBAND_CSS draws the same box) */
+.hoeen-desktop-band {
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Add App Icon… (icons.js): a list of every app with a search field, in the glass of the shell's dialogs */
+.hoeen-app-picker-title { font-size: 15pt; font-weight: bold; margin-bottom: 12px; }
+.hoeen-app-picker-search { width: 380px; margin-bottom: 10px; }
+.hoeen-app-picker-scroll { height: 360px; width: 380px; }
+.hoeen-app-picker-row { padding: 6px 10px; border-radius: 10px; }
+.hoeen-app-picker-row:hover, .hoeen-app-picker-row:focus { background-color: rgba(255, 255, 255, 0.12); }
+.hoeen-app-picker-row-box { spacing: 12px; }
+.hoeen-app-picker-note { color: rgba(255, 255, 255, 0.5); font-size: 10pt; }

@@ -1,0 +1,35 @@
+# Local package for Epic Games Hoeen: Epic's own launcher for Linux (fetched from Epic at the first start), started like
+# one of Hoeen's apps, and Fortnite's anti-cheat set up with a button. Built and installed by install.sh, or
+# ../build-repo.sh.
+
+pkgname=hoeen-epic
+_basever=1.0
+pkgver=1.0.20261207.0301
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Epic Games for the Hoeen desktop: Epic's own Linux launcher, installed from Epic, and Fortnite's anti-cheat set up with a button"
+arch=(any)
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject fuse3)
+optdepends=('rpm-ostree: the anti-cheat button (Hoeen'\''s Fedora image)')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-epic"
+  install -Dm644 -t "$share/hoeenepic" "$src"/hoeenepic/*.py
+  python -m compileall -q -d /usr/share/hoeen-epic/hoeenepic "$share/hoeenepic"
+
+  install -Dm755 "$src/hoeen-epic" "$pkgdir/usr/bin/hoeen-epic"
+  install -Dm644 "$src/data/io.github.rettungsreifen.EpicGames.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.EpicGames.desktop"
+  install -Dm644 "$src/data/icons/hicolor/scalable/apps/io.github.rettungsreifen.EpicGames.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.rettungsreifen.EpicGames.svg"
+}

@@ -1,0 +1,35 @@
+# Local package for Fusion Hoeen: push the tiles together, equal numbers become one.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-fusion
+_basever=1.0
+pkgver=1.0.20261116.1238
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Fusion for the Hoeen desktop: push the tiles together, equal numbers become one"
+arch=(any)
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-cairo python-gobject)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-fusion"
+  install -Dm644 -t "$share/hoeenfusion" "$src"/hoeenfusion/*.py "$src"/hoeenfusion/style.css
+  install -Dm644 -t "$share/hoeenfusion/icons/hicolor/scalable/apps" \
+    "$src"/hoeenfusion/icons/hicolor/scalable/apps/*.svg
+  python -m compileall -q -d /usr/share/hoeen-fusion/hoeenfusion "$share/hoeenfusion"
+
+  install -Dm755 "$src/hoeen-fusion" "$pkgdir/usr/bin/hoeen-fusion"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Fusion.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Fusion.desktop"
+  install -Dm644 "$src/data/icons/hicolor/scalable/apps/io.github.rettungsreifen.Fusion.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.rettungsreifen.Fusion.svg"
+}

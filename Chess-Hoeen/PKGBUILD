@@ -1,0 +1,40 @@
+# Local package for Chess Hoeen: chess against the computer (Stockfish) or someone at the same computer.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-chess
+_basever=1.2
+pkgver=1.2.20261117.0817
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Chess for the Hoeen desktop: against the computer (Stockfish, 400 Elo to full strength) or someone beside you, with clocks and a game analysis"
+arch=(any)
+license=(GPL-3.0-or-later GPL-2.0-or-later Apache-2.0 MIT CC0-1.0 CC-BY-4.0)
+depends=(gtk4 libadwaita librsvg python python-cairo python-gobject gsound)
+optdepends=('stockfish: the computer opponent (on Arch from the AUR; Hoeen OS has it)')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-chess"
+  install -Dm644 -t "$share/hoeenchess" "$src"/hoeenchess/*.py "$src"/hoeenchess/style.css
+  install -Dm644 -t "$share/hoeenchess/pieces" "$src"/hoeenchess/pieces/LICENSES.md
+  local set
+  for set in "$src"/hoeenchess/pieces/*/; do
+    install -Dm644 -t "$share/hoeenchess/pieces/$(basename "$set")" "$set"*.svg
+  done
+  install -Dm644 -t "$share/hoeenchess/sounds" "$src"/hoeenchess/sounds/*.ogg
+  install -Dm644 -t "$share/hoeenchess/icons/hicolor/scalable/actions" \
+    "$src"/hoeenchess/icons/hicolor/scalable/actions/*.svg
+  python -m compileall -q -d /usr/share/hoeen-chess/hoeenchess "$share/hoeenchess"
+
+  install -Dm755 "$src/hoeen-chess" "$pkgdir/usr/bin/hoeen-chess"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Chess.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Chess.desktop"
+}

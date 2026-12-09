@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+# Hoeen storage: what fills the disk, for GNOME Settings' Storage page (System → Storage, as on macOS): the disk's size
+# and free space, how much the apps (from the app store and Windows apps), documents, pictures, music, videos and
+# downloads take, the rest as the system's; the trash; the largest files in your folders. As JSON on stdout.
+#
+#   hoeen-storage               measure (a while for a full home folder) and keep the result for --cached
+#   hoeen-storage --cached      the last result at once (nothing when there is none yet)
+#   hoeen-storage --remove-unused   the parts of apps no app needs anymore (Flatpak runtimes, extensions) removed,
+#                               the user's and the system's (Flatpak asks for a password where it must); prints how
+#                               much space that gave
+
+import heapq
+import json
+import os
+import stat
+import subprocess
+import sys
+import time
+
+from gi.repository import GLib
+
+LARGE = 100 * 1024 * 1024    # files from this size are listed
+LARGEST = 15
+CACHE = os.path.join(GLib.get_user_cache_dir(), 'hoeen-storage.json')
+DISK = '/var'                # on Hoeen OS the system, the apps and the home folders share this file system
+
+
+class Measure:
+    """sizes below folders, every file counted once (hard links: the apps' repository shares files) and only on the
+    disk measured (no other mounts)"""
+
+    def __init__(self, device):
+        self.device = device
+        self.seen = set()
+        self.large = []          # heap of (size, path)
+
+    def size(self, path, collect=False, skip=()):
+        total = 0
+        stack = [path]
+        while stack:
+            folder = stack.pop()
+            try:
+                entries = os.scandir(folder)
+            except OSError:
+                continue
+            with entries:
+                for entry in entries:
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if info.st_dev != self.device:
+                        continue
+                    if stat.S_ISDIR(info.st_mode):
+                        if entry.path not in skip:
+                            stack.append(entry.path)
+                        continue
+                    if not stat.S_ISREG(info.st_mode):
+                        continue
+                    key = (info.st_dev, info.st_ino)
+                    if info.st_nlink > 1:
+                        if key in self.seen:
+                            continue
+                        self.seen.add(key)
+                    used = info.st_blocks * 512
+                    total += used
+                    if collect and used >= LARGE and not entry.name.startswith('.'):
+                        item = (used, entry.path)
+                        if len(self.large) < LARGEST:
+                            heapq.heappush(self.large, item)
+                        else:
+                            heapq.heappushpop(self.large, item)
+        return total
+
+
+def user_dir(kind):
+    path = GLib.get_user_special_dir(kind)
+    home = GLib.get_home_dir()
+    return path if path and os.path.realpath(path) != os.path.realpath(home) and os.path.isdir(path) else None
+
+
+def measure():
+    disk = os.statvfs(DISK)
+    total = disk.f_blocks * disk.f_frsize
+    free = disk.f_bavail * disk.f_frsize
+    home = GLib.get_home_dir()
+    data = GLib.get_user_data_dir()
+    device = os.stat(DISK).st_dev
+    measure = Measure(device)
+
+    folders = {
+        'apps': ['/var/lib/flatpak', os.path.join(data, 'flatpak')],
+        'windows': [os.path.join(data, 'hoeen-windows')],
+        'pictures': [user_dir(GLib.UserDirectory.DIRECTORY_PICTURES)],
+        'music': [user_dir(GLib.UserDirectory.DIRECTORY_MUSIC)],
+        'videos': [user_dir(GLib.UserDirectory.DIRECTORY_VIDEOS)],
+        'downloads': [user_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)],
+        'trash': [os.path.join(data, 'Trash')],
+    }
+    sizes = {}
+    counted = set()
+    for category, paths in folders.items():
+        sizes[category] = 0
+        for path in paths:
+            if path and os.path.isdir(path):
+                sizes[category] += measure.size(path, collect=category not in ('apps', 'windows', 'trash'))
+                counted.add(os.path.realpath(path))
+    # the rest of the home folder: documents (the Desktop and Documents too, and whatever else is in it), without
+    # the hidden folders apps keep their caches and settings in, which count as the system's
+    visible = 0
+    try:
+        with os.scandir(home) as entries:
+            for entry in entries:
+                if entry.name.startswith('.') or os.path.realpath(entry.path) in counted:
+                    continue
+                try:
+                    info = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                if stat.S_ISDIR(info.st_mode):
+                    visible += measure.size(entry.path, collect=True, skip=counted)
+                elif stat.S_ISREG(info.st_mode) and info.st_dev == device:
+                    visible += info.st_blocks * 512
+                    if info.st_blocks * 512 >= LARGE:
+                        heapq.heappush(measure.large, (info.st_blocks * 512, entry.path))
+    except OSError:
+        pass
+    sizes['documents'] = visible
+    used = total - free
+    measured = sum(size for category, size in sizes.items() if category != 'trash') + sizes['trash']
+    sizes['system'] = max(0, used - measured)
+    large = [{'path': path, 'size': size} for size, path in sorted(measure.large, reverse=True)]
+    return {'disk': {'total': total, 'used': used, 'free': free}, 'sizes': sizes, 'large': large,
+            'measured': int(time.time())}
+
+
+def remove_unused():
+    before = os.statvfs(DISK)
+    for where in ('--user', '--system'):
+        subprocess.run(['flatpak', 'uninstall', where, '--unused', '-y', '--noninteractive'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    after = os.statvfs(DISK)
+    return {'freed': max(0, (after.f_bavail - before.f_bavail) * after.f_frsize)}
+
+
+def main():
+    args = sys.argv[1:]
+    if '--cached' in args:
+        try:
+            with open(CACHE) as f:
+                sys.stdout.write(f.read())
+        except OSError:
+            pass
+        return 0
+    if '--remove-unused' in args:
+        print(json.dumps(remove_unused()))
+        return 0
+    result = measure()
+    text = json.dumps(result)
+    try:
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        with open(CACHE + '.new', 'w') as f:
+            f.write(text)
+        os.replace(CACHE + '.new', CACHE)
+    except OSError:
+        pass
+    print(text)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

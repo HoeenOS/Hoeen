@@ -1,0 +1,30 @@
+# GNOME's apps Hoeen has its own of (Files, Text Editor, Calculator, Preview, Player, Camera, Disk Utility, Vitals,
+# the terminal): taken out where the image has them. Nautilus stays, hidden: GNOME's file chooser uses it.
+gnome-text-editor
+gnome-calculator
+loupe
+papers
+evince
+showtime
+totem
+decibels
+snapshot
+gnome-disk-utility
+gnome-system-monitor
+ptyxis
+gnome-terminal
+gnome-tour
+# Fedora's logo on the wallpaper (a GNOME Shell extension Fedora switches on by default)
+gnome-shell-extension-background-logo
+# GNOME Classic (a session to choose at login, with its extensions): not Hoeen
+gnome-classic-session
+gnome-shell-extension-apps-menu
+gnome-shell-extension-places-menu
+gnome-shell-extension-window-list
+gnome-shell-extension-launch-new-instance
+# (GNOME Online Accounts goes later, in the Containerfile's step that puts in our GNOME Settings: Fedora's Settings
+# needs it, and GNOME Shell needs Settings, so taking it out here took the shell with it)
+# Hoeen kept lean (measured: vm-tests/measure): ibus' word-prediction engine (72 MB when it runs; nobody switched it
+# on), and tuned, whose power-profiles part setup-base.sh swaps for power-profiles-daemon (two Python daemons, 50 MB)
+ibus-typing-booster
+tuned

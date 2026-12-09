@@ -1,0 +1,267 @@
+diff -ruN a/data/initial-setup.json b/data/initial-setup.json
+--- a/data/initial-setup.json	2026-10-21 22:25:26.723739953 +0200
++++ b/data/initial-setup.json	2026-10-21 22:26:10.536074227 +0200
+@@ -1,4 +1,5 @@
+ {
++    "stylesheetName": "hoeen-initial-setup.css",
+     "hasWindows": true,
+     "components": ["networkAgent"],
+     "panel": { "left": [],
+diff -ruN a/gnome-initial-setup/gnome-initial-setup.c b/gnome-initial-setup/gnome-initial-setup.c
+--- a/gnome-initial-setup/gnome-initial-setup.c	2026-09-11 13:50:49.000000000 +0200
++++ b/gnome-initial-setup/gnome-initial-setup.c	2026-10-21 22:26:10.535585769 +0200
+@@ -35,6 +35,7 @@
+ #include "pages/network/gis-network-page.h"
+ #include "pages/timezone/gis-timezone-page.h"
+ #include "pages/privacy/gis-privacy-page.h"
++#include "pages/widgets/gis-widgets-page.h"
+ #include "pages/software/gis-software-page.h"
+ #include "pages/account/gis-account-pages.h"
+ #include "pages/parental-controls/gis-parental-controls-page.h"
+@@ -65,15 +66,19 @@
+   PAGE (language, FALSE),
+   PAGE (keyboard, FALSE),
+   PAGE (network,  FALSE),
+-  PAGE (privacy,  FALSE),
+-  PAGE (timezone, TRUE),
+-  PAGE (software, TRUE),
++  /* Hoeen: the account early, so that its Windows drive is made while the pages after it are gone through
++   * (hoeen-windows.c) */
+   PAGE (account,  TRUE),
+   PAGE (password, TRUE),
+ #ifdef HAVE_PARENTAL_CONTROLS
+   PAGE (parental_controls, TRUE),
+   PAGE (parent_password, TRUE),
+ #endif
++  PAGE (privacy,  FALSE),
++  PAGE (timezone, TRUE),
++  PAGE (software, TRUE),
++  /* Hoeen: the desktop's widgets and Vitals, off until asked for here */
++  PAGE (widgets,  TRUE),
+   PAGE (summary,  FALSE),
+   { NULL },
+ };
+diff -ruN a/gnome-initial-setup/hoeen-windows.c b/gnome-initial-setup/hoeen-windows.c
+--- a/gnome-initial-setup/hoeen-windows.c	1970-01-01 01:00:00.000000000 +0100
++++ b/gnome-initial-setup/hoeen-windows.c	2026-10-21 22:25:50.956456652 +0200
+@@ -0,0 +1,102 @@
++/* Hoeen: the new user's Windows drive (Windows Apps' Wine prefix) made while the setup goes on, so that the first
++ * installation of a Windows app doesn't wait a minute for it: as soon as the account page created the user, the setup
++ * starts hoeen-windows-prepare@USER.service (a system service that makes it as that user, without a display; the
++ * polkit rule 49-hoeen-windows-prepare.rules allows the setup this one service), and before logging the user in it
++ * waits for it to end (the summary page says so meanwhile). Without the service (another system), nothing waits. */
++
++#include "hoeen-windows.h"
++
++#include <gio/gio.h>
++
++#define SYSTEMD "org.freedesktop.systemd1"
++#define SYSTEMD_PATH "/org/freedesktop/systemd1"
++#define SYSTEMD_MANAGER "org.freedesktop.systemd1.Manager"
++
++static char *
++unit_name (const char *username)
++{
++  return g_strdup_printf ("hoeen-windows-prepare@%s.service", username);
++}
++
++static void
++started (GObject *source, GAsyncResult *result, gpointer data)
++{
++  g_autoptr(GVariant) reply = NULL;
++  g_autoptr(GError) error = NULL;
++
++  reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), result, &error);
++  if (reply == NULL)
++    g_message ("Hoeen: the Windows drive isn't made ahead: %s", error->message);
++}
++
++void
++hoeen_windows_prepare (const char *username)
++{
++  g_autoptr(GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
++  g_autofree char *unit = unit_name (username);
++
++  if (bus == NULL)
++    return;
++  g_dbus_connection_call (bus, SYSTEMD, SYSTEMD_PATH, SYSTEMD_MANAGER, "StartUnit",
++                          g_variant_new ("(ss)", unit, "replace"), G_VARIANT_TYPE ("(o)"),
++                          G_DBUS_CALL_FLAGS_NONE, -1, NULL, started, NULL);
++}
++
++/* whether the service still makes the drive: it is loaded and starting (a oneshot service is "activating" until its
++ * program ended) */
++static gboolean
++preparing (const char *unit)
++{
++  g_autoptr(GDBusConnection) bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
++  g_autoptr(GVariant) path = NULL;
++  g_autoptr(GVariant) state = NULL;
++  g_autoptr(GVariant) value = NULL;
++  const char *object;
++
++  if (bus == NULL)
++    return FALSE;
++  path = g_dbus_connection_call_sync (bus, SYSTEMD, SYSTEMD_PATH, SYSTEMD_MANAGER, "GetUnit",
++                                      g_variant_new ("(s)", unit), G_VARIANT_TYPE ("(o)"),
++                                      G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL);
++  if (path == NULL)
++    return FALSE;
++  g_variant_get (path, "(&o)", &object);
++  state = g_dbus_connection_call_sync (bus, SYSTEMD, object, "org.freedesktop.DBus.Properties", "Get",
++                                       g_variant_new ("(ss)", "org.freedesktop.systemd1.Unit", "ActiveState"),
++                                       G_VARIANT_TYPE ("(v)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL);
++  if (state == NULL)
++    return FALSE;
++  g_variant_get (state, "(v)", &value);
++  return g_strcmp0 (g_variant_get_string (value, NULL), "activating") == 0;
++}
++
++typedef struct {
++  char *unit;
++  GSourceFunc done;
++  gpointer data;
++} Waiting;
++
++static gboolean
++look (gpointer user_data)
++{
++  Waiting *waiting = user_data;
++
++  if (preparing (waiting->unit))
++    return G_SOURCE_CONTINUE;
++  waiting->done (waiting->data);
++  g_free (waiting->unit);
++  g_free (waiting);
++  return G_SOURCE_REMOVE;
++}
++
++void
++hoeen_windows_when_prepared (const char *username, GSourceFunc done, gpointer data)
++{
++  Waiting *waiting = g_new0 (Waiting, 1);
++
++  waiting->unit = unit_name (username);
++  waiting->done = done;
++  waiting->data = data;
++  if (look (waiting) == G_SOURCE_CONTINUE)
++    g_timeout_add (500, look, waiting);
++}
+diff -ruN a/gnome-initial-setup/hoeen-windows.h b/gnome-initial-setup/hoeen-windows.h
+--- a/gnome-initial-setup/hoeen-windows.h	1970-01-01 01:00:00.000000000 +0100
++++ b/gnome-initial-setup/hoeen-windows.h	2026-10-21 22:25:49.912404891 +0200
+@@ -0,0 +1,14 @@
++/* Hoeen: the new user's Windows drive (Windows Apps) made while the setup goes on */
++
++#pragma once
++
++#include <glib.h>
++
++G_BEGIN_DECLS
++
++void hoeen_windows_prepare       (const char *username);
++void hoeen_windows_when_prepared (const char *username,
++                                  GSourceFunc done,
++                                  gpointer    data);
++
++G_END_DECLS
+diff -ruN a/gnome-initial-setup/meson.build b/gnome-initial-setup/meson.build
+--- a/gnome-initial-setup/meson.build	2026-09-11 13:50:49.000000000 +0200
++++ b/gnome-initial-setup/meson.build	2026-10-21 22:26:10.535387325 +0200
+@@ -16,6 +16,7 @@
+     'gis-pkexec.c',
+     'gis-driver.c',
+     'gis-util.c',
++    'hoeen-windows.c',
+     'gis-webkit.c',
+     'gnome-initial-setup.h',
+     'gis-assistant.h',
+@@ -23,6 +24,7 @@
+     'gis-page-header.h',
+     'gis-pkexec.h',
+     'gis-driver.h',
++    'hoeen-windows.h',
+ ]
+ 
+ glib_dep = dependency ('glib-2.0', version: '>= 2.63.1')
+diff -ruN a/gnome-initial-setup/pages/account/gis-account-page-local.c b/gnome-initial-setup/pages/account/gis-account-page-local.c
+--- a/gnome-initial-setup/pages/account/gis-account-page-local.c	2026-09-11 13:50:49.000000000 +0200
++++ b/gnome-initial-setup/pages/account/gis-account-page-local.c	2026-10-21 22:26:10.535897365 +0200
+@@ -35,6 +35,7 @@
+ #include "um-photo-dialog.h"
+ 
+ #include "gis-page-header.h"
++#include "hoeen-windows.h"
+ 
+ #include <json-glib/json-glib.h>
+ 
+@@ -474,6 +475,9 @@
+ 
+   set_user_avatar (data->page, user);
+ 
++  /* Hoeen: its Windows drive made meanwhile */
++  hoeen_windows_prepare (act_user_get_user_name (user));
++
+   g_signal_emit (data->local, signals[MAIN_USER_CREATED], 0, user, "");
+ 
+   gis_page_save_complete (data->page, NULL);
+diff -ruN a/gnome-initial-setup/pages/meson.build b/gnome-initial-setup/pages/meson.build
+--- a/gnome-initial-setup/pages/meson.build	2026-09-11 13:50:49.000000000 +0200
++++ b/gnome-initial-setup/pages/meson.build	2026-10-21 22:25:26.740693822 +0200
+@@ -9,6 +9,7 @@
+    'software',
+    'summary',
+    'welcome',
++   'widgets',
+ ]
+ 
+ if libmalcontent_dep.found() and libmalcontent_ui_dep.found()
+diff -ruN a/gnome-initial-setup/pages/summary/gis-summary-page.c b/gnome-initial-setup/pages/summary/gis-summary-page.c
+--- a/gnome-initial-setup/pages/summary/gis-summary-page.c	2026-09-11 13:50:49.000000000 +0200
++++ b/gnome-initial-setup/pages/summary/gis-summary-page.c	2026-10-21 22:26:10.536026760 +0200
+@@ -35,6 +35,8 @@
+ 
+ #include <act/act-user-manager.h>
+ 
++#include "hoeen-windows.h"
++
+ #define SERVICE_NAME "gdm-password"
+ 
+ struct _GisSummaryPagePrivate {
+@@ -178,16 +180,34 @@
+     g_warning ("Could not begin verification: %s", error->message);
+ }
+ 
++/* Hoeen: the user's Windows drive made (hoeen-windows.c): logged in */
++static gboolean
++windows_prepared (gpointer user_data)
++{
++  GisSummaryPage *page = user_data;
++
++  gis_driver_hide_window (GIS_PAGE (page)->driver);
++  log_user_in (page);
++  return G_SOURCE_REMOVE;
++}
++
+ static void
+ done_cb (GtkButton *button, GisSummaryPage *page)
+ {
++  GisSummaryPagePrivate *priv = gis_summary_page_get_instance_private (page);
++
+   gis_ensure_stamp_files (GIS_PAGE (page)->driver);
+ 
+   switch (gis_driver_get_mode (GIS_PAGE (page)->driver))
+     {
+     case GIS_DRIVER_MODE_NEW_USER:
+-      gis_driver_hide_window (GIS_PAGE (page)->driver);
+-      log_user_in (page);
++      /* Hoeen: while the user's Windows drive is still being made, this page says so (it goes on by itself) */
++      adw_status_page_set_title (priv->status_page, _("Just a Moment…"));
++      adw_status_page_set_description (priv->status_page, _("Windows support for your apps is being set up."));
++      adw_status_page_set_paintable (priv->status_page,
++                                     GDK_PAINTABLE (adw_spinner_paintable_new (GTK_WIDGET (priv->status_page))));
++      gtk_widget_set_visible (priv->start_button, FALSE);
++      hoeen_windows_when_prepared (act_user_get_user_name (priv->user_account), windows_prepared, page);
+       break;
+     case GIS_DRIVER_MODE_EXISTING_USER:
+       g_application_quit (G_APPLICATION (GIS_PAGE (page)->driver));

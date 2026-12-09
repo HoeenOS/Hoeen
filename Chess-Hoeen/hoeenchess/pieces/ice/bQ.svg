@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Chess Hoeen's "Ice": Colin M.L. Burnett's pieces (GPL-2.0-or-later), coloured like ice by tools/make-ice-pieces.py -->
+<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><defs>
+<linearGradient id="ice-w" gradientUnits="userSpaceOnUse" x1="10" y1="5" x2="35" y2="41">
+<stop offset="0" stop-color="#ffffff"/><stop offset="0.38" stop-color="#eef9fe"/>
+<stop offset="0.5" stop-color="#cbe9f6"/><stop offset="0.56" stop-color="#e2f4fb"/>
+<stop offset="1" stop-color="#9dd1ea"/></linearGradient>
+<linearGradient id="ice-b" gradientUnits="userSpaceOnUse" x1="10" y1="5" x2="35" y2="41">
+<stop offset="0" stop-color="#3f8fbd"/><stop offset="0.38" stop-color="#1f6390"/>
+<stop offset="0.5" stop-color="#2f7aa8"/><stop offset="0.56" stop-color="#174d74"/>
+<stop offset="1" stop-color="#0b2c47"/></linearGradient>
+</defs><g id="black-queen" class="black queen" fill="url(#ice-b)" fill-rule="evenodd" stroke="#06192a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="url(#ice-b)" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#bfe6f6"/></g></svg>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hoeen's firewall zone for networks you don't know (the default; hoeen-network-profile asks about each new one) -->
+<zone>
+  <short>Public Network</short>
+  <description>For networks you don't know (cafés, trains, hotels): other computers can't connect to this one. Only what Hoeen needs itself comes in: an address from the network (IPv6), finding devices and printers (mDNS), and receiving with Air Share while it is switched on.</description>
+  <service name="dhcpv6-client"/>
+  <service name="mdns"/>
+  <service name="hoeen-airshare"/>
+  <forward/>
+</zone>

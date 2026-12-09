@@ -1,0 +1,94 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcStoragePage: Adw.NavigationPage {
+  title: _("Storage");
+  tag: "storage";
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        Box {
+          orientation: vertical;
+          spacing: 8;
+
+          Box {
+            spacing: 12;
+
+            Label {
+              label: _("Hoeen HD");
+              xalign: 0;
+              hexpand: true;
+
+              styles [
+                "title-2",
+              ]
+            }
+
+            Adw.Spinner measuring_spinner {
+              visible: false;
+              valign: center;
+            }
+          }
+
+          Label usage_label {
+            xalign: 0;
+
+            styles [
+              "dim-label",
+            ]
+          }
+
+          DrawingArea bar {
+            height-request: 22;
+            margin-top: 4;
+          }
+
+          FlowBox legend {
+            selection-mode: none;
+            column-spacing: 18;
+            row-spacing: 4;
+            max-children-per-line: 6;
+            homogeneous: false;
+          }
+        }
+      }
+
+      Adw.PreferencesGroup {
+        title: _("Recommendations");
+
+        Adw.ActionRow trash_row {
+          title: _("Empty the Trash");
+
+          [suffix]
+          Button trash_button {
+            label: _("Empty…");
+            valign: center;
+            clicked => $on_empty_trash_clicked_cb(template);
+          }
+        }
+
+        Adw.ActionRow unused_row {
+          title: _("Remove Unused App Parts");
+          subtitle: _("Parts of apps from the app store that no app needs anymore");
+
+          [suffix]
+          Button unused_button {
+            label: _("Remove");
+            valign: center;
+            clicked => $on_remove_unused_clicked_cb(template);
+          }
+        }
+      }
+
+      Adw.PreferencesGroup large_group {
+        title: _("Large Files");
+        description: _("The largest files in your folders, from 100 MB on");
+        visible: false;
+      }
+    };
+  };
+}

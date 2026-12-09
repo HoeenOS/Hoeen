@@ -1,0 +1,22 @@
+== input sources: [('xkb', 'de')]
+== ibus preload: @as []
+== ibus engine now: xkb:de::deu
+== typing-booster: 
+error: improper list
+
+Usage:
+ ps [options]
+
+ Try 'ps --help <simple|list|output|threads|misc|all>'
+  or 'ps --help <s|l|o|t|m|a>'
+ for additional help text.
+
+For more details see ps(1).
+== its parent: 
+== locale: System Locale: LANG=C.UTF-8     VC Keymap: de    X11 Layout: de 
+== autostart software: ibus-mozc-launch-xwayland.desktop 
+== firefox dbus service: /usr/share/dbus-1/services/org.mozilla.firefox.SearchProvider.service 
+== hoeen-text-editor renderer=default: 166 MB PSS
+== hoeen-text-editor renderer=cairo: 42 MB PSS
+== hoeen-files renderer=default: 260 MB PSS
+== hoeen-files renderer=cairo: 46 MB PSS

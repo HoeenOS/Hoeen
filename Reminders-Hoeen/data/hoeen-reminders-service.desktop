@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reminders Notifications
+Comment=Notifications of Reminders Hoeen's reminders, and the reminders for the Reminders widget
+Exec=/usr/lib/hoeen-reminders/hoeen-reminders-service
+Icon=gnome-todo
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications
+X-GNOME-UsesNotifications=true

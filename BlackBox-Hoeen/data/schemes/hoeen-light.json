@@ -1,0 +1,25 @@
+{
+  "name": "Hoeen Light",
+  "comment": "Apple's light mode system colors (their accessible variants for text on white)",
+  "foreground-color": "#1D1D1F",
+  "background-color": "#FFFFFF",
+  "use-theme-colors": false,
+  "palette": [
+    "#48484A",
+    "#D70015",
+    "#248A3D",
+    "#B25000",
+    "#0040DD",
+    "#8944AB",
+    "#0071A4",
+    "#AEAEB2",
+    "#8E8E93",
+    "#FF3B30",
+    "#34C759",
+    "#C93400",
+    "#007AFF",
+    "#AF52DE",
+    "#32ADE6",
+    "#D1D1D6"
+  ]
+}

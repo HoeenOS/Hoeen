@@ -1,0 +1,12 @@
+# pacman trusts Hoeen's signing key (as archlinux-keyring does for Arch's)
+post_upgrade() {
+  if usr/bin/pacman-key -l > /dev/null 2>&1; then
+    usr/bin/pacman-key --populate hoeen
+  fi
+}
+
+post_install() {
+  if [ -x usr/bin/pacman-key ]; then
+    post_upgrade
+  fi
+}

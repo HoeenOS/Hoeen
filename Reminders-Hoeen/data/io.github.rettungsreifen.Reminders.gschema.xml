@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reminders Hoeen. The reminders themselves are in evolution-data-server's task lists. -->
+<schemalist>
+  <schema id="io.github.rettungsreifen.Reminders" path="/io/github/rettungsreifen/Reminders/">
+    <key name="selected" type="s">
+      <default>'today'</default>
+      <summary>The list shown last: today, scheduled, all, flagged, completed or a task list's id</summary>
+    </key>
+    <key name="show-completed" type="b">
+      <default>false</default>
+      <summary>Show completed reminders in the lists</summary>
+    </key>
+    <key name="window-width" type="i">
+      <default>960</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>680</default>
+      <summary>Window height</summary>
+    </key>
+  </schema>
+</schemalist>

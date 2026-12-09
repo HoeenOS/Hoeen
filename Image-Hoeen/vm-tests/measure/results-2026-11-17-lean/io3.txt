@@ -1,0 +1,5 @@
+{"seconds": 300, "written_bytes": 5652480, "journal_lines": 17}
+      6 systemd
+      5 rpm-ostree
+      2 gsd-power
+      2 audit

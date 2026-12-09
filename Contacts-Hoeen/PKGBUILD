@@ -1,0 +1,31 @@
+# Local package for Contacts Hoeen: contacts like macOS's Contacts app, in the MacTahoe look, in the address books of
+# evolution-data-server. Built and installed by ../build-repo.sh.
+
+pkgname=hoeen-contacts
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Contacts for the Hoeen desktop: the people you know, in the address books GNOME's apps share"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(evolution-data-server gtk4 libadwaita gdk-pixbuf2 python python-gobject)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-contacts"
+  install -Dm644 -t "$share/hoeencontacts" "$src"/hoeencontacts/*.py "$src"/hoeencontacts/style.css
+  python -m compileall -q -d /usr/share/hoeen-contacts/hoeencontacts "$share/hoeencontacts"
+  install -Dm755 "$src/hoeen-contacts" "$pkgdir/usr/bin/hoeen-contacts"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Contacts.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Contacts.desktop"
+}

@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+# Hoeen accounts: an account's calendars, contacts and reminders synced, for GNOME Settings' Internet Accounts page
+# (its "Add" rows start this): Google, Microsoft 365 and Outlook.com, Nextcloud, iCloud, any CalDAV/CardDAV server.
+# Without GNOME Online Accounts (Hoeen has none): the account is an evolution-data-server collection, as Evolution's
+# own account assistant makes it, and EDS finds its calendars, address books and task lists itself, which Calendar,
+# Reminders and Contacts show. Google and Microsoft sign in on their own page in a window of EDS's (its OAuth2 sign-in,
+# with EDS's own app ids); the others with a user name and an app password, kept in the keyring.
+#
+#   hoeen-accounts --add google|microsoft|nextcloud|icloud|caldav
+#   hoeen-accounts --sign-in SOURCE-UID     an account that wants its password or sign-in again
+
+import argparse
+import os
+import sys
+import urllib.parse
+
+import gi
+
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
+gi.require_version('EDataServer', '1.2')
+gi.require_version('EDataServerUI4', '1.0')
+from gi.repository import Adw, EDataServer, EDataServerUI4, Gio, GLib, Gtk  # noqa: E402
+
+APP_ID = 'io.github.rettungsreifen.Accounts'
+WAIT_SECONDS = 45      # for the server to answer and the first calendars and address books to come
+
+GERMAN = {
+    'Internet Accounts': 'Internet-Konten',
+    'Add an Account': 'Konto hinzufügen',
+    'Continue': 'Weiter',
+    'Cancel': 'Abbrechen',
+    'Done': 'Fertig',
+    'Close': 'Schließen',
+    'E-Mail Address': 'E-Mail-Adresse',
+    'User Name': 'Benutzername',
+    'Password': 'Passwort',
+    'App Password': 'App-Passwort',
+    'Server': 'Server',
+    'Google': 'Google',
+    'Microsoft': 'Microsoft',
+    'Nextcloud': 'Nextcloud',
+    'iCloud': 'iCloud',
+    'Calendar and Contacts Server': 'Kalender- und Kontakte-Server',
+    "Your Google account's calendars, contacts and reminders sync with Calendar, Contacts and Reminders. You sign in "
+    "on Google's own page next.":
+        'Die Kalender, Kontakte und Erinnerungen deines Google-Kontos werden mit Kalender, Kontakte und Erinnerungen '
+        'synchronisiert. Anmelden tust du dich als Nächstes auf Googles eigener Seite.',
+    "Your Microsoft account's calendars and contacts (Outlook.com, Microsoft 365) sync with Calendar and Contacts. You "
+    "sign in on Microsoft's own page next.":
+        'Die Kalender und Kontakte deines Microsoft-Kontos (Outlook.com, Microsoft 365) werden mit Kalender und '
+        'Kontakte synchronisiert. Anmelden tust du dich als Nächstes auf Microsofts eigener Seite.',
+    "Your Nextcloud's calendars, contacts and tasks sync with Calendar, Contacts and Reminders. Use an app password "
+    "(Nextcloud: Settings → Security).":
+        'Die Kalender, Kontakte und Aufgaben deiner Nextcloud werden mit Kalender, Kontakte und Erinnerungen '
+        'synchronisiert. Nimm ein App-Passwort (Nextcloud: Einstellungen → Sicherheit).',
+    "Your iCloud calendars, contacts and reminders sync with Calendar, Contacts and Reminders. Apple wants an "
+    "app-specific password for it: make one at account.apple.com (Sign-In and Security).":
+        'Deine iCloud-Kalender, -Kontakte und -Erinnerungen werden mit Kalender, Kontakte und Erinnerungen '
+        'synchronisiert. Apple verlangt dafür ein app-spezifisches Passwort: Erstelle eines auf account.apple.com '
+        '(Anmelden und Sicherheit).',
+    'Any server that speaks CalDAV or CardDAV (mailbox.org, Posteo, Fastmail, your own): its address, your user name '
+    'and password.':
+        'Jeder Server, der CalDAV oder CardDAV spricht (mailbox.org, Posteo, Fastmail, dein eigener): seine Adresse, '
+        'dein Benutzername und Passwort.',
+    'Signing In…': 'Anmelden …',
+    'Sign in on the page that opens.': 'Melde dich auf der Seite an, die sich öffnet.',
+    'Looking for calendars and address books…': 'Kalender und Adressbücher werden gesucht …',
+    'The Account Is Added': 'Das Konto ist hinzugefügt',
+    'Its calendars, contacts and reminders appear in Calendar, Contacts and Reminders in a moment.':
+        'Seine Kalender, Kontakte und Erinnerungen erscheinen gleich in Kalender, Kontakte und Erinnerungen.',
+    'Not Added': 'Nicht hinzugefügt',
+    "The server didn't take the user name and password.": 'Der Server hat Benutzername und Passwort nicht angenommen.',
+    "The server didn't answer. Is the address right, and is the computer online?":
+        'Der Server hat nicht geantwortet. Stimmt die Adresse, und ist der Computer online?',
+    'The sign-in was cancelled.': 'Die Anmeldung wurde abgebrochen.',
+    'This account is there already.': 'Dieses Konto gibt es schon.',
+    'Sign In Again': 'Neu anmelden',
+    'Type the password in the window that opens.': 'Gib das Passwort in dem Fenster ein, das sich öffnet.',
+    'Not Signed In': 'Nicht angemeldet',
+    'The account is signed in again.': 'Das Konto ist wieder angemeldet.',
+    'Something went wrong: {error}': 'Etwas ist schiefgegangen: {error}',
+}
+_language = os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') \
+    or os.environ.get('LANG') or ''
+
+
+def _(text):
+    return GERMAN.get(text, text) if _language.startswith('de') else text
+
+
+# the kinds of accounts: EDS's collection backend, its sign-in method, what is asked, the servers
+PROVIDERS = {
+    'google': dict(name='Google', backend='google', method='Google', ask='email', icon='G', color='#4285f4',
+                   text="Your Google account's calendars, contacts and reminders sync with Calendar, Contacts and "
+                        "Reminders. You sign in on Google's own page next."),
+    'microsoft': dict(name='Microsoft', backend='microsoft365', method='Microsoft365', ask='email', icon='M',
+                      color='#0078d4',
+                      text="Your Microsoft account's calendars and contacts (Outlook.com, Microsoft 365) sync with "
+                           "Calendar and Contacts. You sign in on Microsoft's own page next."),
+    'nextcloud': dict(name='Nextcloud', backend='webdav', method='plain/password', ask='server', icon='N',
+                      color='#0082c9', path='/remote.php/dav/',
+                      text="Your Nextcloud's calendars, contacts and tasks sync with Calendar, Contacts and Reminders. "
+                           "Use an app password (Nextcloud: Settings → Security)."),
+    'icloud': dict(name='iCloud', backend='webdav', method='plain/password', ask='password', icon='i', color='#3693f3',
+                   calendar_url='https://caldav.icloud.com/', contacts_url='https://contacts.icloud.com/',
+                   text="Your iCloud calendars, contacts and reminders sync with Calendar, Contacts and Reminders. "
+                        "Apple wants an app-specific password for it: make one at account.apple.com (Sign-In and "
+                        "Security)."),
+    'caldav': dict(name='Calendar and Contacts Server', backend='webdav', method='plain/password', ask='server',
+                   icon='@', color='#8e8e93',
+                   text='Any server that speaks CalDAV or CardDAV (mailbox.org, Posteo, Fastmail, your own): its '
+                        'address, your user name and password.'),
+}
+
+
+def server_urls(provider, server):
+    """(calendar URL, contacts URL) of a server as typed (a host, or an address with or without a path)"""
+    if provider.get('calendar_url'):
+        return provider['calendar_url'], provider['contacts_url']
+    text = server.strip()
+    if '://' not in text:
+        text = 'https://' + text
+    parts = urllib.parse.urlsplit(text)
+    path = parts.path if parts.path not in ('', '/') else provider.get('path', '/')
+    url = urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, '', ''))
+    return url, url
+
+
+class AccountWindow(Adw.ApplicationWindow):
+    def __init__(self, app, kind=None, source_uid=None):
+        super().__init__(application=app, title=_('Internet Accounts'), default_width=460, default_height=560,
+                         modal=True)
+        self.registry = EDataServer.SourceRegistry.new_sync(None)
+        # EDS's sign-in windows (OAuth2 in a web view, passwords) above this one
+        self.prompter = EDataServerUI4.CredentialsPrompter.new(self.registry)
+        self.prompter.connect('get-dialog-parent', lambda *_: self)
+        self.prompter.set_auto_prompt(True)
+        self.source = None
+        self.timeout = 0
+        self.watch = []
+        self.kind = kind
+        self.provider = PROVIDERS.get(kind)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        view = Adw.ToolbarView(content=self.stack)
+        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.set_content(view)
+        if source_uid:
+            self._sign_in_again(source_uid)
+        else:
+            self._ask()
+
+    # ---------- what is asked ----------
+
+    def _badge(self):
+        badge = Adw.Avatar(size=72, text=self.provider['icon'], show_initials=True, halign=Gtk.Align.CENTER)
+        provider = Gtk.CssProvider()
+        # the colour is on the avatar's inner node, "background" to replace its gradient
+        provider.load_from_string(f'.hoeen-badge > avatar {{ background: {self.provider["color"]}; color: white; '
+                                  'font-weight: 800; }')
+        badge.add_css_class('hoeen-badge')
+        Gtk.StyleContext.add_provider_for_display(self.get_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 2)
+        return badge
+
+    def _ask(self):
+        p = self.provider
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=24, margin_end=24,
+                      margin_bottom=24, valign=Gtk.Align.CENTER, vexpand=True)
+        box.append(self._badge())
+        box.append(Gtk.Label(label=_(p['name']), css_classes=['title-1'], wrap=True, justify=Gtk.Justification.CENTER))
+        box.append(Gtk.Label(label=_(p['text']), wrap=True, justify=Gtk.Justification.CENTER,
+                             css_classes=['dim-label']))
+        group = Adw.PreferencesGroup(margin_top=12)
+        self.server = Adw.EntryRow(title=_('Server'), visible=p['ask'] == 'server', input_purpose=Gtk.InputPurpose.URL)
+        self.user = Adw.EntryRow(title=_('E-Mail Address') if p['ask'] in ('email', 'password') else _('User Name'),
+                                 input_purpose=Gtk.InputPurpose.EMAIL if p['ask'] != 'server'
+                                 else Gtk.InputPurpose.FREE_FORM)
+        self.password = Adw.PasswordEntryRow(title=_('App Password') if self.kind in ('icloud', 'nextcloud')
+                                             else _('Password'), visible=p['ask'] != 'email')
+        for row in (self.server, self.user, self.password):
+            group.add(row)
+            row.connect('changed', lambda *_: self._changed())
+            row.connect('entry-activated', lambda *_: self._continue())
+        box.append(group)
+        self.error = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, css_classes=['error'], visible=False)
+        box.append(self.error)
+        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=12)
+        cancel = Gtk.Button(label=_('Cancel'), css_classes=['pill'])
+        cancel.connect('clicked', lambda *_: self.close())
+        self.go = Gtk.Button(label=_('Continue'), css_classes=['pill', 'suggested-action'], sensitive=False)
+        self.go.connect('clicked', lambda *_: self._continue())
+        buttons.append(cancel)
+        buttons.append(self.go)
+        box.append(buttons)
+        self.stack.add_named(Adw.Clamp(child=box, maximum_size=380), 'ask')
+        (self.server if p['ask'] == 'server' else self.user).grab_focus()
+
+    def _changed(self):
+        p = self.provider
+        ready = bool(self.user.get_text().strip())
+        if p['ask'] == 'server':
+            ready = ready and bool(self.server.get_text().strip())
+        if p['ask'] != 'email':
+            ready = ready and bool(self.password.get_text())
+        self.go.set_sensitive(ready)
+
+    def _show(self, name, page):
+        old = self.stack.get_child_by_name(name)
+        if old is not None:
+            self.stack.remove(old)
+        self.stack.add_named(page, name)
+        self.stack.set_visible_child_name(name)
+
+    def _status(self, title, description, spinner=False, icon=None, button=None):
+        page = Adw.StatusPage(title=title, description=description)
+        if spinner:
+            page.set_paintable(Adw.SpinnerPaintable(widget=page))
+        elif icon:
+            page.set_icon_name(icon)
+        if button:
+            done = Gtk.Button(label=button, css_classes=['pill', 'suggested-action'], halign=Gtk.Align.CENTER)
+            done.connect('clicked', lambda *_: self.close())
+            page.set_child(done)
+        return page
+
+    def _fail(self, message):
+        self._forget_source()
+        self.error.set_label(message)
+        self.error.set_visible(True)
+        self.go.set_sensitive(True)
+        self.stack.set_visible_child_name('ask')
+
+    # ---------- the account ----------
+
+    def _existing(self, identity, backend, calendar_url=None):
+        for source in self.registry.list_sources(EDataServer.SOURCE_EXTENSION_COLLECTION):
+            collection = source.get_extension(EDataServer.SOURCE_EXTENSION_COLLECTION)
+            if collection.get_backend_name() == backend and (collection.get_identity() or '').lower() == identity \
+                    and (calendar_url is None or collection.get_calendar_url() == calendar_url):
+                return source
+        return None
+
+    def _continue(self):
+        if not self.go.get_sensitive():
+            return
+        p = self.provider
+        user = self.user.get_text().strip()
+        # the collection's identity is the name it signs in with (EDS's backends take it as the user name)
+        identity = user.lower() if p['backend'] != 'webdav' else user
+        calendar_url = contacts_url = host = None
+        if p['backend'] == 'webdav':
+            calendar_url, contacts_url = server_urls(p, self.server.get_text())
+            host = urllib.parse.urlsplit(calendar_url).hostname or ''
+        if self._existing(identity.lower() if p['backend'] != 'webdav' else identity, p['backend'],
+                          calendar_url) is not None:
+            self._fail(_('This account is there already.'))
+            return
+        self.go.set_sensitive(False)
+        self.error.set_visible(False)
+
+        source = EDataServer.Source.new(None, None)
+        source.set_display_name(user if p['backend'] != 'webdav' or self.kind == 'icloud' else
+                                f'{_(p["name"])} ({user})' if self.kind == 'nextcloud' else f'{user} ({host})')
+        collection = source.get_extension(EDataServer.SOURCE_EXTENSION_COLLECTION)
+        collection.set_backend_name(p['backend'])
+        collection.set_identity(identity)
+        collection.set_calendar_enabled(True)
+        collection.set_contacts_enabled(True)
+        collection.set_mail_enabled(False)
+        authentication = source.get_extension(EDataServer.SOURCE_EXTENSION_AUTHENTICATION)
+        authentication.set_method(p['method'])
+        authentication.set_user(user)
+        if p['backend'] == 'webdav':
+            collection.set_calendar_url(calendar_url)
+            collection.set_contacts_url(contacts_url)
+            authentication.set_host(host)
+            try:
+                # the password first, so the registry finds it when the collection connects
+                source.store_password_sync(self.password.get_text(), True, None)
+            except GLib.Error as error:
+                self._fail(_('Something went wrong: {error}').format(error=error.message))
+                return
+        self.source = source
+        if p['backend'] == 'webdav':
+            # a wrong password is said here, beside the fields, not in EDS's own password dialog
+            self.prompter.set_auto_prompt_disabled_for(source, True)
+        self._show('working', self._status(_('Signing In…'),
+                                           _('Sign in on the page that opens.') if p['backend'] != 'webdav'
+                                           else _('Looking for calendars and address books…'), spinner=True))
+        try:
+            self.registry.commit_source_sync(source, None)
+        except GLib.Error as error:
+            self._fail(_('Something went wrong: {error}').format(error=error.message))
+            return
+        self._wait()
+        if p['backend'] != 'webdav':
+            # a new OAuth2 account has no token yet: EDS calls that an error, which its sign-in window doesn't open
+            # for by itself; it is asked for here, as Evolution asks for it
+            GLib.timeout_add(600, self._sign_in)
+
+    def _sign_in(self):
+        if self.source is None:
+            return GLib.SOURCE_REMOVE
+        registered = self.registry.ref_source(self.source.get_uid())
+        if registered is None:
+            return GLib.SOURCE_CONTINUE
+        # the sign-in takes its time: the wait for calendars starts once it is done
+        if self.timeout:
+            GLib.source_remove(self.timeout)
+            self.timeout = 0
+
+        def done(prompter, result):
+            try:
+                _ok, signed_in, credentials = prompter.prompt_finish(result)
+            except GLib.Error as error:
+                cancelled = error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED)
+                self._fail(_('The sign-in was cancelled.') if cancelled
+                           else _('Something went wrong: {error}').format(error=error.message))
+                return
+            if credentials is None:
+                self._fail(_('The sign-in was cancelled.'))
+                return
+            self._show('working', self._status(_('Signing In…'), _('Looking for calendars and address books…'),
+                                               spinner=True))
+            signed_in.invoke_authenticate(credentials, None, None, None)
+            self.timeout = GLib.timeout_add_seconds(WAIT_SECONDS, self._timed_out)
+        self.prompter.prompt(registered, None, EDataServerUI4.CredentialsPrompterPromptFlags(0), done)
+        return GLib.SOURCE_REMOVE
+
+    def _wait(self):
+        """the account counts as added once a calendar or an address book of it is there; it failed when EDS asks
+        for credentials the user then declines, or the server never answers"""
+        uid = self.source.get_uid()
+
+        def added(_registry, source):
+            if source.get_parent() == uid:
+                self._added()
+        self.watch.append(self.registry.connect('source-added', added))
+        self.timeout = GLib.timeout_add_seconds(WAIT_SECONDS, self._timed_out)
+        GLib.timeout_add(500, self._look)
+
+    def _look(self):
+        if self.source is None:
+            return GLib.SOURCE_REMOVE
+        uid = self.source.get_uid()
+        if any(s.get_parent() == uid for s in self.registry.list_sources(None)):
+            self._added()
+            return GLib.SOURCE_REMOVE
+        registered = self.registry.ref_source(uid)
+        if registered is not None and self.provider['backend'] == 'webdav':
+            status = registered.get_connection_status()
+            if status == EDataServer.SourceConnectionStatus.AWAITING_CREDENTIALS:
+                # the server said no: not EDS's password dialog, the field here again
+                self.prompter.set_auto_prompt_disabled_for(registered, True)
+                self._fail(_("The server didn't take the user name and password."))
+                return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    def _added(self):
+        if self.source is None:
+            return
+        self._stop_waiting()
+        self.source = None
+        self._show('done', self._status(_('The Account Is Added'),
+                                        _('Its calendars, contacts and reminders appear in Calendar, Contacts and '
+                                          'Reminders in a moment.'),
+                                        icon='object-select-symbolic', button=_('Done')))
+
+    def _timed_out(self):
+        self.timeout = 0
+        if self.source is not None:
+            self._fail(_("The server didn't answer. Is the address right, and is the computer online?")
+                       if self.provider['backend'] == 'webdav' else _('The sign-in was cancelled.'))
+        return GLib.SOURCE_REMOVE
+
+    def _stop_waiting(self):
+        if self.timeout:
+            GLib.source_remove(self.timeout)
+            self.timeout = 0
+        for handler in self.watch:
+            self.registry.disconnect(handler)
+        self.watch = []
+
+    def _forget_source(self):
+        """an account that didn't work out goes again (with its password)"""
+        self._stop_waiting()
+        source, self.source = self.source, None
+        if source is None:
+            return
+        registered = self.registry.ref_source(source.get_uid())
+        try:
+            if registered is not None:
+                registered.remove_sync(None)
+            source.delete_password_sync(None)
+        except GLib.Error:
+            pass
+
+    # ---------- signing in again ----------
+
+    def _sign_in_again(self, uid):
+        source = self.registry.ref_source(uid)
+        if source is None:
+            self.close()
+            return
+        backend = source.get_extension(EDataServer.SOURCE_EXTENSION_COLLECTION).get_backend_name()
+        self.provider = next((p for p in PROVIDERS.values() if p['backend'] == backend), PROVIDERS['caldav'])
+        self._show('working', self._status(_('Sign In Again'), _('Sign in on the page that opens.') if backend != 'webdav'
+                                           else _('Type the password in the window that opens.'), spinner=True))
+
+        def done(prompter, result):
+            try:
+                ok, out_source, credentials = prompter.prompt_finish(result)
+            except GLib.Error as error:
+                self._show('done', self._status(_('Not Signed In'), error.message, icon='dialog-warning-symbolic',
+                                                button=_('Close')))
+                return
+            out_source.invoke_authenticate(credentials, None, None, None)
+            self._show('done', self._status(_('Sign In Again'), _('The account is signed in again.'),
+                                            icon='object-select-symbolic', button=_('Done')))
+        # once this window is on screen: EDS's window goes over it (before, it was put beside nothing, off the screen)
+        GLib.timeout_add(600, lambda: self.prompter.prompt(source, None,
+                                                           EDataServerUI4.CredentialsPrompterPromptFlags(0), done))
+
+    def do_close_request(self):
+        # cancelled half-way: what was made goes
+        if self.source is not None:
+            self._forget_source()
+        return False
+
+
+class AccountsApp(Adw.Application):
+    def __init__(self, kind, source_uid):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.kind = kind
+        self.source_uid = source_uid
+
+    def do_activate(self):
+        AccountWindow(self, self.kind, self.source_uid).present()
+
+
+def main():
+    parser = argparse.ArgumentParser(description='An account for calendars, contacts and reminders')
+    parser.add_argument('--add', choices=sorted(PROVIDERS))
+    parser.add_argument('--sign-in', metavar='SOURCE-UID')
+    args = parser.parse_args()
+    if not args.add and not args.sign_in:
+        parser.error('--add or --sign-in')
+    GLib.set_application_name(_('Internet Accounts'))
+    return AccountsApp(args.add, args.sign_in).run([sys.argv[0]])
+
+
+if __name__ == '__main__':
+    sys.exit(main())

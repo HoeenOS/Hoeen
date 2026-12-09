@@ -1,0 +1,3 @@
+eff_large.wordlist: the Electronic Frontier Foundation's long wordlist for passphrases
+(https://www.eff.org/dice), as KeePassXC ships it (share/wordlists/eff_large.wordlist: a few brand names and hyphenated
+words replaced). Licensed under CC BY 3.0 US (https://creativecommons.org/licenses/by/3.0/us/), © EFF.

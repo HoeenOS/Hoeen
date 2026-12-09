@@ -1,0 +1,42 @@
+# Local package for Vitals, Vitals Hoeen's system monitor: Vitals' groups (processor, memory, graphics, temperatures,
+# fans, voltages, system, network, storage, batteries) with their processes and sensors, in Vitals' icons and colors.
+# Vitals' "System Monitor" button and the Vitals widgets open it. Built and installed by install.sh, or
+# ../../build-repo.sh.
+
+pkgname=hoeen-vitals
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of the app's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . ../icons/gnome -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Vitals, the system monitor of Vitals Hoeen: processes, processor, memory, graphics, temperatures, fans, storage, network"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-2.0-or-later)
+depends=(gtk4 libadwaita python python-cairo python-gobject python-psutil)
+optdepends=('nvidia-utils: the NVIDIA graphics card (nvidia-smi)'
+            'hardware-hoeen: the fans and sensors by their names on GNOME Settings'"'"' Fans page')
+# the Activity Monitor it was before
+provides=(hoeen-activity-monitor)
+conflicts=(hoeen-activity-monitor)
+replaces=(hoeen-activity-monitor)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-vitals"
+  install -Dm644 -t "$share/hoeenvitals" "$src"/hoeenvitals/*.py "$src"/hoeenvitals/style.css
+  # Vitals' own icons for its groups
+  install -Dm644 -t "$share/hoeenvitals/icons" "$src"/../icons/gnome/*.svg
+  python -m compileall -q -d /usr/share/hoeen-vitals/hoeenvitals "$share/hoeenvitals"
+
+  install -Dm755 "$src/hoeen-vitals" "$pkgdir/usr/bin/hoeen-vitals"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Vitals.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Vitals.desktop"
+}

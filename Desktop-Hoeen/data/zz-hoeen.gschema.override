@@ -1,0 +1,8 @@
+# Hoeen's default wallpaper (GNOME's Series of Tubes) wherever Hoeen's settings (the dconf database hoeen) don't
+# reach: a system's own defaults (Fedora's, after the alphabet: this one wins)
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/gnome/tubes-l.jxl'
+picture-uri-dark='file:///usr/share/backgrounds/gnome/tubes-d.jxl'
+
+[org.gnome.desktop.screensaver]
+picture-uri='file:///usr/share/backgrounds/gnome/tubes-l.jxl'

@@ -1,0 +1,6 @@
+{"seconds": 300, "written_bytes": 13852672, "journal_lines": 114}
+    103 systemd
+      4 rpm-ostree
+      2 gsd-power
+      2 audit
+      1 gsd-usb-protection

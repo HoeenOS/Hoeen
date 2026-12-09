@@ -1,0 +1,45 @@
+# Local package for Files Hoeen: a file manager for the Hoeen desktop, like the Finder.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-files
+_basever=1.0
+pkgver=1.0.20261119.1839
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="A file manager for the Hoeen desktop, like the Finder"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject glib2 gvfs gnome-desktop-4 python-libarchive-c)
+optdepends=('hoeen-preview: Quick Look for pictures and PDFs'
+            'hoeen-player: Quick Look for music and videos'
+            'hoeen-terminal: Open in Terminal'
+            'gvfs-smb: servers in Network (Windows shares)'
+            'hardware-hoeen: folders, sizes and Uninstall of the apps in Apps')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-files"
+  install -Dm644 -t "$share/hoeenfiles" "$src"/hoeenfiles/*.py "$src"/hoeenfiles/style.css \
+    "$src"/hoeenfiles/checkerboard.png
+  python -m compileall -q -d /usr/share/hoeen-files/hoeenfiles "$share/hoeenfiles"
+
+  install -Dm755 "$src/hoeen-files" "$pkgdir/usr/bin/hoeen-files"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Files.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Files.desktop"
+  # archives opened from the desktop or other apps expand in Files (its Archive Utility, not in the app grid)
+  install -Dm644 "$src/data/io.github.rettungsreifen.Files.Archives.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Files.Archives.desktop"
+  # "Show in Folder" in other apps (org.freedesktop.FileManager1): Files instead of Nautilus, which stays installed for
+  # the file chooser; this folder comes first in XDG_DATA_DIRS (Desktop Hoeen's environment.d), also for dbus-broker
+  install -Dm644 "$src/data/org.freedesktop.FileManager1.service" \
+    "$pkgdir/usr/share/hoeen-defaults/xdg/dbus-1/services/org.freedesktop.FileManager1.service"
+}

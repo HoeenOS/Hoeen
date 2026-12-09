@@ -1,0 +1,32 @@
+# Local package for Text Editor Hoeen: a text editor for the Hoeen desktop, like TextEdit.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-text-editor
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="A text editor for the Hoeen desktop, like TextEdit"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject gtksourceview5)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-text-editor"
+  install -Dm644 -t "$share/hoeentexteditor" "$src"/hoeentexteditor/*.py "$src"/hoeentexteditor/style.css
+  python -m compileall -q -d /usr/share/hoeen-text-editor/hoeentexteditor "$share/hoeentexteditor"
+
+  install -Dm755 "$src/hoeen-text-editor" "$pkgdir/usr/bin/hoeen-text-editor"
+  install -Dm644 "$src/data/io.github.rettungsreifen.TextEditor.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.TextEditor.desktop"
+}

@@ -1,0 +1,36 @@
+# Local package for Photos Hoeen: the pictures and videos of the Pictures folder for the Hoeen desktop, like macOS's
+# Photos. Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-photos
+_basever=1.0
+pkgver=1.0.20261119.1839
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Pictures and videos for the Hoeen desktop, like macOS's Photos: favourites, albums, import from phones and cameras"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject glycin glycin-gtk4 gnome-desktop-4 libgexiv2 gvfs)
+optdepends=('gvfs-mtp: import from Android phones'
+            'gvfs-gphoto2: import from iPhones and cameras'
+            'hoeen-preview: Mark Up and Preview for a picture'
+            'hoeen-player: videos')
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-photos"
+  install -Dm644 -t "$share/hoeenphotos" "$src"/hoeenphotos/*.py "$src"/hoeenphotos/style.css
+  python -m compileall -q -d /usr/share/hoeen-photos/hoeenphotos "$share/hoeenphotos"
+
+  install -Dm755 "$src/hoeen-photos" "$pkgdir/usr/bin/hoeen-photos"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Photos.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Photos.desktop"
+}

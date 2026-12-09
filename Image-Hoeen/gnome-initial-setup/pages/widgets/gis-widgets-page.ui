@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<interface>
+  <template class="GisWidgetsPage" parent="GisPage">
+
+    <child>
+      <object class="AdwPreferencesPage">
+
+        <child>
+          <object class="AdwPreferencesGroup">
+            <property name="accessible-role">group</property>
+            <child>
+              <object class="GisPageHeader" id="header">
+                <property name="margin_top">24</property>
+                <property name="title" translatable="yes">Widgets</property>
+                <property name="subtitle" translatable="yes">Weather, appointments, music and more, right on the desktop.</property>
+                <property name="icon_name">org.gnome.Settings-widgets-symbolic</property>
+                <property name="show_icon" bind-source="GisWidgetsPage" bind-property="small-screen" bind-flags="invert-boolean|sync-create"/>
+              </object>
+            </child>
+          </object>
+        </child>
+
+        <child>
+          <object class="AdwPreferencesGroup">
+            <property name="accessible-role">group</property>
+            <accessibility>
+              <relation name="labelled-by">header</relation>
+              <relation name="described-by">header</relation>
+            </accessibility>
+            <child>
+              <object class="AdwExpanderRow" id="widgets_row">
+                <property name="title" translatable="yes">Widgets on the Desktop</property>
+                <property name="subtitle" translatable="yes">Switch on to choose which ones</property>
+                <property name="show-enable-switch">True</property>
+                <property name="enable-expansion">False</property>
+              </object>
+            </child>
+          </object>
+        </child>
+
+        <child>
+          <object class="AdwPreferencesGroup">
+            <child>
+              <object class="AdwSwitchRow" id="vitals_row">
+                <property name="title" translatable="yes">Vitals in the Top Bar</property>
+                <property name="subtitle" translatable="yes">Processor and memory usage at a glance, at the top right</property>
+              </object>
+            </child>
+          </object>
+        </child>
+
+        <child>
+          <object class="AdwPreferencesGroup">
+            <child>
+              <object class="GtkLabel" id="footer_label">
+                <property name="valign">end</property>
+                <property name="vexpand">True</property>
+                <property name="label" translatable="yes">Widgets and Vitals can be changed at any time from the Settings app.</property>
+                <property name="xalign">0.5</property>
+                <property name="justify">center</property>
+                <property name="wrap">True</property>
+                <property name="margin_bottom">18</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+              </object>
+            </child>
+          </object>
+        </child>
+
+      </object>
+    </child>
+
+  </template>
+</interface>

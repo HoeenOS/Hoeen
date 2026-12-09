@@ -1,0 +1,88 @@
+/* Weather Hoeen: on top of the MacTahoe theme (libadwaita), Apple's Weather: the weather over a sky in its colors
+   (by day and by night), white text, glass cards. */
+
+/* ---------- the skies ---------- */
+
+.sky-clear-day { background-image: linear-gradient(180deg, #2a72cf 0%, #4c95e3 55%, #7cb6ef 100%); }
+.sky-clear-night { background-image: linear-gradient(180deg, #070d22 0%, #14224a 60%, #23366a 100%); }
+.sky-cloudy-day { background-image: linear-gradient(180deg, #4f6c8a 0%, #6f8aa5 55%, #93a9bd 100%); }
+.sky-cloudy-night { background-image: linear-gradient(180deg, #121a26 0%, #222f40 60%, #33435a 100%); }
+.sky-rain-day { background-image: linear-gradient(180deg, #3a4b5e 0%, #4f6175 55%, #6b7d90 100%); }
+.sky-rain-night { background-image: linear-gradient(180deg, #0c121a 0%, #18222f 60%, #263445 100%); }
+.sky-snow-day { background-image: linear-gradient(180deg, #6c829a 0%, #8ea2b7 55%, #b4c3d2 100%); }
+.sky-snow-night { background-image: linear-gradient(180deg, #1a2433 0%, #2c3a4f 60%, #43546c 100%); }
+.sky-storm-day { background-image: linear-gradient(180deg, #2a2d42 0%, #3e4260 55%, #575c7c 100%); }
+.sky-storm-night { background-image: linear-gradient(180deg, #0d0e18 0%, #1b1d2e 60%, #2c2f47 100%); }
+.sky-fog-day { background-image: linear-gradient(180deg, #6f7c88 0%, #8d99a4 55%, #adb6be 100%); }
+.sky-fog-night { background-image: linear-gradient(180deg, #1b2027 0%, #2c333c 60%, #424a54 100%); }
+
+/* ---------- the weather ---------- */
+
+.weather-page { color: white; }
+.weather-page label { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
+.weather-content headerbar.sky-header {
+  background: none;
+  box-shadow: none;
+  color: white;
+}
+
+.weather-header { margin-bottom: 10px; }
+.place-name { font-size: 32px; font-weight: 500; }
+.big-temperature { font-size: 96px; font-weight: 200; font-feature-settings: "tnum"; margin: -8px 0 -10px 18px; }
+.condition { font-size: 20px; font-weight: 500; opacity: 0.85; }
+.high-low { font-size: 20px; font-weight: 500; font-feature-settings: "tnum"; }
+.message-title { font-size: 22px; font-weight: 600; }
+.message-text { opacity: 0.8; }
+
+.weather-card {
+  background-color: rgba(10, 25, 50, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.weather-tile { min-width: 150px; min-height: 150px; }
+.card-header { font-size: 12px; font-weight: 600; opacity: 0.6; }
+.card-header image { -gtk-icon-size: 12px; }
+.card-header.summary { font-size: 14px; font-weight: 500; opacity: 0.95; }
+.weather-card separator { background-color: rgba(255, 255, 255, 0.18); min-height: 1px; }
+
+.hour { margin: 4px 0; }
+.hour-time { font-size: 14px; font-weight: 600; }
+.hour-temperature { font-size: 18px; font-weight: 500; font-feature-settings: "tnum"; }
+.chance { font-size: 12px; font-weight: 700; color: #8fd3ff; }
+.chance.small { font-size: 11px; }
+
+.day-name { font-size: 17px; font-weight: 600; }
+.day-low { font-size: 17px; font-weight: 500; opacity: 0.55; font-feature-settings: "tnum"; }
+.day-high { font-size: 17px; font-weight: 500; font-feature-settings: "tnum"; }
+
+.tile-value { font-size: 30px; font-weight: 500; font-feature-settings: "tnum"; }
+.tile-sub { font-size: 16px; font-weight: 600; }
+.tile-text { font-size: 13px; opacity: 0.85; }
+.gauge-value { font-size: 22px; font-weight: 600; font-feature-settings: "tnum"; }
+.updated { font-size: 12px; opacity: 0.6; }
+.source { font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+
+/* the weather's symbols in color, like Apple's */
+.tone-sun { color: #ffd60a; }
+.tone-moon { color: #e5e5ea; }
+.tone-cloud { color: white; }
+.tone-rain { color: #8fd3ff; }
+.tone-snow { color: white; }
+.tone-storm { color: #ffd60a; }
+
+/* ---------- the places in the sidebar ---------- */
+
+list.places { background: none; padding: 0 8px; }
+list.places row { padding: 0; margin: 4px 0; border-radius: 14px; background: none; }
+list.places row:selected { box-shadow: 0 0 0 2px alpha(white, 0.55); }
+.place-card {
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-height: 82px;
+  color: white;
+}
+.card-name { font-size: 17px; font-weight: 700; }
+.card-small { font-size: 12px; font-weight: 500; opacity: 0.85; }
+.card-temperature { font-size: 34px; font-weight: 300; font-feature-settings: "tnum"; }

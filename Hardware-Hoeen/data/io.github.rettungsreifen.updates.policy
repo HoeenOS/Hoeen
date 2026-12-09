@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="io.github.rettungsreifen.updates.update">
+    <description>Look for and fetch updates of Hoeen OS</description>
+    <description xml:lang="de">Nach Updates für Hoeen OS suchen und sie laden</description>
+    <message>Authentication is required to update the system</message>
+    <message xml:lang="de">Zum Aktualisieren des Systems ist eine Legitimierung erforderlich</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="io.github.rettungsreifen.updates.administer">
+    <description>Go back to the version before, or add or remove packages</description>
+    <description xml:lang="de">Zur vorherigen Version zurückkehren oder Pakete hinzufügen oder entfernen</description>
+    <message>Authentication is required to change the installed software</message>
+    <message xml:lang="de">Zum Ändern der installierten Software ist eine Legitimierung erforderlich</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

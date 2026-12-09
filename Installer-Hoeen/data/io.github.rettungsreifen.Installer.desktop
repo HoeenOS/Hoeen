@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Hoeen
+Name[de]=Hoeen installieren
+Comment=Put Hoeen onto this computer
+Comment[de]=Hoeen auf diesem Computer installieren
+Exec=hoeen-installer
+Icon=system-software-install
+Categories=System;
+Keywords=install;installer;setup;
+StartupNotify=true

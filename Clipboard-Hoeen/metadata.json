@@ -1,0 +1,15 @@
+{
+  "uuid": "clipboard-hoeen@rettungsreifen",
+  "name": "Clipboard Hoeen",
+  "description": "The clipboard's history, like Windows' Win+V: Super+V shows what was copied (text and pictures), click or Enter pastes it, entries can be pinned. Kept in memory only (pinned entries excepted); passwords marked as secret by their app are never kept.",
+  "shell-version": [
+    "51"
+  ],
+  "session-modes": [
+    "user",
+    "unlock-dialog"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.clipboard-hoeen",
+  "gettext-domain": "clipboard-hoeen",
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme"
+}

@@ -1,0 +1,1054 @@
+# German translation of the Fans and RGB Lighting pages (Hardware Hoeen)
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Driver control, fans stop when cool"
+msgstr "Treibersteuerung, Lüfter stehen bei Kälte still"
+
+msgid "Fan curve"
+msgstr "Lüfterkurve"
+
+msgid "Silent"
+msgstr "Leise"
+
+msgid "Balanced"
+msgstr "Ausgewogen"
+
+msgid "Performance"
+msgstr "Leistung"
+
+msgid "Processor"
+msgstr "Prozessor"
+
+msgid "Graphics Card"
+msgstr "Grafikkarte"
+
+msgid "CPU Fan"
+msgstr "CPU-Lüfter"
+
+msgid "Memory"
+msgstr "Arbeitsspeicher"
+
+msgid "SSD"
+msgstr "SSD"
+
+msgid "Chipset"
+msgstr "Chipsatz"
+
+msgid "CPU Socket"
+msgstr "CPU-Sockel"
+
+msgid "PCIe Slot"
+msgstr "PCIe-Steckplatz"
+
+msgid "Voltage Regulators"
+msgstr "Spannungswandler"
+
+msgid "Motherboard %s"
+msgstr "Mainboard %s"
+
+msgid "Memory %s"
+msgstr "Arbeitsspeicher %s"
+
+msgid "System Fan %s"
+msgstr "Gehäuselüfter %s"
+
+msgid "System %s"
+msgstr "System %s"
+
+msgid "Could not change the fan: %s"
+msgstr "Der Lüfter konnte nicht geändert werden: %s"
+
+msgid "%.0f RPM"
+msgstr "%.0f U/min"
+
+msgid "Stopped"
+msgstr "Steht"
+
+msgid "%.0f %% power · %s %.0f °C"
+msgstr "%.0f %% Leistung · %s %.0f °C"
+
+msgid "%.0f %% power"
+msgstr "%.0f %% Leistung"
+
+msgctxt "fan mode"
+msgid "Driver"
+msgstr "Treiber"
+
+msgctxt "fan mode"
+msgid "BIOS"
+msgstr "BIOS"
+
+msgctxt "fan mode"
+msgid "Fixed"
+msgstr "Fest"
+
+msgctxt "fan mode"
+msgid "Curve"
+msgstr "Kurve"
+
+msgid "The graphics driver controls the fans"
+msgstr "Der Grafiktreiber steuert die Lüfter"
+
+msgid "The BIOS controls the fan"
+msgstr "Das BIOS steuert den Lüfter"
+
+msgid "A fixed speed"
+msgstr "Eine feste Drehzahl"
+
+msgid "The speed follows a temperature"
+msgstr "Die Drehzahl folgt einer Temperatur"
+
+msgid "Use this curve"
+msgstr "Diese Kurve verwenden"
+
+msgctxt "fans"
+msgid "Control"
+msgstr "Steuerung"
+
+msgctxt "fans"
+msgid "Speed"
+msgstr "Drehzahl"
+
+msgid "Follows"
+msgstr "Folgt"
+
+msgid "Curve"
+msgstr "Kurve"
+
+msgid "Drag a point to move it, double-click to add one, right-click to remove one."
+msgstr "Ziehen Sie einen Punkt, um ihn zu verschieben; Doppelklick fügt einen hinzu, Rechtsklick entfernt einen."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Custom: each fan has its own setting below."
+msgstr "Benutzerdefiniert: Jeder Lüfter hat unten seine eigene Einstellung."
+
+msgid "The BIOS and the graphics driver control the fans."
+msgstr "Das BIOS und der Grafiktreiber steuern die Lüfter."
+
+msgid "Quiet until the processor or the graphics card get warm."
+msgstr "Leise, bis Prozessor oder Grafikkarte warm werden."
+
+msgid "A balance between noise and temperatures."
+msgstr "Ein Gleichgewicht zwischen Lautstärke und Temperaturen."
+
+msgid "The fans run faster to keep temperatures low."
+msgstr "Die Lüfter drehen schneller, um die Temperaturen niedrig zu halten."
+
+msgid "All fans run at full speed."
+msgstr "Alle Lüfter laufen mit voller Drehzahl."
+
+msgid "Control failed"
+msgstr "Steuerung fehlgeschlagen"
+
+msgid "Fixed at %d %%"
+msgstr "Fest auf %d %%"
+
+msgid "Curve following %s"
+msgstr "Kurve nach %s"
+
+msgid "Controlled by the graphics driver"
+msgstr "Vom Grafiktreiber gesteuert"
+
+msgid "Controlled by the BIOS"
+msgstr "Vom BIOS gesteuert"
+
+msgid "Fans with a fixed speed or a curve run at full speed when the processor reaches %d °C or the graphics card %d °C."
+msgstr "Lüfter mit fester Drehzahl oder Kurve laufen mit voller Drehzahl, sobald der Prozessor %d °C oder die Grafikkarte %d °C erreicht."
+
+msgid "Mainboard"
+msgstr "Mainboard"
+
+msgid "White"
+msgstr "Weiß"
+
+msgid "Warm White"
+msgstr "Warmweiß"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Mint"
+msgstr "Mint"
+
+msgid "Cyan"
+msgstr "Cyan"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Indigo"
+msgstr "Indigo"
+
+msgid "Purple"
+msgstr "Lila"
+
+msgid "Pink"
+msgstr "Pink"
+
+msgid "Lighting Color"
+msgstr "Beleuchtungsfarbe"
+
+msgid "Other Color…"
+msgstr "Andere Farbe …"
+
+msgid "Direct"
+msgstr "Direkt"
+
+msgid "Static"
+msgstr "Statisch"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Breathing"
+msgstr "Atmen"
+
+msgid "Flashing"
+msgstr "Blinken"
+
+msgid "Double Flash"
+msgstr "Doppelblitz"
+
+msgid "Dual Flashing"
+msgstr "Doppeltes Blinken"
+
+msgid "Color Cycle"
+msgstr "Farbwechsel"
+
+msgid "Spectrum Cycle"
+msgstr "Spektrumwechsel"
+
+msgid "Rainbow"
+msgstr "Regenbogen"
+
+msgid "Rainbow Wave"
+msgstr "Regenbogenwelle"
+
+msgid "Color Shift"
+msgstr "Farbverlauf"
+
+msgid "Color Pulse"
+msgstr "Farbpuls"
+
+msgid "Color Wave"
+msgstr "Farbwelle"
+
+msgid "Visor"
+msgstr "Visier"
+
+msgid "Rain"
+msgstr "Regen"
+
+msgid "Marquee"
+msgstr "Lauflicht"
+
+msgid "Sequential"
+msgstr "Nacheinander"
+
+msgid "Random"
+msgstr "Zufällig"
+
+msgid "Wave"
+msgstr "Welle"
+
+msgid "Reactive"
+msgstr "Reaktiv"
+
+msgid "Ripple"
+msgstr "Wellenring"
+
+msgid "Starlight"
+msgstr "Sternenlicht"
+
+msgctxt "rgb device"
+msgid "Motherboard"
+msgstr "Mainboard"
+
+msgctxt "rgb device"
+msgid "Memory"
+msgstr "Arbeitsspeicher"
+
+msgctxt "rgb device"
+msgid "Graphics Card"
+msgstr "Grafikkarte"
+
+msgctxt "rgb device"
+msgid "Cooler"
+msgstr "Kühler"
+
+msgctxt "rgb device"
+msgid "LED Strip"
+msgstr "LED-Streifen"
+
+msgctxt "rgb device"
+msgid "Light"
+msgstr "Leuchte"
+
+msgctxt "rgb device"
+msgid "Keyboard"
+msgstr "Tastatur"
+
+msgctxt "rgb device"
+msgid "Keypad"
+msgstr "Tastenfeld"
+
+msgctxt "rgb device"
+msgid "Mouse"
+msgstr "Maus"
+
+msgctxt "rgb device"
+msgid "Mousepad"
+msgstr "Mauspad"
+
+msgctxt "rgb device"
+msgid "Headset"
+msgstr "Headset"
+
+msgctxt "rgb device"
+msgid "Headset Stand"
+msgstr "Headset-Ständer"
+
+msgctxt "rgb device"
+msgid "Game Controller"
+msgstr "Gamecontroller"
+
+msgctxt "rgb device"
+msgid "Speaker"
+msgstr "Lautsprecher"
+
+msgctxt "rgb device"
+msgid "Storage"
+msgstr "Speicher"
+
+msgctxt "rgb device"
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgctxt "rgb device"
+msgid "Case"
+msgstr "Gehäuse"
+
+msgctxt "rgb device"
+msgid "Laptop"
+msgstr "Laptop"
+
+msgctxt "rgb device"
+msgid "Monitor"
+msgstr "Monitor"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Could not change the lighting: %s"
+msgstr "Die Beleuchtung konnte nicht geändert werden: %s"
+
+msgid "Color"
+msgstr "Farbe"
+
+msgid "Effect"
+msgstr "Effekt"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+msgid "The RGB server is not running."
+msgstr "Der RGB-Dienst läuft nicht."
+
+msgid "No device with RGB lighting was found."
+msgstr "Es wurde kein Gerät mit RGB-Beleuchtung gefunden."
+
+msgid "Fan Profile"
+msgstr "Lüfterprofil"
+
+msgctxt "fan profile"
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "The BIOS and the graphics driver control the fans"
+msgstr "Das BIOS und der Grafiktreiber steuern die Lüfter"
+
+msgid "Full Speed"
+msgstr "Volle Drehzahl"
+
+msgid "Fans"
+msgstr "Lüfter"
+
+msgid "Temperatures"
+msgstr "Temperaturen"
+
+msgid "Fan Control Unavailable"
+msgstr "Lüftersteuerung nicht verfügbar"
+
+msgid "The fan service is not running. Start it with “systemctl enable --now hoeen-fand”."
+msgstr "Der Lüfterdienst läuft nicht. Starten Sie ihn mit »systemctl enable --now hoeen-fand«."
+
+msgid "All Devices"
+msgstr "Alle Geräte"
+
+msgid "Lighting"
+msgstr "Beleuchtung"
+
+msgid "Every lit part of the computer and its devices"
+msgstr "Alle beleuchteten Teile des Rechners und seiner Geräte"
+
+msgid "Devices"
+msgstr "Geräte"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Profiles"
+msgstr "Profile"
+
+msgid "RGB Control Unavailable"
+msgstr "RGB-Steuerung nicht verfügbar"
+
+msgid "Try Again"
+msgstr "Erneut versuchen"
+
+msgid "Control the speed of the mainboard and graphics card fans"
+msgstr "Die Drehzahl der Mainboard- und Grafikkartenlüfter steuern"
+
+msgid "Fan;Fans;Cooling;Temperature;Curve;Speed;RPM;"
+msgstr "Lüfter;Kühlung;Temperatur;Kurve;Drehzahl;Geschwindigkeit;Fan;RPM;"
+
+msgid "RGB Lighting"
+msgstr "RGB-Beleuchtung"
+
+msgid "Set the colors and effects of the lit parts of your computer and devices"
+msgstr "Farben und Effekte der beleuchteten Teile von Rechner und Geräten einstellen"
+
+msgid "RGB;LED;Lighting;Light;Color;Colour;OpenRGB;Effect;"
+msgstr "RGB;LED;Beleuchtung;Licht;Farbe;OpenRGB;Effekt;Lighting;"
+
+#, c-format
+msgid "Left %d %%"
+msgstr "Links %d %%"
+
+#, c-format
+msgid "Right %d %%"
+msgstr "Rechts %d %%"
+
+#, c-format
+msgid "Case %d %%"
+msgstr "Case %d %%"
+
+msgid "Acknowledgements"
+msgstr "Danksagungen"
+
+msgid "Ac_knowledgements"
+msgstr "_Danksagungen"
+
+msgid "The projects Hoeen is built on"
+msgstr "Die Projekte, auf denen Hoeen aufbaut"
+
+msgid "Thank You"
+msgstr "Danke"
+
+msgid "Hoeen is built on the work of these people and projects: its look, the extensions and apps it carries on as forks, the protocols its parts speak, the system below it. Each keeps its license. Choose one to visit it."
+msgstr "Hoeen baut auf der Arbeit dieser Menschen und Projekte auf: sein Look, die Erweiterungen und Apps, die es als Forks weiterführt, die Protokolle, die seine Teile sprechen, das System darunter. Jedes behält seine Lizenz. Wähle eines aus, um es zu besuchen."
+
+msgid "The Look"
+msgstr "Der Look"
+
+msgid "Forks"
+msgstr "Forks"
+
+msgid "AirDrop and Quick Share"
+msgstr "AirDrop und Quick Share"
+
+msgid "Protocols and Data"
+msgstr "Protokolle und Daten"
+
+msgid "Built On"
+msgstr "Grundlage"
+
+msgid "GTK, GNOME Shell, libadwaita and Firefox themes"
+msgstr "Themes für GTK, GNOME Shell, libadwaita und Firefox"
+
+msgid "Icons and cursors"
+msgstr "Symbole und Mauszeiger"
+
+msgid "The typeface in SF Pro's place"
+msgstr "Die Schrift an Stelle von SF Pro"
+
+msgid "The default wallpaper and more to choose from"
+msgstr "Der Standard-Hintergrund und weitere zur Auswahl"
+
+msgid "Dock Hoeen"
+msgstr "Dock Hoeen"
+
+msgid "Blur Hoeen"
+msgstr "Blur Hoeen"
+
+msgid "Coverflow Hoeen"
+msgstr "Coverflow Hoeen"
+
+msgid "Wobbly Windows Hoeen"
+msgstr "Wobbly Windows Hoeen"
+
+msgid "Magic Lamp Hoeen"
+msgstr "Magic Lamp Hoeen"
+
+msgid "Vitals Hoeen and its system monitor"
+msgstr "Vitals Hoeen und seine Systemüberwachung"
+
+msgid "The terminal"
+msgstr "Das Terminal"
+
+msgid "The RGB server, with Razer and Logitech devices over Bluetooth"
+msgstr "Der RGB-Dienst, mit Razer- und Logitech-Geräten über Bluetooth"
+
+msgid "These settings, with Hoeen's pages"
+msgstr "Diese Einstellungen, mit Hoeens Seiten"
+
+msgid "AirDrop's radio"
+msgstr "AirDrops Funk"
+
+msgid "Apple Wireless Direct Link"
+msgstr "Apple Wireless Direct Link"
+
+msgid "The AirDrop receiver"
+msgstr "Der AirDrop-Empfänger"
+
+msgid "Quick Share's protocol"
+msgstr "Das Protokoll von Quick Share"
+
+msgid "Razer's Bluetooth lighting protocol"
+msgstr "Razers Bluetooth-Beleuchtungsprotokoll"
+
+msgid "Soundcore earbuds' batteries"
+msgstr "Akkus von Soundcore-Ohrhörern"
+
+msgid "Samsung Galaxy Buds' batteries"
+msgstr "Akkus von Samsung Galaxy Buds"
+
+msgid "Sony earbuds' batteries"
+msgstr "Akkus von Sony-Ohrhörern"
+
+msgid "Weather forecasts and air quality"
+msgstr "Wettervorhersagen und Luftqualität"
+
+msgid "Processes in Vitals' system monitor"
+msgstr "Prozesse in der Systemüberwachung von Vitals"
+
+msgid "GNOME Shell, its apps and libraries"
+msgstr "GNOME Shell, seine Apps und Bibliotheken"
+
+msgid "The system below, in Hoeen's Fedora image"
+msgstr "Das System darunter, in Hoeens Fedora-Abbild"
+
+msgid "The image Hoeen's is made from, with the codecs"
+msgstr "Das Abbild, aus dem Hoeens entsteht, mit den Codecs"
+
+msgid "The system below in Hoeen's Arch version, and its installer image (archiso)"
+msgstr "Das System darunter in Hoeens Arch-Version und sein Installationsabbild (archiso)"
+
+msgid "Plays and records in Player and Camera"
+msgstr "Spielt ab und nimmt auf in Player und Kamera"
+
+msgid "Draws the PDF documents in Preview"
+msgstr "Zeichnet die PDF-Dokumente in Vorschau"
+
+msgid "Drives and volumes for Disk Utility"
+msgstr "Laufwerke und Volumes für das Festplattendienstprogramm"
+
+# Parental Controls and Help, last in the sidebar instead of apps of their own
+msgid "Parental Controls"
+msgstr "Kindersicherung"
+
+msgid "Which apps and web pages children may use, and how long they may use the computer"
+msgstr "Welche Apps und Webseiten Kinder nutzen dürfen und wie lange sie den Computer verwenden"
+
+msgid "Parental;Controls;Child;Children;Kids;Screen Time;Restrictions;Apps;"
+msgstr "Kindersicherung;Jugendschutz;Kind;Kinder;Bildschirmzeit;Einschränkungen;Apps;"
+
+msgid "Choose which apps and web pages a child may use, and how long they may use the computer each day."
+msgstr "Legen Sie fest, welche Apps und Webseiten ein Kind verwenden darf und wie lange es den Computer täglich nutzen kann."
+
+msgid "Children"
+msgstr "Kinder"
+
+msgid "Apps, Web Pages and Screen Time"
+msgstr "Apps, Webseiten und Bildschirmzeit"
+
+msgid "No Child Accounts Yet"
+msgstr "Noch keine Kinderkonten"
+
+msgid "Parental controls apply to standard accounts. Add one for your child on the Users page."
+msgstr "Die Kindersicherung gilt für Standardkonten. Legen Sie unter „Benutzer“ eines für Ihr Kind an."
+
+msgid "_Users…"
+msgstr "_Benutzer …"
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "Guides to your computer, step by step"
+msgstr "Anleitungen zu Ihrem Computer, Schritt für Schritt"
+
+msgid "Help;Guide;Manual;Documentation;How to;"
+msgstr "Hilfe;Anleitung;Handbuch;Dokumentation;Wie geht;"
+
+msgid "Guides to your computer, step by step. They open in the Help window."
+msgstr "Anleitungen zu Ihrem Computer, Schritt für Schritt. Sie öffnen sich im Hilfe-Fenster."
+
+msgid "Topics"
+msgstr "Themen"
+
+msgid "_All Help Topics"
+msgstr "_Alle Hilfethemen"
+
+
+
+msgid "Networking"
+msgstr "Netzwerke"
+
+msgid "Sound, Video & Pictures"
+msgstr "Ton, Video und Bilder"
+
+msgid "Hardware & Drivers"
+msgstr "Hardware und Treiber"
+
+# Hoeen: Software Update, Storage, System Report (System), Folders (Apps)
+msgid "Software Update"
+msgstr "Softwareupdate"
+
+msgid "Automatic Updates"
+msgstr "Automatische Updates"
+
+msgid "Updates are fetched by themselves and installed when the computer restarts"
+msgstr "Updates werden von selbst geladen und beim nächsten Neustart installiert"
+
+msgid "Apps from the app store are updated by themselves"
+msgstr "Apps aus dem App-Store werden von selbst aktualisiert"
+
+msgid "Last Looked for Updates"
+msgstr "Zuletzt nach Updates gesucht"
+
+msgid "Look Now"
+msgstr "Jetzt suchen"
+
+msgid "Previous Version"
+msgstr "Vorherige Version"
+
+msgid "If something doesn't work since an update, the computer can start with the version before. What you saved stays."
+msgstr "Wenn seit einem Update etwas nicht funktioniert, kann der Computer mit der Version davor starten. Was du gespeichert hast, bleibt erhalten."
+
+msgid "Go Back…"
+msgstr "Zurückkehren …"
+
+msgid "Added Packages"
+msgstr "Hinzugefügte Pakete"
+
+msgid "Installed from package files (.rpm), for example drivers. They stay through updates."
+msgstr "Aus Paketdateien (.rpm) installiert, zum Beispiel Treiber. Sie bleiben bei Updates erhalten."
+
+#, c-format
+msgid "Hoeen OS %s from %s"
+msgstr "Hoeen OS %s vom %s"
+
+#, c-format
+msgid "Remove “%s”?"
+msgstr "„%s“ entfernen?"
+
+msgid "It is gone after the computer restarts."
+msgstr "Nach dem Neustart ist es weg."
+
+msgid "Looking for Updates…"
+msgstr "Suche nach Updates …"
+
+msgid "Downloading the Update…"
+msgstr "Update wird geladen …"
+
+msgid "This can take a while. You can go on working meanwhile."
+msgstr "Das kann eine Weile dauern. Du kannst währenddessen weiterarbeiten."
+
+msgid "Going Back…"
+msgstr "Wird zurückgesetzt …"
+
+#, c-format
+msgid "Installing “%s”…"
+msgstr "„%s“ wird installiert …"
+
+#, c-format
+msgid "Removing “%s”…"
+msgstr "„%s“ wird entfernt …"
+
+msgid "Restart Now"
+msgstr "Jetzt neu starten"
+
+msgid "NVIDIA Driver Ready"
+msgstr "NVIDIA-Treiber bereit"
+
+msgid "The driver for your NVIDIA graphics card is set up when the computer restarts."
+msgstr "Der Treiber für deine NVIDIA-Grafikkarte wird beim nächsten Neustart eingerichtet."
+
+msgid "At the start, a blue screen asks about the driver's key: choose “Enroll MOK”, “Continue” and “Yes”, then type the password “hoeen”."
+msgstr "Beim Start fragt ein blauer Bildschirm nach dem Schlüssel des Treibers: Wähle „Enroll MOK“, „Continue“ und „Yes“ und gib dann das Passwort „hoeen“ ein."
+
+msgid "Going Back at the Next Start"
+msgstr "Beim nächsten Start zurück zur Version davor"
+
+#, c-format
+msgid "The computer then starts with %s."
+msgstr "Der Computer startet dann mit %s."
+
+msgid "Restart to Finish"
+msgstr "Zum Abschließen neu starten"
+
+msgid "The added or removed packages are there when the computer restarts."
+msgstr "Die hinzugefügten oder entfernten Pakete sind nach dem Neustart da."
+
+msgid "Update Ready"
+msgstr "Update bereit"
+
+#, c-format
+msgid "Hoeen OS %s is installed when the computer restarts."
+msgstr "Hoeen OS %s wird beim nächsten Neustart installiert."
+
+msgid "Update Available"
+msgstr "Update verfügbar"
+
+msgid "Update Now"
+msgstr "Jetzt aktualisieren"
+
+msgid "Driver for Your Graphics Card"
+msgstr "Treiber für deine Grafikkarte"
+
+msgid "Your computer has an NVIDIA graphics card. With NVIDIA's driver, Hoeen OS uses it at full speed."
+msgstr "Dein Computer hat eine NVIDIA-Grafikkarte. Mit NVIDIAs Treiber nutzt Hoeen OS sie mit voller Leistung."
+
+msgid "Install Driver"
+msgstr "Treiber installieren"
+
+msgid "Hoeen OS Is Up to Date"
+msgstr "Hoeen OS ist auf dem neuesten Stand"
+
+msgid "There is no connection to the update server. Is the computer online?"
+msgstr "Keine Verbindung zum Update-Server. Ist der Computer mit dem Internet verbunden?"
+
+msgid "There is not enough free space on the disk for the update."
+msgstr "Auf dem Laufwerk ist nicht genug Platz für das Update."
+
+#, c-format
+msgid "That did not work: %s"
+msgstr "Das hat nicht geklappt: %s"
+
+msgid "Not yet"
+msgstr "Noch nie"
+
+msgid "Version Before"
+msgstr "Version davor"
+
+#, c-format
+msgid "After a restart the computer starts with %s. What you saved stays, and the update can be installed again later."
+msgstr "Nach einem Neustart startet der Computer mit %s. Was du gespeichert hast, bleibt erhalten, und das Update lässt sich später wieder installieren."
+
+msgid "Go Back to the Version Before?"
+msgstr "Zur Version davor zurückkehren?"
+
+msgid "_Go Back"
+msgstr "_Zurückkehren"
+
+msgid "Recommendations"
+msgstr "Empfehlungen"
+
+msgid "Empty the Trash"
+msgstr "Papierkorb leeren"
+
+msgid "Empty…"
+msgstr "Leeren …"
+
+msgid "Remove Unused App Parts"
+msgstr "Ungenutzte App-Teile entfernen"
+
+msgid "Parts of apps from the app store that no app needs anymore"
+msgstr "Teile von Apps aus dem App-Store, die keine App mehr braucht"
+
+msgid "Large Files"
+msgstr "Große Dateien"
+
+msgid "The largest files in your folders, from 100 MB on"
+msgstr "Die größten Dateien in deinen Ordnern, ab 100 MB"
+
+msgid "Windows Apps"
+msgstr "Windows-Apps"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Trash"
+msgstr "Papierkorb"
+
+msgid "System and Other"
+msgstr "System und Sonstiges"
+
+msgid "Show in Files"
+msgstr "In Dateien zeigen"
+
+msgid "Move to Trash"
+msgstr "In den Papierkorb verschieben"
+
+#, c-format
+msgid "%s of %s used · %s available"
+msgstr "%s von %s belegt · %s verfügbar"
+
+msgid "Measuring…"
+msgstr "Wird gemessen …"
+
+#, c-format
+msgid "%s in the trash"
+msgstr "%s im Papierkorb"
+
+msgid "The trash is empty"
+msgstr "Der Papierkorb ist leer"
+
+msgid "Empty the Trash?"
+msgstr "Papierkorb leeren?"
+
+msgid "All items in the trash are deleted for good. This cannot be undone."
+msgstr "Alle Objekte im Papierkorb werden endgültig gelöscht. Das lässt sich nicht rückgängig machen."
+
+msgid "_Empty Trash"
+msgstr "Papierkorb _leeren"
+
+#, c-format
+msgid "Removed: %s freed"
+msgstr "Entfernt: %s frei geworden"
+
+msgid "There was nothing to remove"
+msgstr "Es gab nichts zu entfernen"
+
+msgid "Removing…"
+msgstr "Wird entfernt …"
+
+msgid "S_oftware Update"
+msgstr "S_oftwareupdate"
+
+msgid "Updates of Hoeen OS, the version before, added packages"
+msgstr "Updates für Hoeen OS, die Version davor, hinzugefügte Pakete"
+
+msgid "_Storage"
+msgstr "_Speicher"
+
+msgid "What fills the disk, and how to make room"
+msgstr "Was das Laufwerk füllt und wie du Platz schaffst"
+
+msgid "System _Report"
+msgstr "System_bericht"
+
+msgid "What helps someone find a problem, in one file on the desktop"
+msgstr "Was beim Finden eines Problems hilft, in einer Datei auf dem Schreibtisch"
+
+msgid "Making the report…"
+msgstr "Bericht wird erstellt …"
+
+msgid "F_olders"
+msgstr "_Ordner"
+
+msgid "Folders the app may open besides its own"
+msgstr "Ordner, die die App außer ihren eigenen öffnen darf"
+
+msgid "Folders"
+msgstr "Ordner"
+
+msgid "Home Folder"
+msgstr "Persönlicher Ordner"
+
+msgid "The Whole Computer"
+msgstr "Der ganze Computer"
+
+#, c-format
+msgid "%s · read only"
+msgstr "%s · nur lesen"
+
+msgid "Take Back"
+msgstr "Entziehen"
+
+msgid "No folders given yet"
+msgstr "Noch keine Ordner freigegeben"
+
+#, c-format
+msgid "A Folder for “%s”"
+msgstr "Ein Ordner für „%s“"
+
+msgid "Give Access"
+msgstr "Freigeben"
+
+#, c-format
+msgid "Besides its own files, %s can open and save files in these folders. It notices a change when it is opened again."
+msgstr "Außer ihren eigenen Dateien kann %s Dateien in diesen Ordnern öffnen und speichern. Eine Änderung bemerkt die App, wenn sie wieder geöffnet wird."
+
+msgid "_Add Folder…"
+msgstr "Ordner _hinzufügen …"
+
+# Hoeen: the merged pages' names (Keyboard & Mouse, Displays' Color Management and Multitasking)
+msgid "Keyboard & Mouse"
+msgstr "Tastatur & Maus"
+
+msgid "Keyboard layouts, shortcuts and typing; mouse and touchpad sensitivity and buttons"
+msgstr "Tastaturbelegungen, Tastenkombinationen und Tippen; Empfindlichkeit und Tasten von Maus und Touchpad"
+
+msgid "Color Management"
+msgstr "Farbverwaltung"
+
+msgid "_Color Management"
+msgstr "_Farbverwaltung"
+
+msgid "Color profiles of displays, printers and cameras"
+msgstr "Farbprofile von Bildschirmen, Druckern und Kameras"
+
+msgid "_Multitasking"
+msgstr "_Multitasking"
+
+msgid "Hot corner, screen edges, workspaces and app switching"
+msgstr "Aktive Ecke, Bildschirmränder, Arbeitsflächen und App-Wechsel"
+
+# Hoeen: the Internet Accounts page (calendars and contacts without GNOME Online Accounts)
+msgid "Internet Accounts"
+msgstr "Internet-Konten"
+
+msgid "Calendars, contacts and reminders from Google, Microsoft, Nextcloud or iCloud"
+msgstr "Kalender, Kontakte und Erinnerungen von Google, Microsoft, Nextcloud oder iCloud"
+
+msgid "Accounts;Online;Internet;Google;Microsoft;Outlook;Nextcloud;iCloud;CalDAV;CardDAV;Calendar;Contacts;Sync;"
+msgstr "Konten;Online;Internet;Google;Microsoft;Outlook;Nextcloud;iCloud;CalDAV;CardDAV;Kalender;Kontakte;Synchronisieren;Abgleichen;"
+
+msgid "Calendars, contacts and reminders from Google, Microsoft, Nextcloud or iCloud, kept in step both ways."
+msgstr "Kalender, Kontakte und Erinnerungen von Google, Microsoft, Nextcloud oder iCloud, in beide Richtungen abgeglichen."
+
+msgid "Accounts"
+msgstr "Konten"
+
+msgid "No Accounts Yet"
+msgstr "Noch keine Konten"
+
+msgid "Add one below: what it has shows in Calendar, Contacts and Reminders."
+msgstr "Füge unten eines hinzu: Was es enthält, erscheint in Kalender, Kontakte und Erinnerungen."
+
+msgid "Add an Account"
+msgstr "Konto hinzufügen"
+
+msgid "Calendars, contacts and reminders"
+msgstr "Kalender, Kontakte und Erinnerungen"
+
+msgid "Outlook.com and Microsoft 365: calendars and contacts"
+msgstr "Outlook.com und Microsoft 365: Kalender und Kontakte"
+
+msgid "Calendars, contacts and tasks"
+msgstr "Kalender, Kontakte und Aufgaben"
+
+msgid "Calendars, contacts and reminders, with an app-specific password"
+msgstr "Kalender, Kontakte und Erinnerungen, mit einem app-spezifischen Passwort"
+
+msgid "Other Calendar and Contacts Server"
+msgstr "Anderer Kalender- und Kontakte-Server"
+
+msgid "CalDAV and CardDAV: mailbox.org, Posteo, Fastmail, your own"
+msgstr "CalDAV und CardDAV: mailbox.org, Posteo, Fastmail, dein eigener"
+
+msgid "Calendar and Contacts Server"
+msgstr "Kalender- und Kontakte-Server"
+
+msgid "Calendars"
+msgstr "Kalender"
+
+msgid "Contacts"
+msgstr "Kontakte"
+
+msgid "Reminders"
+msgstr "Erinnerungen"
+
+msgid "Its calendars, contacts and reminders leave this computer. They stay in the account itself."
+msgstr "Seine Kalender, Kontakte und Erinnerungen verschwinden von diesem Computer. Im Konto selbst bleiben sie erhalten."
+
+msgid "Wants you to sign in again"
+msgstr "Möchte, dass du dich neu anmeldest"
+
+msgid "_Sign In…"
+msgstr "_Anmelden …"
+
+msgid "Installed Apps"
+msgstr "Installierte Apps"
+
+#, c-format
+msgid "Part of %s"
+msgstr "Teil von %s"
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "Windows Program"
+msgstr "Windows-Programm"
+
+msgid "Steam Game"
+msgstr "Steam-Spiel"
+
+msgid "AppImage"
+msgstr "AppImage"
+
+msgid "Launcher of Your Own"
+msgstr "Eigener Starter"
+
+msgid "Uninstall"
+msgstr "Deinstallieren"
+
+msgid "_Uninstall"
+msgstr "_Deinstallieren"
+
+#, c-format
+msgid "Uninstall “%s”?"
+msgstr "„%s“ deinstallieren?"
+
+msgid "It goes to the trash with its launcher."
+msgstr "Es kommt mit seinem Starter in den Papierkorb."
+
+msgid "Its settings and data in your home folder stay."
+msgstr "Seine Einstellungen und Daten im persönlichen Ordner bleiben erhalten."
+
+msgid "Not Uninstalled"
+msgstr "Nicht deinstalliert"
+
+# Network → a network's Details: its profile (Hoeen's firewall zones)
+msgid "_Private network: other devices on it may reach this computer"
+msgstr "_Privates Netzwerk: Andere Geräte darin dürfen diesen Computer erreichen"
+
+msgid ""
+"For sharing files and media, the remote desktop and games. Leave it off in "
+"cafés, hotels and trains: there nobody can reach this computer."
+msgstr ""
+"Für Datei- und Medienfreigaben, Bildschirmfreigabe und Spiele. In Cafés, "
+"Hotels und Zügen lieber aus lassen: Dort kann niemand diesen Computer "
+"erreichen."

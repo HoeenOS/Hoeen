@@ -1,0 +1,127 @@
+#!/bin/bash
+# Before each session (hoeen-look-setup.service, package hoeen-look): MacTahoe for this user's apps that don't take it
+# from the system.
+#
+# - libadwaita apps take a theme only from ~/.config/gtk-4.0: MacTahoe's goes there as links (the red, yellow and
+#   green window buttons, the glass);
+# - Firefox takes its theme from a profile's chrome folder: MacTahoe's Firefox theme as that folder, with the settings
+#   it needs. A user without a Firefox profile yet gets one, so Firefox has the theme from its first start.
+#
+# Files and folders of the user's own stay as they are; only links of ours follow the installed theme.
+set -u
+
+THEME=${HOEEN_LOOK:-/usr/share/hoeen-look}
+
+# ---------- Hoeen's design after GNOME's safe session ----------
+#
+# GNOME switched all extensions off after its shell crashed right after a login (hoeen-extensions-off marked it): this
+# session runs without them, as GNOME means it to (an extension that crashes the shell at every start can't lock the
+# user out), with a word why; the next one has them again.
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/hoeen
+if [ -e "$STATE/extensions-off" ]; then
+    if [ -e "$STATE/extensions-safe-session" ]; then
+        gsettings set org.gnome.shell disable-user-extensions false
+        rm -f "$STATE/extensions-off" "$STATE/extensions-safe-session"
+    else
+        touch "$STATE/extensions-safe-session"
+        case ${LANG:-} in
+            de*) title="Hoeens Design ist in dieser Sitzung aus"
+                 body="Die Oberfläche ist nach der letzten Anmeldung abgestürzt. Zur Sicherheit laufen ihre Erweiterungen diesmal nicht; bei der nächsten Anmeldung ist alles wieder da." ;;
+            *)   title="Hoeen's design is off for this session"
+                 body="The desktop crashed right after the last login. To be safe its extensions don't run this time; at the next login everything is back." ;;
+        esac
+        # once the shell is there to show it
+        systemd-run --user --quiet --collect --on-active=20 --unit=hoeen-extensions-notice \
+            notify-send -a Hoeen -i dialog-information "$title" "$body" 2>/dev/null || true
+    fi
+fi
+
+# ---------- libadwaita ----------
+
+GTK4=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0
+
+link() { # folder name target: a link of ours, or none yet
+    local dir=$1 name=$2 target=$3
+    if [ -L "$dir/$name" ]; then
+        # ours (into the theme, or the stylesheet asked for), or one pointing nowhere
+        local current
+        current=$(readlink "$dir/$name")
+        [[ $current == "$THEME"/* || $current == "$target" ]] || [ ! -e "$dir/$name" ] || return 1
+    elif [ -e "$dir/$name" ]; then
+        return 1
+    fi
+    ln -sfn "$target" "$dir/$name"
+}
+
+mkdir -p "$GTK4"
+# gtk.css is the one apps read, dark or light; MacTahoe's libadwaita theme is the dark one in both. A gtk.css of the
+# user's own keeps the folder theirs. HOEEN_LOOK_GTK_CSS: a stylesheet that builds on MacTahoe's in its place (the
+# first start's setup: its glass window)
+GTK_CSS=${HOEEN_LOOK_GTK_CSS:-$THEME/gtk-4.0/gtk-Dark.css}
+if link "$GTK4" gtk.css "$GTK_CSS"; then
+    link "$GTK4" gtk-dark.css "$THEME/gtk-4.0/gtk-Dark.css"
+    link "$GTK4" assets "$THEME/gtk-4.0/assets"
+    link "$GTK4" windows-assets "$THEME/gtk-4.0/windows-assets"
+fi
+
+# ---------- Firefox ----------
+
+# HOEEN_LOOK_PARTS=libadwaita: only the above (the first start's setup, whose home lasts only while it runs)
+[ "${HOEEN_LOOK_PARTS:-all}" = libadwaita ] && exit 0
+
+FIREFOX_THEME=$THEME/firefox
+# Firefox finds its profile under a hash of the folder it is installed in: Hoeen's Fedora image asks Firefox for it
+# when it is built (firefox-install-hash); Arch's Firefox (/usr/lib/firefox) has this one
+FIREFOX_INSTALL=$(cat "$THEME/firefox-install-hash" 2> /dev/null || echo 4F96D1932A9F858E)
+MARK='// Hoeen: MacTahoe for Firefox'
+
+if [ -d "$FIREFOX_THEME" ] && command -v firefox > /dev/null; then
+    # Firefox's own place: the old one when it is there, else the XDG one newer Firefox takes
+    if [ -d "$HOME/.mozilla/firefox" ]; then
+        firefox=$HOME/.mozilla/firefox
+    else
+        firefox=${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox
+    fi
+    if [ ! -e "$firefox/profiles.ini" ]; then
+        mkdir -p "$firefox/hoeen.default-release"
+        cat > "$firefox/profiles.ini" <<EOF
+[Install$FIREFOX_INSTALL]
+Default=hoeen.default-release
+Locked=1
+
+[Profile0]
+Name=default-release
+IsRelative=1
+Path=hoeen.default-release
+Default=1
+
+[General]
+StartWithLastProfile=1
+Version=2
+EOF
+        printf '[%s]\nDefault=hoeen.default-release\nLocked=1\n' "$FIREFOX_INSTALL" > "$firefox/installs.ini"
+    fi
+    sed -n 's/^Path=//p' "$firefox/profiles.ini" | while IFS= read -r path; do
+        case "$path" in
+            /*) profile=$path ;;
+            *) profile=$firefox/$path ;;
+        esac
+        [ -d "$profile" ] || continue
+        link "$profile" chrome "$FIREFOX_THEME" || continue
+        # what MacTahoe's theme needs (as MacTahoe's tweaks.sh sets it)
+        if ! grep -qF "$MARK" "$profile/user.js" 2>/dev/null; then
+            {
+                echo "$MARK"
+                printf 'user_pref("%s", %s);\n' \
+                    toolkit.legacyUserProfileCustomizations.stylesheets true \
+                    browser.tabs.drawInTitlebar true \
+                    browser.uidensity 0 \
+                    layers.acceleration.force-enabled true \
+                    mozilla.widget.use-argb-visuals true \
+                    widget.gtk.rounded-bottom-corners.enabled true \
+                    svg.context-properties.content.enabled true
+            } >> "$profile/user.js"
+        fi
+    done
+fi
+exit 0

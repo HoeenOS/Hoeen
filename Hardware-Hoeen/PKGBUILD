@@ -1,0 +1,117 @@
+# Local package for the services behind the Fans, RGB Lighting and Power pages of GNOME Settings.
+# Built and installed by install.sh (update.sh later); remove with uninstall.sh.
+
+pkgname=hardware-hoeen
+_basever=2.0
+pkgver=2.0.20261118.0802
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Fan curves, RGB lighting, battery estimates, earbud batteries, the memory guard, internet accounts and network profiles of the Hoeen desktop"
+arch=(x86_64)
+license=(GPL-2.0-or-later)
+depends=(
+  evolution-data-server
+  glib2
+  json-glib          # the C services (native/)
+  libnm
+  hoeen-rgb
+  kmod
+  libadwaita
+  libedataserverui4   # Internet Accounts' sign-in windows (hoeen-accounts)
+  polkit
+  python
+  python-gobject
+)
+optdepends=('nvidia-utils: graphics card temperature and fan control'
+            'bluez: left, right and case batteries of wireless earbuds'
+            'flatpak: sizes and Uninstall of Flatpak apps on the Apps page')
+makedepends=(gcc make pkgconf)
+provides=(mactahoe-hardware)
+conflicts=(mactahoe-hardware)
+replaces=(mactahoe-hardware)
+install=hardware-hoeen.install
+
+# the services that run all session, in C (native/): GLib, which every GNOME process has loaded, so each costs about a
+# megabyte instead of a Python's 17-24 MB; built in srcdir, so the part's own folder stays as it is
+build() {
+  rm -rf "$srcdir/native"
+  cp -r "$startdir/native" "$srcdir/native"
+  make -C "$srcdir/native" clean
+  make -C "$srcdir/native"
+}
+
+package() {
+  local src="$startdir" lib="$pkgdir/usr/lib/hardware-hoeen"
+
+  # in C: the memory guard, the batteries, the network question, the update notification, the fans, the RGB settings
+  make -C "$srcdir/native" install DESTDIR="$pkgdir" LIBDIR=/usr/lib/hardware-hoeen
+
+  # the fan chip's driver search (hoeen-fand --detect hands over to it): Python, runs once
+  install -Dm755 "$src/daemons/hoeen-fan-detect" "$lib/hoeen-fan-detect"
+  install -Dm755 "$src/daemons/hoeen-updated" "$lib/hoeen-updated"
+  install -Dm755 "$src/daemons/hoeen-package-installer" "$lib/hoeen-package-installer"
+  # Settings' Storage page and System Report
+  install -Dm755 "$src/daemons/hoeen-storage" "$lib/hoeen-storage"
+  install -Dm755 "$src/daemons/hoeen-apps" "$lib/hoeen-apps"
+  install -Dm755 "$src/daemons/hoeen-system-report" "$lib/hoeen-system-report"
+  install -Dm755 "$src/daemons/hoeen-accounts" "$lib/hoeen-accounts"
+  # the earbuds' batteries: Python, started by the battery service only while a Bluetooth audio device is connected
+  install -Dm755 "$src/daemons/hoeen-earbuds" "$lib/hoeen-earbuds"
+  install -Dm644 "$src/daemons/earbuds.py" "$lib/earbuds.py"
+  install -Dm755 "$src/data/check-settings-panels" "$lib/check-settings-panels"
+
+  install -Dm644 "$src/data/hoeen-fand.service" "$pkgdir/usr/lib/systemd/system/hoeen-fand.service"
+  install -Dm644 "$src/data/hoeen-rgbd.service" "$pkgdir/usr/lib/systemd/user/hoeen-rgbd.service"
+  install -Dm644 "$src/data/hoeen-batteryd.service" "$pkgdir/usr/lib/systemd/user/hoeen-batteryd.service"
+  # the guard: an app closed when memory runs out, not the session; the desktop before the apps
+  install -Dm644 "$src/data/hoeen-guardd.service" "$pkgdir/usr/lib/systemd/user/hoeen-guardd.service"
+  install -Dm644 "$src/data/50-hoeen-session.conf" "$pkgdir/usr/lib/systemd/user/session.slice.d/50-hoeen.conf"
+  # in a VM: GNOME Shell draws the pointer itself (else invisible with 3D acceleration until the first app starts)
+  install -Dm755 "$src/data/60-hoeen-vm-cursor" "$pkgdir/usr/lib/systemd/user-environment-generators/60-hoeen-vm-cursor"
+
+  install -Dm644 "$src/data/io.github.rettungsreifen.Fans.conf" "$pkgdir/usr/share/dbus-1/system.d/io.github.rettungsreifen.Fans.conf"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Fans.service" \
+    "$pkgdir/usr/share/dbus-1/system-services/io.github.rettungsreifen.Fans.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Rgb.service" "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Rgb.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Batteries.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Batteries.service"
+  install -Dm644 "$src/data/hoeen-earbuds.service" "$pkgdir/usr/lib/systemd/user/hoeen-earbuds.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Earbuds.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.Earbuds.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.fans.policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.rettungsreifen.fans.policy"
+  # software update (only on Hoeen OS, booted from an image): updates, going back, added packages, the notification
+  install -Dm644 "$src/data/hoeen-updated.service" "$pkgdir/usr/lib/systemd/system/hoeen-updated.service"
+  install -Dm644 "$src/data/hoeen-update-notify.service" "$pkgdir/usr/lib/systemd/user/hoeen-update-notify.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Updates.conf" \
+    "$pkgdir/usr/share/dbus-1/system.d/io.github.rettungsreifen.Updates.conf"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Updates.service" \
+    "$pkgdir/usr/share/dbus-1/system-services/io.github.rettungsreifen.Updates.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.updates.policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.rettungsreifen.updates.policy"
+  # .rpm files open in the package installer (not in the app grid)
+  install -Dm644 "$src/data/io.github.rettungsreifen.PackageInstaller.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.PackageInstaller.desktop"
+  # internal drives mounted at login, without a password (as Windows shows its drives)
+  install -Dm644 "$src/data/90-hoeen-internal-drives.rules" "$pkgdir/usr/lib/udev/rules.d/90-hoeen-internal-drives.rules"
+  install -Dm644 "$src/data/50-hoeen-internal-drives.rules" \
+    "$pkgdir/usr/share/polkit-1/rules.d/50-hoeen-internal-drives.rules"
+
+  # the firewall: public networks closed, private ones open (Hoeen OS makes hoeen-public firewalld's default zone);
+  # the question whether a new network is private
+  install -Dm644 "$src/data/firewalld/hoeen-public.xml" "$pkgdir/usr/lib/firewalld/zones/hoeen-public.xml"
+  install -Dm644 "$src/data/firewalld/hoeen-home.xml" "$pkgdir/usr/lib/firewalld/zones/hoeen-home.xml"
+  install -Dm644 "$src/data/firewalld/hoeen-airshare.xml" "$pkgdir/usr/lib/firewalld/services/hoeen-airshare.xml"
+  install -Dm644 "$src/data/hoeen-network-profile.service" "$pkgdir/usr/lib/systemd/user/hoeen-network-profile.service"
+
+  install -Dm644 "$src/data/hoeen-settings-panels.hook" "$pkgdir/usr/share/libalpm/hooks/hoeen-settings-panels.hook"
+}

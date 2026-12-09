@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Contacts
+Name[de]=Kontakte
+Comment=The people you know: phone numbers, e-mail addresses, addresses and birthdays
+Comment[de]=Die Menschen, die du kennst: Telefonnummern, E-Mail-Adressen, Adressen und Geburtstage
+Exec=hoeen-contacts %F
+Icon=org.gnome.Contacts
+Categories=Office;ContactManagement;
+MimeType=text/vcard;text/x-vcard;text/directory;
+Keywords=contacts;address book;people;phone;vcard;
+Keywords[de]=Kontakte;Adressbuch;Personen;Telefon;Telefonnummer;vCard;
+StartupNotify=true
+SingleMainWindow=true

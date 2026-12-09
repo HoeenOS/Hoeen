@@ -1,0 +1,25 @@
+/* Photos Hoeen: on top of the MacTahoe theme (libadwaita) */
+
+gridview.photo-grid { background-color: transparent; padding: 4px; }
+gridview.photo-grid > child { padding: 3px; border-radius: 6px; }
+gridview.photo-grid > child:selected { background-color: transparent; }
+gridview.photo-grid > child:selected .photo-tile { box-shadow: 0 0 0 3px @accent_bg_color; }
+.photo-tile { border-radius: 4px; background-color: alpha(currentColor, 0.06); }
+.photo-heart, .photo-video {
+  margin: 6px;
+  color: white;
+  -gtk-icon-shadow: 0 1px 3px alpha(black, 0.6);
+}
+.photo-date {
+  margin: 12px 18px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-weight: bold;
+  font-size: 1.15em;
+  color: white;
+  background-color: alpha(black, 0.45);
+}
+.photo-viewer { background-color: black; }
+.photo-play { min-width: 64px; min-height: 64px; -gtk-icon-size: 28px; }
+.photo-step { opacity: 0.85; }
+.sidebar-heading { margin: 14px 12px 4px; font-size: 0.85em; opacity: 0.6; }

@@ -1,0 +1,68 @@
+/* Clock Hoeen: on top of the MacTahoe theme (libadwaita), the proportions of macOS's and the iPhone's Clock:
+   thin big numbers with even widths, round buttons, orange for the timer, green and red for start and stop. */
+
+/* ---------- world clock ---------- */
+
+.world-grid { margin: 28px; }
+.city-card { padding: 4px; }
+.city-name { font-weight: 700; font-size: 15px; margin-top: 8px; }
+.city-offset { font-size: 13px; opacity: 0.6; }
+.city-time { font-size: 13px; font-feature-settings: "tnum"; opacity: 0.85; }
+.city-remove {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  background-color: rgba(120, 120, 128, 0.85);
+  color: white;
+}
+
+/* ---------- alarms ---------- */
+
+.alarms-next { font-weight: 600; opacity: 0.7; }
+.alarm-time { font-size: 44px; font-weight: 300; font-feature-settings: "tnum"; }
+.alarm-label { opacity: 0.8; }
+.alarm-snoozed { font-size: 12px; color: #ff9500; }
+.alarm-row.off .alarm-time,
+.alarm-row.off .alarm-label { opacity: 0.4; }
+
+.time-picker spinbutton { font-size: 40px; font-weight: 300; font-feature-settings: "tnum"; }
+.time-picker spinbutton text { min-width: 64px; }
+.time-picker-colon { font-size: 40px; font-weight: 300; }
+.day-toggle { min-width: 38px; min-height: 38px; padding: 0; font-weight: 600; }
+.day-toggle:checked { background-color: #ff9500; color: white; }
+
+/* ---------- stopwatch ---------- */
+
+.stopwatch-time { font-size: 88px; font-weight: 200; font-feature-settings: "tnum"; }
+.laps row { border-bottom: 1px solid alpha(currentColor, 0.1); font-feature-settings: "tnum"; }
+.laps { background: none; }
+.lap-fastest { color: #30d158; }
+.lap-slowest { color: #ff453a; }
+
+/* ---------- timer ---------- */
+
+.timer-time { font-size: 64px; font-weight: 200; font-feature-settings: "tnum"; }
+.timer-ends { font-size: 15px; opacity: 0.6; font-feature-settings: "tnum"; }
+.timer-preset.recent { color: #ff9500; }
+
+/* ---------- round buttons (stopwatch, timer) ---------- */
+
+button.round-button {
+  min-width: 82px;
+  min-height: 82px;
+  padding: 0;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 15px;
+  background-color: alpha(currentColor, 0.12);
+  box-shadow: none;
+}
+
+button.round-button:hover { background-color: alpha(currentColor, 0.18); }
+button.round-button.start { background-color: rgba(48, 209, 88, 0.2); color: #30d158; }
+button.round-button.start:hover { background-color: rgba(48, 209, 88, 0.3); }
+button.round-button.stop { background-color: rgba(255, 69, 58, 0.2); color: #ff453a; }
+button.round-button.stop:hover { background-color: rgba(255, 69, 58, 0.3); }
+button.round-button.pause { background-color: rgba(255, 159, 10, 0.2); color: #ff9f0a; }
+button.round-button.pause:hover { background-color: rgba(255, 159, 10, 0.3); }
+button.round-button:disabled { opacity: 0.4; }

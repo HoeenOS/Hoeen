@@ -1,0 +1,30 @@
+/* Player Hoeen: QuickTime Player on top of the MacTahoe theme: the video on black, the controls in a dark glass bar;
+   for music the cover with a soft shadow */
+
+window.player-video-mode, .player-video { background-color: black; }
+window.player-video-mode headerbar {
+  color: white;
+  background-image: linear-gradient(to bottom, alpha(black, 0.55), alpha(black, 0));
+}
+.player-bar {
+  padding: 6px 12px;
+  border-radius: 14px;
+  background-color: alpha(#1e1e20, 0.72);
+  color: white;
+  box-shadow: 0 4px 18px alpha(black, 0.35), inset 0 0 0 1px alpha(white, 0.08);
+}
+.player-bar button { color: white; min-width: 34px; min-height: 34px; }
+.player-bar button.player-play { min-width: 40px; min-height: 40px; }
+.player-bar button.player-play image { -gtk-icon-size: 22px; }
+.player-bar scale { margin: 0 4px; }
+.player-bar scale trough { background-color: alpha(white, 0.22); min-height: 4px; }
+.player-bar scale highlight { background-color: alpha(white, 0.9); }
+.player-bar scale slider { min-width: 12px; min-height: 12px; margin: -4px; background-color: white; box-shadow: none; }
+.player-time { font-size: 12px; min-width: 40px; color: alpha(white, 0.8); }
+.player-cover { border-radius: 12px; box-shadow: 0 8px 24px alpha(black, 0.35); margin-bottom: 14px; }
+.player-note {
+  background-image: linear-gradient(135deg, #ff375f, #bf5af2 55%, #0a84ff);
+  color: alpha(white, 0.9);
+}
+.player-song { font-size: 18px; font-weight: 700; }
+.player-artist { font-size: 14px; }

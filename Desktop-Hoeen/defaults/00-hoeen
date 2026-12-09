@@ -1,0 +1,92 @@
+# Default settings of the Hoeen desktop (package hoeen-defaults: /etc/dconf/db/hoeen.d/00-hoeen).
+# Made by update-defaults.sh from the desktop Hoeen is made on; change that script, not this file.
+
+[org/gnome/shell]
+enabled-extensions=['glass-panel-hoeen@rettungsreifen','widgets-hoeen@rettungsreifen','Vitals-Hoeen@rettungsreifen','lock-screen-hoeen@rettungsreifen','airshare-hoeen@rettungsreifen','dock-hoeen@rettungsreifen','blur-hoeen@rettungsreifen','coverflow-hoeen@rettungsreifen','wobbly-windows-hoeen@rettungsreifen','magic-lamp-hoeen@rettungsreifen','user-theme@gnome-shell-extensions.gcampax.github.com','tray-hoeen@rettungsreifen','clipboard-hoeen@rettungsreifen','search-hoeen@rettungsreifen','gsconnect@andyholmes.github.io']
+favorite-apps=['io.github.rettungsreifen.Files.desktop','firefox.desktop','io.github.rettungsreifen.Mail.desktop','io.github.rettungsreifen.Terminal.desktop','io.github.rettungsreifen.TextEditor.desktop','io.github.rettungsreifen.Calendar.desktop','io.github.rettungsreifen.Reminders.desktop','io.github.rettungsreifen.Notes.desktop','io.github.rettungsreifen.Weather.desktop','io.github.rettungsreifen.Clock.desktop','org.gnome.Settings.desktop']
+app-picker-layout=[{'Productivity': <{'position': <0>}>, 'Media': <{'position': <1>}>, 'Utilities': <{'position': <2>}>, 'Games': <{'position': <3>}>, 'org.gnome.Settings.desktop': <{'position': <4>}>, 'org.gnome.Software.desktop': <{'position': <5>}>, 'io.github.rettungsreifen.Files.desktop': <{'position': <6>}>, 'firefox.desktop': <{'position': <7>}>}]
+welcome-dialog-last-shown-version='999'
+
+[org/gnome/desktop/interface]
+gtk-theme='MacTahoe-Dark'
+icon-theme='MacTahoe-dark'
+cursor-theme='MacTahoe-cursors'
+color-scheme='prefer-dark'
+accent-color='blue'
+font-name='SF Pro Display 11'
+
+[org/gnome/desktop/wm/preferences]
+button-layout='close,minimize,maximize:appmenu'
+
+[org/gnome/shell/keybindings]
+toggle-message-tray=['<Super>m']
+
+[org/gnome/desktop/wm/keybindings]
+switch-input-source=['<Control><Super>space', 'XF86Keyboard']
+switch-input-source-backward=['<Shift><Control><Super>space', '<Shift>XF86Keyboard']
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/gnome/tubes-l.jxl'
+picture-uri-dark='file:///usr/share/backgrounds/gnome/tubes-d.jxl'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/gnome/tubes-l.jxl'
+
+[org/gnome/shell/extensions/user-theme]
+name='MacTahoe-Dark'
+
+[org/gnome/shell/extensions/widgets-hoeen]
+layout='[]'
+
+[org/gnome/shell/extensions/vitals]
+fixed-widths=true
+game-overlay-fullscreen=true
+hide-icons=false
+hide-zeros=true
+hot-sensors=['_processor_usage_', '_memory_usage_', '_gpu#1_utilization_', '_temperature_cpu_0_core_0_', '_gpu#1_temperature_']
+icon-style=1
+memory-colors=@as []
+menu-centered=false
+position-in-panel=2
+show-battery=true
+show-gpu=true
+show-temperature=true
+unit=0
+update-time=3
+use-higher-precision=false
+
+monitor-cmd='hoeen-vitals'
+show-in-panel=false
+
+[io/github/rettungsreifen/Terminal]
+theme-dark='Hoeen Dark'
+theme-light='Hoeen Light'
+
+[org/gnome/nautilus/icon-view]
+default-zoom-level='small'
+
+[org/gnome/nautilus/list-view]
+default-zoom-level='small'
+
+[org/gnome/desktop/app-folders]
+folder-children=['Productivity', 'Media', 'Utilities', 'Games']
+
+[org/gnome/desktop/app-folders/folders/Productivity]
+name='Hoeen-Productivity.directory'
+translate=true
+apps=['io.github.rettungsreifen.Mail.desktop','io.github.rettungsreifen.Reminders.desktop','io.github.rettungsreifen.Calendar.desktop','io.github.rettungsreifen.Contacts.desktop','io.github.rettungsreifen.Notes.desktop','io.github.rettungsreifen.Weather.desktop','io.github.rettungsreifen.TextEditor.desktop','io.github.rettungsreifen.Clock.desktop','io.github.rettungsreifen.Calculator.desktop']
+
+[org/gnome/desktop/app-folders/folders/Media]
+name='Hoeen-Media.directory'
+translate=true
+apps=['io.github.rettungsreifen.Photos.desktop','io.github.rettungsreifen.Preview.desktop','io.github.rettungsreifen.Player.desktop','io.github.rettungsreifen.Camera.desktop']
+
+[org/gnome/desktop/app-folders/folders/Utilities]
+name='X-GNOME-Shell-Utilities.directory'
+translate=true
+apps=['io.github.rettungsreifen.Terminal.desktop','io.github.rettungsreifen.DiskUtility.desktop','io.github.rettungsreifen.Vitals.desktop','io.github.rettungsreifen.WindowsApps.desktop','io.github.rettungsreifen.Passwords.desktop','io.github.rettungsreifen.Backup.desktop']
+
+[org/gnome/desktop/app-folders/folders/Games]
+name='Hoeen-Games.directory'
+translate=true
+apps=['io.github.rettungsreifen.Chess.desktop','io.github.rettungsreifen.Fusion.desktop','io.github.rettungsreifen.EpicGames.desktop']

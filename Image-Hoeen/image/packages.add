@@ -1,0 +1,100 @@
+# What Hoeen's parts need from Fedora (Fedora's names; on Arch they are the depends of our PKGBUILDs)
+
+# our apps (Python with GTK 4 and libadwaita)
+python3-gobject
+python3-cairo
+python3-psutil
+gtk4
+libadwaita
+libgweather
+gtksourceview5
+glycin-libs
+glycin-gtk4-libs
+poppler-glib
+gnome-desktop4
+evolution-data-server
+# Internet Accounts: Microsoft 365 and Outlook.com accounts (EDS's microsoft365 backend); Google and Microsoft sign in
+# in EDS's window with WebKit
+evolution-ews-core
+webkitgtk6.0
+libsoup3
+udisks2
+dosfstools
+exfatprogs
+e2fsprogs
+gvfs
+# Passwords: KeePass files, one-time codes, passwords judged as KeePassXC judges them (its library, zxcvbn-c),
+# KeePassXC-Browser's encryption (NaCl); YubiKeys (yubikey-manager) come with the base image
+python3-pykeepass
+python3-pyotp
+zxcvbn-c
+python3-pynacl
+# Player and Camera
+gstreamer1-plugins-good
+gstreamer1-plugins-bad-free
+gstreamer1-plugin-gtk4
+gstreamer1-plugin-libav
+pipewire-gstreamer
+
+# the look: Inter where SF Pro is missing, User Themes for the shell theme, GNOME's wallpapers
+rsms-inter-fonts
+gnome-shell-extension-user-theme
+gnome-backgrounds
+dconf
+
+# the terminal
+libgee
+json-glib
+graphene
+vte291-gtk4
+
+# the RGB server, the fans and batteries (Hardware Hoeen)
+qt6-qtbase
+hidapi
+libusb1
+mbedtls
+kmod
+polkit
+
+# Air Share: its radio (omdrop-owl) and receiver
+libpcap
+libev
+libnl3
+iw
+iproute
+iputils
+procps-ng
+openssl
+keyutils
+bluez
+NetworkManager
+python3-dbus
+python3-pillow
+python3-zeroconf
+python3-ifaddr
+python3-libarchive-c
+
+# VPNs of every common kind can be set up in Settings (OpenVPN and OpenConnect come with the base image; WireGuard is
+# NetworkManager's own): L2TP, Libreswan IPsec, SSTP (Microsoft). (Fedora 45's NetworkManager obsoletes the vpnc and
+# Fortinet SSL plugins: they can't be installed there any more)
+NetworkManager-l2tp-gnome
+NetworkManager-libreswan-gnome
+NetworkManager-sstp-gnome
+
+# the terminal's greeting (Hoeen's logo: /etc/xdg/fastfetch from hoeen-defaults)
+fastfetch
+
+# Firefox as a package: the dock's firefox.desktop and the MacTahoe Firefox theme count on it
+firefox
+
+# Windows apps (Windows Apps Hoeen): Wine, 64-bit only (Fedora's is a WoW64 build: 32-bit Windows programs run without
+# 32-bit Linux libraries), with .NET (wine-mono) and web views (wine-gecko) so Wine never asks to download them; no
+# wine-desktop (its menus and file types: Hoeen's app takes their place); pefile reads a program's name and icon
+wine-core.x86_64
+wine-common
+wine-pulseaudio.x86_64
+wine-winefonts
+wine-mono
+mingw32-wine-gecko
+mingw64-wine-gecko
+python3-pefile

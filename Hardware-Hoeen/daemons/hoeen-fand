@@ -1,0 +1,723 @@
+#!/usr/bin/env python3
+# Hoeen fan service: drives the mainboard and graphics card fans by the curves set in GNOME Settings.
+#
+# Runs as root on the system bus. Fans set to "auto" stay with the BIOS (or the NVIDIA driver); every fan
+# the service took over is handed back when it stops. Safety rules: an unreadable sensor means 100 %, and
+# a CPU at 90 °C or a GPU at 88 °C runs every controlled fan at 100 %. It stays only while it drives a fan (a curve or
+# a fixed speed set): else it ends two minutes after the last call, and GNOME Settings' fan page starts it again (D-Bus;
+# open, the page asks every second, so it stays while the page shows).
+
+import collections
+import ctypes
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+from gi.repository import Gio, GLib, GLibUnix
+
+BUS_NAME = 'io.github.rettungsreifen.Fans'
+OBJECT_PATH = '/io/github/rettungsreifen/Fans'
+POLKIT_ACTION = 'io.github.rettungsreifen.fans.configure'
+INTERFACE_XML = '''
+<node>
+  <interface name="io.github.rettungsreifen.Fans1">
+    <method name="GetState">
+      <arg type="s" name="state" direction="out"/>
+    </method>
+    <method name="GetHistory">
+      <arg type="s" name="history" direction="out"/>
+    </method>
+    <method name="SetFan">
+      <arg type="s" name="id" direction="in"/>
+      <arg type="s" name="settings" direction="in"/>
+    </method>
+  </interface>
+</node>
+'''
+
+SYSFS = os.environ.get('HOEEN_SYSFS', '/sys/class/hwmon')
+STATE_DIR = os.environ.get('STATE_DIRECTORY', '/var/lib/hoeen-fand')
+RUNTIME_DIR = os.environ.get('RUNTIME_DIRECTORY', '/run/hoeen-fand')
+CONFIG_FILE = os.path.join(STATE_DIR, 'config.json')
+TAKEOVER_FILE = os.path.join(RUNTIME_DIR, 'takeover.json')
+
+INTERVAL = 1000
+IDLE_SEC = 120                   # without a fan to drive, it ends this long after the last call
+HISTORY = 120                 # seconds of temperatures and fan speeds kept for the charts
+RAMP_DOWN = 2                 # % per second a fan may slow down
+CPU_EMERGENCY = 90
+GPU_EMERGENCY = 88
+DEFAULT_POINTS = [[30, 30], [50, 40], [65, 60], [80, 100]]
+MODES = ('auto', 'fixed', 'curve')
+
+# sensors worth showing from chips with many inputs, with readable (English, translated by GNOME Settings) names; the
+# processor's is "cpu" and the graphics card's "gpu", which fan curves start from
+CHIP_SENSORS = {
+    'coretemp': {'Package id 0': ('cpu', 'Processor')},
+    'k10temp': {'Tctl': ('cpu', 'Processor'), 'Tdie': ('cpu', 'Processor')},
+    'zenpower': {'Tdie': ('cpu', 'Processor'), 'Tctl': ('cpu', 'Processor')},
+    'amdgpu': {'edge': ('gpu', 'Graphics Card'), 'junction': (None, 'Graphics Card Hotspot')},
+    'nouveau': {None: ('gpu', 'Graphics Card')},
+    'nvme': {'Composite': (None, 'SSD')},
+}
+# the fan and sensor chips of mainboards (Super I/O), embedded controllers of laptops and some coolers, by the
+# start of their hwmon name; the drivers are it87 (ITE), nct6775/nct6683/nct6687 (Nuvoton), f71882fg (Fintek),
+# w83627ehf/w83627hf/w83795 (Winbond), sch5627/sch5636 (SMSC), dell_smm_hwmon, thinkpad_acpi, asus_ec_sensors and
+# the cooler drivers
+FAN_CHIPS = ('it8', 'nct6', 'f71', 'f81', 'w83', 'sch56', 'dell_smm', 'thinkpad', 'asus',
+             'corsaircpro', 'nzxt', 'kraken', 'aquacomputer', 'd5next', 'quadro', 'octo')
+SHOWN_CHIPS = ('coretemp', 'k10temp', 'zenpower', 'amdgpu', 'nouveau', 'nvme', 'jc42')
+# what sensor chips label their inputs with, made readable
+SENSOR_LABELS = {
+    'SYSTIN': 'Motherboard', 'CPUTIN': 'CPU Socket', 'PCH_CHIP_TEMP': 'Chipset', 'PCH_CHIP_CPU_MAX_TEMP': None,
+    'PCH_CPU_TEMP': None, 'PECI Agent 0': None, 'PECI Agent 0 Calibration': None, 'PECI Agent 1': None,
+    'TSI0_TEMP': None, 'SMBUSMASTER 0': None, 'Chipset': 'Chipset', 'CPU': 'CPU Socket', 'Motherboard': 'Motherboard',
+    'VRM': 'Voltage Regulators', 'T_Sensor': 'Temperature Probe', 'Water_In': 'Coolant In', 'Water_Out': 'Coolant Out',
+}
+
+# what the inputs of a mainboard's fan chip are wired to (from the it87 driver's Gigabyte sensors
+# configs); inputs left out here are not connected and hidden
+BOARD_LABELS = {
+    ('B760M DS3H DDR4', 'it8689'): {
+        'temp1': 'System 1', 'temp2': 'Chipset', 'temp3': 'CPU Socket', 'temp4': 'PCIe Slot',
+        'temp5': 'Voltage Regulators', 'temp6': 'System 2',
+        'pwm1': 'CPU Fan', 'pwm2': 'System Fan 1', 'pwm3': 'System Fan 2', 'pwm4': 'System Fan 3',
+    },
+}
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def read_int(path):
+    value = read(path)
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def write(path, value):
+    with open(path, 'w') as f:
+        f.write(str(value))
+
+
+def chip_name(name):
+    # Frank Crawford's it87 driver adds the Gigabyte board id to the name: "it8689_90040607"
+    if name and name.startswith('it') and '_' in name:
+        return name.split('_', 1)[0]
+    return name
+
+
+def is_fan_chip(name):
+    return name.startswith(FAN_CHIPS)
+
+
+def writable(path):
+    # the service runs as root, for whom access() says yes to anything: the file's own mode tells
+    try:
+        return bool(os.stat(path).st_mode & 0o200)
+    except OSError:
+        return False
+
+
+def board_labels(chip):
+    board = read('/sys/class/dmi/id/board_name') or ''
+    return BOARD_LABELS.get((board, chip))
+
+
+class Nvml:
+    """The NVIDIA management library, for the GPU temperature and its fans."""
+
+    def __init__(self):
+        self.lib = None
+        self.handle = None
+        self.fans = 0
+        self.min_speed = 30
+        try:
+            lib = ctypes.CDLL('libnvidia-ml.so.1')
+            if lib.nvmlInit_v2() != 0:
+                return
+            handle = ctypes.c_void_p()
+            if lib.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle)) != 0:
+                return
+            fans = ctypes.c_uint()
+            lib.nvmlDeviceGetNumFans(handle, ctypes.byref(fans))
+            low, high = ctypes.c_uint(), ctypes.c_uint()
+            if lib.nvmlDeviceGetMinMaxFanSpeed(handle, ctypes.byref(low), ctypes.byref(high)) == 0:
+                self.min_speed = low.value
+            name = ctypes.create_string_buffer(96)
+            lib.nvmlDeviceGetName(handle, name, 96)
+            self.name = name.value.decode()
+            self.lib, self.handle, self.fans = lib, handle, fans.value
+        except OSError:
+            pass
+
+    @property
+    def available(self):
+        return self.lib is not None
+
+    def temperature(self):
+        value = ctypes.c_uint()
+        if self.lib.nvmlDeviceGetTemperature(self.handle, 0, ctypes.byref(value)) != 0:
+            return None
+        return float(value.value)
+
+    def speed(self):
+        value = ctypes.c_uint()
+        if self.fans and self.lib.nvmlDeviceGetFanSpeed_v2(self.handle, 0, ctypes.byref(value)) == 0:
+            return value.value
+        return None
+
+    def rpm(self):
+        class FanSpeedInfo(ctypes.Structure):
+            _fields_ = [('version', ctypes.c_uint), ('fan', ctypes.c_uint), ('speed', ctypes.c_uint)]
+
+        speeds = []
+        for fan in range(self.fans):
+            info = FanSpeedInfo(version=ctypes.sizeof(FanSpeedInfo) | (1 << 24), fan=fan)
+            try:
+                if self.lib.nvmlDeviceGetFanSpeedRPM(self.handle, ctypes.byref(info)) == 0:
+                    speeds.append(info.speed)
+            except AttributeError:  # drivers before 555
+                return None
+        return round(sum(speeds) / len(speeds)) if speeds else None
+
+    def set_speed(self, percent):
+        for fan in range(self.fans):
+            if self.lib.nvmlDeviceSetFanSpeed_v2(self.handle, fan, int(percent)) != 0:
+                raise OSError('NVIDIA driver refused the fan speed')
+
+    def release(self):
+        for fan in range(self.fans):
+            self.lib.nvmlDeviceSetDefaultFanSpeed_v2(self.handle, fan)
+
+
+class Hardware:
+    def __init__(self):
+        self.nvml = Nvml()
+        self.chips = self._find_chips()
+
+    @staticmethod
+    def _find_chips():
+        # a key that survives reboots and driver changes: the chip name, numbered when there are several
+        found = []
+        for entry in sorted(os.listdir(SYSFS)) if os.path.isdir(SYSFS) else []:
+            path = os.path.join(SYSFS, entry)
+            name = chip_name(read(os.path.join(path, 'name')))
+            if name:
+                device = os.path.realpath(os.path.join(path, 'device'))
+                found.append((name, device, path))
+        found.sort(key=lambda chip: (chip[0], chip[1]))
+        chips = []
+        for name, _device, path in found:
+            same = [c for c in found if c[0] == name]
+            key = name if len(same) == 1 else f'{name}-{same.index(next(c for c in same if c[2] == path)) + 1}'
+            chips.append({'key': key, 'name': name, 'path': path})
+        return chips
+
+    def sensors(self):
+        sensors = {}
+        if self.nvml.available:
+            temp = self.nvml.temperature()
+            sensors['gpu'] = {'label': 'Graphics Card', 'temp': temp}
+        for chip in self.chips:
+            if chip['name'] not in SHOWN_CHIPS and not is_fan_chip(chip['name']):
+                continue
+            entries = sorted((f for f in os.listdir(chip['path']) if f.startswith('temp') and f.endswith('_input')),
+                             key=lambda f: int(f[4:-6]) if f[4:-6].isdigit() else 0)
+            wired = board_labels(chip['name'])
+            for number, entry in enumerate(entries, start=1):
+                base = entry[:-len('_input')]
+                if wired is not None and base not in wired:
+                    continue
+                label = read(os.path.join(chip['path'], base + '_label'))
+                special = CHIP_SENSORS.get(chip['name'], {})
+                if special and label not in special:
+                    continue
+                if label in SENSOR_LABELS and SENSOR_LABELS[label] is None:
+                    continue  # a value derived from another input, or the processor's again
+                milli = read_int(os.path.join(chip['path'], entry))
+                temp = milli / 1000 if milli is not None else None
+                if temp is not None and not -40 < temp < 127:
+                    continue  # unused input on the chip
+                if temp is not None and temp <= 0 and is_fan_chip(chip['name']):
+                    continue  # unconnected inputs of Super I/O chips read 0
+                sensor_id, name = special.get(label, (None, None))
+                # an NVIDIA card's sensor comes from its driver library
+                if sensor_id == 'gpu' and ('gpu' in sensors or self.nvml.available):
+                    sensor_id = None
+                if sensor_id == 'cpu' and 'cpu' in sensors:
+                    sensor_id = None
+                if name is None and wired is not None:
+                    name = wired[base]
+                if name is None and label in SENSOR_LABELS:
+                    name = SENSOR_LABELS[label]
+                if name is None:
+                    if chip['name'] == 'jc42':
+                        name = f"Memory {chip['key'].split('-')[-1] if '-' in chip['key'] else ''}".strip()
+                    elif label and is_fan_chip(chip['name']):
+                        name = label.replace('_', ' ').title()
+                    else:
+                        name = f'Motherboard {number}'
+                sensors[sensor_id or f"{chip['key']}/{base}"] = {'label': name, 'temp': temp}
+        return sensors
+
+    def fans(self):
+        fans = []
+        for chip in self.chips:
+            # a fan the service can set: its power and its control mode can be written (some chips are read-only,
+            # nct6683 on most boards; drivers of other chips have no control mode, those stay with their firmware)
+            pwms = sorted((f for f in os.listdir(chip['path'])
+                           if f.startswith('pwm') and f[3:].isdigit()
+                           and writable(os.path.join(chip['path'], f))
+                           and writable(os.path.join(chip['path'], f + '_enable'))),
+                          key=lambda f: int(f[3:]))
+            wired = board_labels(chip['name'])
+            for pwm in pwms:
+                number = int(pwm[3:])
+                if wired is not None and pwm not in wired:
+                    continue
+                label = read(os.path.join(chip['path'], f'fan{number}_label'))
+                if wired:
+                    name = wired[pwm]
+                elif chip['name'] in ('amdgpu', 'nouveau'):
+                    name = 'Graphics Card'
+                elif label:
+                    name = label
+                else:
+                    name = 'CPU Fan' if number == 1 else f'System Fan {number - 1}'
+                low = read_int(os.path.join(chip['path'], pwm + '_min'))
+                fans.append({
+                    'id': f"{chip['key']}/{pwm}",
+                    'kind': 'hwmon',
+                    'pwm': os.path.join(chip['path'], pwm),
+                    'enable': os.path.join(chip['path'], pwm + '_enable'),
+                    'tach': os.path.join(chip['path'], f'fan{number}_input'),
+                    'min_percent': round(low * 100 / 255) if low else 0,
+                    'default_name': name,
+                })
+        if self.nvml.available and self.nvml.fans:
+            fans.append({'id': 'gpu', 'kind': 'nvml', 'default_name': 'Graphics Card'})
+        return fans
+
+
+# ---------- finding the driver of the fan chip (--detect, as root) ----------
+
+# the Super I/O drivers, tried in this order: each probes for its own chips and loads only where it finds one
+SUPERIO_DRIVERS = ('it87', 'nct6775', 'nct6687', 'nct6683', 'f71882fg', 'w83627ehf', 'w83627hf', 'sch5627',
+                   'sch5636')
+# drivers of laptops' embedded controllers, which the kernel loads by itself on their makers' machines
+LAPTOP_DRIVERS = ('dell_smm_hwmon', 'thinkpad_acpi', 'asus_wmi_sensors', 'asus_ec_sensors')
+MODULES_FILE = '/etc/modules-load.d/hoeen-fans.conf'
+OPTIONS_FILE = '/etc/modprobe.d/hoeen-fans.conf'
+# fan chips of Gigabyte boards whose own fan curves the kernel's it87 cannot switch off; Frank Crawford's can
+IT87_VECTOR_CHIPS = ('it8686', 'it8688', 'it8689', 'it87952', 'it8792', 'it8795')
+
+
+def loaded_drivers():
+    """kernel module -> hwmon chip names, of the chips there are now"""
+    found = {}
+    for entry in os.listdir(SYSFS) if os.path.isdir(SYSFS) else []:
+        path = os.path.join(SYSFS, entry)
+        module = os.path.basename(os.path.realpath(os.path.join(path, 'device', 'driver', 'module')))
+        if not os.path.exists(os.path.join(path, 'device', 'driver', 'module')):
+            # platform drivers without a module link: the name tells
+            module = {'thinkpad': 'thinkpad_acpi', 'dell_smm': 'dell_smm_hwmon'}.get(read(os.path.join(path, 'name')))
+        if module:
+            found.setdefault(module, []).append(chip_name(read(os.path.join(path, 'name')) or ''))
+    return found
+
+
+def modprobe(*args):
+    run = subprocess.run(['modprobe', *args], capture_output=True, text=True)
+    return run.returncode == 0, run.stderr.strip()
+
+
+def module_path(module):
+    run = subprocess.run(['modinfo', '-n', module], capture_output=True, text=True)
+    return run.stdout.strip() if run.returncode == 0 else ''
+
+
+def detect():
+    """Load the driver of this computer's fan chip and keep it for every boot. Returns what was found and done."""
+    vendor = read('/sys/class/dmi/id/board_vendor') or read('/sys/class/dmi/id/sys_vendor') or ''
+    gigabyte = 'gigabyte' in vendor.lower()
+    msi = 'micro-star' in vendor.lower() or vendor.lower().startswith('msi')
+    report = {'vendor': vendor, 'modules': [], 'options': [], 'chips': [], 'advice': []}
+    present = loaded_drivers()
+    superio = [m for m in SUPERIO_DRIVERS if m in present]
+
+    if not superio:
+        for module in SUPERIO_DRIVERS:
+            if not module_path(module):
+                continue
+            ok, error = modprobe(module)
+            if not ok and module == 'it87' and 'busy' in error.lower():
+                # the BIOS reserves the chip for ACPI (Gigabyte does); its own tools ignore that too
+                ok, error = modprobe(module, 'ignore_resource_conflict=1')
+                if ok:
+                    report['options'].append('it87 ignore_resource_conflict=1')
+            if ok:
+                time.sleep(1)
+                present = loaded_drivers()
+                if module in present:
+                    superio = [module]
+                    break
+                modprobe('-r', module)
+            elif module == 'nct6775' and 'busy' in error.lower():
+                report['advice'].append({'id': 'acpi-lax', 'say': 'The Nuvoton fan chip is reserved by the BIOS. '
+                                         'Add acpi_enforce_resources=lax to the kernel command line to use it.'})
+
+    for module in superio:
+        report['modules'].append(module)
+        report['chips'] += present.get(module, [])
+        if module == 'it87' and gigabyte and 'it87 ignore_resource_conflict=1' not in report['options']:
+            report['options'].append('it87 ignore_resource_conflict=1')
+        if module == 'it87' and gigabyte and '/updates/' not in module_path('it87') and \
+                set(present.get('it87', [])) & set(IT87_VECTOR_CHIPS):
+            report['advice'].append({'id': 'it87-dkms-git', 'say': 'This Gigabyte fan chip follows its own curves '
+                                     'with the kernel\'s it87 driver; Frank Crawford\'s it87 (it87-dkms-git) lets the '
+                                     'fan service set its fans.'})
+        if module == 'nct6683':
+            report['advice'].append({'id': 'nct6687d-dkms-git' if msi else 'nct6683-read-only',
+                                     'say': 'The nct6683 driver only reads this Nuvoton chip; on MSI boards the '
+                                     'nct6687 driver (nct6687d-dkms-git) can set its fans.'})
+
+    for module in LAPTOP_DRIVERS:
+        if module in present:
+            report['chips'] += present[module]
+    if 'thinkpad_acpi' in present and read('/sys/module/thinkpad_acpi/parameters/fan_control') not in ('Y', '1'):
+        report['options'].append('thinkpad_acpi fan_control=1')
+        report['advice'].append({'id': 'reboot', 'say': 'ThinkPad fan control is allowed from the next start on.'})
+
+    header = '# written by hoeen-fand --detect: the driver of this computer\'s fan chip\n'
+    if report['modules']:
+        with open(MODULES_FILE, 'w') as f:
+            f.write(header + ''.join(f'{m}\n' for m in report['modules']))
+    if report['options']:
+        with open(OPTIONS_FILE, 'w') as f:
+            f.write(header + ''.join(f'options {o}\n' for o in report['options']))
+    return report
+
+
+def interpolate(points, temp):
+    points = sorted(points)
+    if temp <= points[0][0]:
+        return points[0][1]
+    for (t1, p1), (t2, p2) in zip(points, points[1:]):
+        if temp <= t2:
+            return p1 + (p2 - p1) * (temp - t1) / max(t2 - t1, 0.001)
+    return points[-1][1]
+
+
+def validate(settings, sensor_ids):
+    clean = {}
+    if 'name' in settings:
+        # an empty name goes back to the default one
+        clean['name'] = str(settings['name']).strip()[:40]
+    if 'mode' in settings:
+        if settings['mode'] not in MODES:
+            raise ValueError('unknown mode')
+        clean['mode'] = settings['mode']
+    if 'percent' in settings:
+        clean['percent'] = max(0, min(100, int(settings['percent'])))
+    if 'sensor' in settings:
+        if settings['sensor'] not in sensor_ids:
+            raise ValueError('unknown sensor')
+        clean['sensor'] = settings['sensor']
+    if 'points' in settings:
+        points = [[max(0, min(110, int(t))), max(0, min(100, int(p)))] for t, p in settings['points']]
+        if not 2 <= len(points) <= 8:
+            raise ValueError('a curve needs 2 to 8 points')
+        clean['points'] = sorted(points)
+    return clean
+
+
+class FanService:
+    def __init__(self):
+        self.hw = Hardware()
+        self.fans = {fan['id']: fan for fan in self.hw.fans()}
+        self.config = self._migrate(self._load(CONFIG_FILE))
+        self.takeover = self._migrate(self._load(TAKEOVER_FILE))   # original pwm_enable values of fans we drive
+        self.current = {}                           # last applied percentage
+        self.errors = {}
+        self.temps = {}
+        # temperatures and fan speeds of the last two minutes, kept apart ("gpu" is a sensor and a fan)
+        self.history = {'sensors': collections.defaultdict(lambda: collections.deque(maxlen=HISTORY)),
+                        'fans': collections.defaultdict(lambda: collections.deque(maxlen=HISTORY))}
+
+    @staticmethod
+    def _migrate(config):
+        migrated = {}
+        for key, value in config.items():
+            chip, _, rest = key.partition('/')
+            plain = f'{chip_name(chip)}/{rest}' if rest else key
+            # a setting saved under the plain name wins over one from the driver-specific name
+            if plain == key or plain not in config:
+                migrated[plain] = value
+        return migrated
+
+    @staticmethod
+    def _load(path):
+        try:
+            with open(path) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def _store(path, data):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp, path)
+
+    def drives(self):
+        """a fan is set to a curve or a fixed speed, or one taken over isn't handed back yet"""
+        return bool(self.takeover) or any(self.settings(fan_id)['mode'] != 'auto' for fan_id in self.fans)
+
+    def settings(self, fan_id):
+        fan = self.fans[fan_id]
+        settings = {'mode': 'auto', 'percent': 50,
+                    'sensor': 'gpu' if fan['kind'] == 'nvml' else 'cpu', 'points': DEFAULT_POINTS}
+        settings.update(self.config.get(fan_id, {}))
+        return settings
+
+    def set_fan(self, fan_id, settings):
+        if fan_id not in self.fans:
+            raise ValueError('unknown fan')
+        clean = validate(settings, set(self.hw.sensors()))
+        config = self.config.setdefault(fan_id, {})
+        config.update(clean)
+        if config.get('name') == '':
+            del config['name']
+        self._store(CONFIG_FILE, self.config)
+        # a change made by hand applies at once, without the slow ramp down
+        self.current.pop(fan_id, None)
+        self.tick()
+
+    # ---------- driving the fans ----------
+
+    def _take(self, fan):
+        if fan['id'] in self.takeover:
+            return
+        if fan['kind'] == 'hwmon':
+            self.takeover[fan['id']] = read_int(fan['enable'])
+        else:
+            self.takeover[fan['id']] = 'default'
+        self._store(TAKEOVER_FILE, self.takeover)
+
+    def _apply(self, fan, percent):
+        self._take(fan)
+        if fan['kind'] == 'nvml':
+            nvml = self.hw.nvml
+            if percent < nvml.min_speed:
+                # below its minimum the driver's own control keeps the fans stopped while cool
+                nvml.release()
+            else:
+                nvml.set_speed(percent)
+            return
+        if read_int(fan['enable']) != 1:
+            write(fan['enable'], 1)
+        write(fan['pwm'], round(percent * 255 / 100))
+
+    def _release(self, fan_id):
+        original = self.takeover.pop(fan_id, None)
+        fan = self.fans.get(fan_id)
+        if fan is not None:
+            try:
+                if fan['kind'] == 'nvml':
+                    self.hw.nvml.release()
+                else:
+                    write(fan['enable'], original if original not in (None, 0, 1) else 2)
+            except OSError as e:
+                print(f'Could not hand {fan_id} back: {e}', file=sys.stderr)
+        self.current.pop(fan_id, None)
+        self._store(TAKEOVER_FILE, self.takeover)
+
+    def release_all(self):
+        for fan_id in list(self.takeover):
+            self._release(fan_id)
+
+    def tick(self):
+        sensors = self.hw.sensors()
+        self.temps = {key: value['temp'] for key, value in sensors.items()}
+        for key, temp in self.temps.items():
+            if temp is not None:
+                self.history['sensors'][key].append(round(temp, 1))
+        for fan_id, value in self._speeds().items():
+            if value is not None:
+                self.history['fans'][fan_id].append(value)
+        emergency = ((self.temps.get('cpu') or 0) >= CPU_EMERGENCY or
+                     (self.temps.get('gpu') or 0) >= GPU_EMERGENCY)
+        for fan_id, fan in self.fans.items():
+            settings = self.settings(fan_id)
+            if settings['mode'] == 'auto':
+                if fan_id in self.takeover:
+                    self._release(fan_id)
+                continue
+            if settings['mode'] == 'fixed':
+                target = settings['percent']
+            else:
+                temp = self.temps.get(settings['sensor'])
+                target = 100 if temp is None else interpolate(settings['points'], temp)
+            if emergency:
+                target = 100
+            last = self.current.get(fan_id)
+            if last is not None and target < last:
+                target = max(target, last - RAMP_DOWN)
+            target = round(target)
+            try:
+                self._apply(fan, target)
+                self.current[fan_id] = target
+                self.errors.pop(fan_id, None)
+            except OSError as e:
+                self.errors[fan_id] = str(e)
+        return GLib.SOURCE_CONTINUE
+
+    def _speeds(self):
+        # what the charts show for a fan: its RPM, or its power where it has no tachometer
+        speeds = {}
+        for fan_id, fan in self.fans.items():
+            if fan['kind'] == 'nvml':
+                speeds[fan_id] = self.hw.nvml.rpm()
+            elif os.path.exists(fan['tach']):
+                speeds[fan_id] = read_int(fan['tach'])
+            else:
+                pwm = read_int(fan['pwm'])
+                speeds[fan_id] = round(pwm * 100 / 255) if pwm is not None else None
+        return speeds
+
+    def get_history(self):
+        return {kind: {key: list(values) for key, values in entries.items()} for kind, entries in self.history.items()}
+
+    def state(self):
+        sensors = self.hw.sensors()
+        fans = []
+        for fan_id, fan in self.fans.items():
+            if fan['kind'] == 'nvml':
+                rpm = self.hw.nvml.rpm()
+                percent = self.hw.nvml.speed()
+            else:
+                rpm = read_int(fan['tach']) if os.path.exists(fan['tach']) else None
+                pwm = read_int(fan['pwm'])
+                percent = round(pwm * 100 / 255) if pwm is not None else None
+            min_percent = self.hw.nvml.min_speed if fan['kind'] == 'nvml' else fan.get('min_percent', 0)
+            fans.append({'id': fan_id, 'kind': fan['kind'], 'default_name': fan['default_name'], 'rpm': rpm, 'percent': percent,
+                         'min_percent': min_percent,
+                         'error': self.errors.get(fan_id), 'settings': self.settings(fan_id)})
+        return {'sensors': [{'id': key, **value} for key, value in sensors.items()], 'fans': fans,
+                'emergency': {'cpu': CPU_EMERGENCY, 'gpu': GPU_EMERGENCY}}
+
+
+def check_authorization(connection, sender, callback):
+    subject = ('system-bus-name', {'name': GLib.Variant('s', sender)})
+    params = GLib.Variant('((sa{sv})sa{ss}us)', (subject, POLKIT_ACTION, {}, 1, ''))
+
+    def done(conn, result):
+        try:
+            authorized = conn.call_finish(result).unpack()[0][0]
+        except GLib.Error:
+            authorized = False
+        callback(authorized)
+
+    connection.call('org.freedesktop.PolicyKit1', '/org/freedesktop/PolicyKit1/Authority',
+                    'org.freedesktop.PolicyKit1.Authority', 'CheckAuthorization', params,
+                    GLib.VariantType('((bba{ss}))'), Gio.DBusCallFlags.NONE, -1, None, done)
+
+
+def run_service(service, bus_type, use_polkit):
+    node = Gio.DBusNodeInfo.new_for_xml(INTERFACE_XML)
+
+    last_call = [time.monotonic()]
+
+    def on_method_call(connection, sender, _path, _iface, method, params, invocation):
+        last_call[0] = time.monotonic()
+        if method == 'GetState':
+            invocation.return_value(GLib.Variant('(s)', (json.dumps(service.state()),)))
+            return
+        if method == 'GetHistory':
+            invocation.return_value(GLib.Variant('(s)', (json.dumps(service.get_history()),)))
+            return
+
+        fan_id, settings = params.unpack()
+
+        def apply(authorized):
+            if not authorized:
+                invocation.return_dbus_error('io.github.rettungsreifen.Fans1.NotAuthorized', 'Not authorized')
+                return
+            try:
+                service.set_fan(fan_id, json.loads(settings))
+                invocation.return_value(None)
+            except (ValueError, TypeError, OSError) as e:
+                invocation.return_dbus_error('io.github.rettungsreifen.Fans1.Error', str(e))
+
+        if use_polkit:
+            check_authorization(connection, sender, apply)
+        else:
+            apply(True)
+
+    def on_bus_acquired(connection, _name):
+        connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
+
+    loop = GLib.MainLoop()
+    Gio.bus_own_name(bus_type, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus_acquired, None, lambda *_: loop.quit())
+
+    def stop():
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, signal.SIGTERM, stop)
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, signal.SIGINT, stop)
+    def idle():
+        # nothing to drive and nobody asking: out (every fan is the BIOS' or the driver's then)
+        if not service.drives() and time.monotonic() - last_call[0] > IDLE_SEC:
+            loop.quit()
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    service.tick()
+    GLib.timeout_add(INTERVAL, service.tick)
+    GLib.timeout_add_seconds(30, idle)
+    try:
+        loop.run()
+    finally:
+        service.release_all()
+
+
+def main():
+    args = sys.argv[1:]
+    if '--detect' in args:
+        report = detect()
+        if '--json' in args:
+            print(json.dumps(report))
+        else:
+            chips = ', '.join(report['chips']) or 'none'
+            print(f"Fan chips: {chips}; driver loaded at every start: {', '.join(report['modules']) or 'none'}")
+            for advice in report['advice']:
+                print(f"  {advice['say']}")
+        return
+    service = FanService()
+    if '--restore' in args:
+        # after a crash: hand every fan the service had taken back to the BIOS / driver
+        service.release_all()
+        return
+    if '--dump' in args:
+        print(json.dumps(service.state(), indent=2))
+        return
+    bus_type = Gio.BusType.SESSION if '--session' in args else Gio.BusType.SYSTEM
+    run_service(service, bus_type, use_polkit='--no-polkit' not in args)
+
+
+if __name__ == '__main__':
+    main()

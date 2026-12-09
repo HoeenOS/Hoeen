@@ -1,0 +1,889 @@
+#!/usr/bin/env python3
+# Air Share: receive files from nearby iPhones, iPads and Macs (AirDrop) and from Android phones (Quick Share).
+#
+# AirDrop: the radio half is omdrop-owl (AWDL in userspace through OWL): its helper makes awdl0 and announces this
+# computer on it. It runs as root through pkexec, under a polkit action the active session may use without a
+# password. On Intel cards it pauses Wi-Fi while this computer is visible ("exclusive" mode in its owl-profiles). The
+# receiver is omdrop's airdrop-serve.py, run as the user by hoeen-airshare-receiver.service; this service follows
+# its log for what it was asked and what it stored.
+# Quick Share: quickshare.py, in this process, on the local network (Wi-Fi or cable, the phone on the same one).
+#
+# Both are on for a window and off again. Arrivals are announced in notifications, and Quick Share asks there
+# whether to accept (with the PIN the phone shows too).
+#
+# Runs as the user on the session bus, D-Bus activated, only while needed: while it is off, with nothing being
+# received and no notification of it waiting for an answer, it ends a minute after its last use and leaves its state in
+# $XDG_RUNTIME_DIR/hoeen-airshare/state.json for the shell extension (which then reads that instead of waking it).
+# GetState: JSON, see state_json(). Start: visible for the chosen window (SetWindow, in minutes, 0 = until turned
+# off), or that long again when already visible. Stop. SetProtocol("apple"|"android", enabled). Accept(id),
+# Decline(id): a Quick Share transfer that asks. Changed: the state changed. Transfer(JSON): a transfer started,
+# progressed or ended (id, protocol, sender, state: asking|receiving|progress|done|declined|failed, files, paths,
+# url, text, size, progress 0-1, pin).
+
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+from gi.repository import Gio, GLib, GLibUnix
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from quickshare import QuickShareServer  # noqa: E402 -- beside this script
+
+BUS_NAME = 'io.github.rettungsreifen.AirShare'
+OBJECT_PATH = '/io/github/rettungsreifen/AirShare'
+INTERFACE = 'io.github.rettungsreifen.AirShare1'
+INTERFACE_XML = f'''
+<node>
+  <interface name="{INTERFACE}">
+    <method name="GetState">
+      <arg type="s" name="state" direction="out"/>
+    </method>
+    <method name="Start"/>
+    <method name="Stop"/>
+    <method name="SetWindow">
+      <arg type="u" name="minutes" direction="in"/>
+    </method>
+    <method name="SetProtocol">
+      <arg type="s" name="protocol" direction="in"/>
+      <arg type="b" name="enabled" direction="in"/>
+    </method>
+    <method name="Accept">
+      <arg type="s" name="id" direction="in"/>
+    </method>
+    <method name="Decline">
+      <arg type="s" name="id" direction="in"/>
+    </method>
+    <signal name="Changed"/>
+    <signal name="Transfer">
+      <arg type="s" name="transfer"/>
+    </signal>
+  </interface>
+</node>
+'''
+
+HELPER = os.environ.get('HOEEN_AIRSHARE_HELPER', '/usr/lib/omdrop/omdrop-discoverable')
+HELPER_RUN = '/run/omdrop-owl'
+PROFILES = ('/etc/omdrop/owl-profiles', '/usr/lib/omdrop/owl-profiles')
+RECEIVER_UNIT = 'hoeen-airshare-receiver.service'
+IFACE = 'awdl0'
+NET = os.environ.get('HOEEN_AIRSHARE_SYSFS_NET', '/sys/class/net')
+APP_ID = 'io.github.rettungsreifen.AirShare'
+ICON = 'hoeen-airshare-symbolic'
+
+CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), 'hoeen-airshare')
+OLD_CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), 'mactahoe-airdrop')
+SETTINGS_FILE = os.path.join(CONFIG_DIR, 'settings.json')
+RECEIVER_CONFIG = os.path.join(CONFIG_DIR, 'receiver.toml')
+# the AirDrop receiver's identity (a self-signed certificate it makes itself); its unit may write only here and in
+# Downloads
+IDENTITY_DIR = os.path.join(GLib.get_home_dir(), '.omdrop')
+DROPIN_DIR = os.path.join(GLib.get_user_config_dir(), 'systemd', 'user', RECEIVER_UNIT + '.d')
+
+WINDOWS = (10, 60, 0)            # minutes the menu offers, 0 = until turned off
+IDLE_SEC = 60                    # ends this long after the last use while it has nothing to do
+STATE_FILE = os.path.join(GLib.get_user_runtime_dir(), 'hoeen-airshare', 'state.json')
+DEFAULT_WINDOW = 10
+POLL_SEC = 2
+HELPER_TIMEOUT_SEC = 60
+AIRDROP_STALE_SEC = 5 * 60       # an AirDrop transfer asked for but never stored is given up after this
+IMAGE_TYPES = ('.jpg', '.jpeg', '.png', '.heic', '.gif', '.webp', '.tif', '.tiff')
+
+# the AirDrop receiver's log lines (airdrop-serve.py), as journalctl -o cat prints them
+ASK_RE = re.compile(r'ask from (.*) \(([^()]*)\): type (\S+), (\d+) item\(s\): (.*)$')
+STORED_RE = re.compile(r'upload \S+: stored (.+)$')
+LINK_RE = re.compile(r'link stored as (.+?) -> (.+)$')
+
+# a message from the helper, without its "omdrop-discoverable: " prefix
+HELPER_PREFIX = 'omdrop-discoverable: '
+REASONS = {
+    'owl-exited': 'AirDrop stopped: its radio program quit.',
+    'radio-lost': 'AirDrop stopped: the Wi-Fi card was reset.',
+}
+
+
+def read_first_line(path):
+    try:
+        with open(path) as f:
+            return f.readline().strip()
+    except OSError:
+        return ''
+
+
+def device_name():
+    # what phones show for this computer: the name set in Settings -> System -> About
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        reply = bus.call_sync('org.freedesktop.hostname1', '/org/freedesktop/hostname1',
+                              'org.freedesktop.DBus.Properties', 'Get',
+                              GLib.Variant('(ss)', ('org.freedesktop.hostname1', 'PrettyHostname')),
+                              GLib.VariantType('(v)'), Gio.DBusCallFlags.NONE, 2000, None)
+        name = reply.unpack()[0]
+    except GLib.Error:
+        name = ''
+    name = name or socket.gethostname().split('.')[0] or 'Linux'
+    # the AirDrop receiver refuses control and format characters and names over 63 characters
+    name = re.sub('[/\\\\\x00-\x1f\x7f-\x9f​-‏‪-‮⁦-⁩﻿]', '', name).strip()
+    return name[:63] or 'Linux'
+
+
+def download_folder():
+    folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+    return folder or os.path.join(GLib.get_home_dir(), 'Downloads')
+
+
+def is_wireless(dev):
+    return os.path.exists(os.path.join(NET, dev, 'phy80211'))
+
+
+def station():
+    # the Wi-Fi interface AWDL runs on: the helper takes the first managed one
+    for dev in sorted(os.listdir(NET)):
+        if dev in (IFACE, 'mon0', 'awdlibss0') or not is_wireless(dev):
+            continue
+        try:
+            out = subprocess.run(['iw', 'dev', dev, 'info'], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if 'type managed' in out:
+            return dev
+    return None
+
+
+def wifi_pauses(dev):
+    # whether this card's profile is "exclusive": Wi-Fi is off while visible
+    try:
+        driver = os.path.basename(os.path.realpath(os.path.join(NET, dev, 'device', 'driver')))
+    except OSError:
+        return False
+    fallback = None
+    for path in PROFILES:
+        try:
+            with open(path) as f:
+                for line in f:
+                    fields = line.split()
+                    if len(fields) < 6 or fields[0].startswith('#'):
+                        continue
+                    if fields[0] == driver:
+                        return fields[2] == 'exclusive'
+                    if fields[0] == '*' and fallback is None:
+                        fallback = fields[2] == 'exclusive'
+        except OSError:
+            pass
+    return bool(fallback)
+
+
+def internet_device():
+    try:
+        out = subprocess.run(['ip', '-4', 'route', 'get', '1.1.1.1'], capture_output=True, text=True,
+                             timeout=5).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out[out.index('dev') + 1] if 'dev' in out[:-1] else None
+
+
+def toml_string(value):
+    # a TOML basic string: JSON's escapes are a subset of TOML's
+    return json.dumps(value, ensure_ascii=False)
+
+
+class AirShare:
+    def __init__(self):
+        self.connection = None
+        self.state = 'off'                  # off, starting, on, stopping
+        self.until = 0                      # unix time the window closes, 0 = until turned off
+        self.error = ''
+        self.settings = self.load_settings()
+        self.folder = download_folder()
+        self.name = device_name()
+        self.hint = ''                      # why AirDrop can't be turned on, '' when it can
+        self.station = None
+        self.pauses_wifi = False
+        self.wifi_internet = False
+        self.apple_on = False               # the AirDrop radio and receiver are up
+        self.apple_starting = False
+        self.window_id = 0
+        self.poll_id = 0
+        self.journal = None
+        self.following = False              # the receiver's log is followed (only while AirDrop is up)
+        self.last_use = time.monotonic()
+        self.transfers = {}                 # id -> description, while asking or receiving
+        self.airdrop_count = 0
+        self.notifications = {}             # notification id -> what its actions do
+        self.questions = {}                 # Quick Share transfer id -> its question's notification id
+        self.stale_id = 0
+        self.quickshare = QuickShareServer(self.on_quickshare)
+        # kept: Gio frees the shared connection, and its subscriptions with it, once nothing holds it
+        self.session = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.probe()
+        self.adopt()
+        self.session.signal_subscribe(
+            'org.freedesktop.Notifications', 'org.freedesktop.Notifications', None,
+            '/org/freedesktop/Notifications', None, Gio.DBusSignalFlags.NONE, self.on_notification_signal)
+
+    # ---------------------------------------------------------------- settings
+
+    def load_settings(self):
+        settings = {'window': DEFAULT_WINDOW, 'apple': True, 'android': True}
+        for path in (SETTINGS_FILE, os.path.join(OLD_CONFIG_DIR, 'settings.json')):
+            try:
+                with open(path) as f:
+                    stored = json.load(f)
+            except (OSError, ValueError):
+                continue
+            if isinstance(stored, dict):
+                if stored.get('window') in WINDOWS:
+                    settings['window'] = stored['window']
+                for key in ('apple', 'android'):
+                    if isinstance(stored.get(key), bool):
+                        settings[key] = stored[key]
+            break
+        return settings
+
+    def save_settings(self):
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        tmp = SETTINGS_FILE + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(self.settings, f)
+        os.replace(tmp, SETTINGS_FILE)
+
+    # ---------------------------------------------------------------- state
+
+    def probe(self):
+        # what stands in the way of AirDrop, from the helper itself (unprivileged)
+        self.station = station()
+        self.pauses_wifi = bool(self.station) and wifi_pauses(self.station)
+        dev = internet_device()
+        self.wifi_internet = bool(dev) and is_wireless(dev) and dev != IFACE
+        if not os.access(HELPER, os.X_OK):
+            self.hint = 'The AirDrop radio (omdrop-owl) is not installed.'
+            return
+        try:
+            out = subprocess.run([HELPER, 'probe', '--json'], capture_output=True, text=True, timeout=10).stdout
+            missing = json.loads(out).get('missing', [])
+        except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
+            missing = []
+        self.hint = missing[0].get('say', '') if missing and isinstance(missing[0], dict) else ''
+
+    def adopt(self):
+        # this service restarted while AirDrop was visible: give the window back, cleanly
+        if os.path.exists(os.path.join(NET, IFACE)) and self.helper_visible():
+            subprocess.run(['systemctl', '--user', 'stop', RECEIVER_UNIT], timeout=30)
+            subprocess.run(['pkexec', HELPER, 'stop'], timeout=HELPER_TIMEOUT_SEC)
+
+    def helper_visible(self):
+        try:
+            out = subprocess.run([HELPER, 'status'], capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return 'visible=true' in out
+
+    def apple_wanted(self):
+        return self.settings['apple'] and not self.hint
+
+    def state_json(self):
+        if self.state == 'off':
+            self.name = device_name()
+            self.folder = download_folder()
+        return json.dumps({
+            'state': self.state,
+            'until': self.until,
+            'window': self.settings['window'],
+            'windows': list(WINDOWS),
+            'apple': self.settings['apple'],
+            'android': self.settings['android'],
+            'apple_on': self.apple_on,
+            'android_on': self.quickshare.running,
+            'name': self.name,
+            'folder': self.folder,
+            'available': not self.hint,
+            'hint': self.hint,
+            'error': self.error,
+            'pauses_wifi': self.pauses_wifi,
+            # without a cable the internet is gone while AirDrop is visible
+            'offline': self.pauses_wifi and self.wifi_internet,
+            'transfers': list(self.transfers.values()),
+        })
+
+    def set_state(self, state, error=None):
+        self.state = state
+        if error is not None:
+            self.error = error
+        if state == 'off':
+            self.until = 0
+            self.stop_polling()
+            if self.window_id:
+                GLib.source_remove(self.window_id)
+                self.window_id = 0
+        self.emit_changed()
+
+    def busy(self):
+        """something to do: visible, starting or stopping, receiving, or a notification waiting for an answer"""
+        return self.state != 'off' or self.apple_on or self.apple_starting or self.quickshare.running or \
+            bool(self.transfers) or bool(self.notifications) or bool(self.questions)
+
+    def write_state(self):
+        """for the shell extension while this isn't running"""
+        try:
+            os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+            with open(STATE_FILE + '.new', 'w') as f:
+                f.write(self.state_json())
+            os.replace(STATE_FILE + '.new', STATE_FILE)
+        except OSError:
+            pass
+
+    def emit_changed(self):
+        self.write_state()
+        if self.connection:
+            self.connection.emit_signal(None, OBJECT_PATH, INTERFACE, 'Changed', None)
+
+    def emit_transfer(self, transfer):
+        if self.connection:
+            self.connection.emit_signal(None, OBJECT_PATH, INTERFACE, 'Transfer',
+                                        GLib.Variant('(s)', (json.dumps(transfer),)))
+
+    # ------------------------------------------------------------ start, stop
+
+    def start(self):
+        if self.state in ('starting', 'stopping'):
+            return
+        if self.state == 'on':
+            # once more: the window starts again
+            self.set_window(self.settings['window'])
+            return
+        self.probe()
+        apple = self.apple_wanted()
+        android = self.settings['android']
+        if not apple and not android:
+            self.set_state('off', self.hint if self.settings['apple'] else 'Turn on Apple or Android devices first.')
+            return
+        self.name = device_name()
+        self.folder = download_folder()
+        try:
+            os.makedirs(self.folder, exist_ok=True)
+        except OSError as e:
+            self.set_state('off', f'Air Share cannot use the folder {self.folder}: {e.strerror}.')
+            return
+        self.set_state('starting', '')
+        self.restart_window()
+        error = ''
+        if android:
+            error = self.start_android()
+        if apple:
+            self.start_apple()
+        elif self.quickshare.running:
+            self.set_state('on', error)
+        else:
+            self.set_state('off', error)
+
+    def restart_window(self):
+        if self.window_id:
+            GLib.source_remove(self.window_id)
+            self.window_id = 0
+        minutes = self.settings['window']
+        self.until = int(time.time()) + minutes * 60 if minutes else 0
+        if minutes:
+            self.window_id = GLib.timeout_add_seconds(minutes * 60, self.window_over)
+
+    def window_over(self):
+        self.window_id = 0
+        self.stop()
+        return GLib.SOURCE_REMOVE
+
+    def start_android(self):
+        try:
+            self.quickshare.start(self.name, self.folder)
+        except Exception as e:  # noqa: BLE001 -- AirDrop may still work
+            print(f'Quick Share: {e!r}', file=sys.stderr)
+            return 'Android devices could not be reached: Quick Share did not start.'
+        return ''
+
+    def start_apple(self):
+        self.follow_journal()
+        try:
+            self.prepare_receiver()
+        except OSError as e:
+            self.apple_failed(f'AirDrop could not prepare its receiver: {e.strerror}.')
+            return
+        self.apple_starting = True
+        self.run(['pkexec', HELPER, 'start', str(self.settings['window'] * 60)], self.on_helper_started)
+
+    def prepare_receiver(self):
+        os.makedirs(IDENTITY_DIR, mode=0o700, exist_ok=True)
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(RECEIVER_CONFIG, 'w') as f:
+            f.write(f'name = {toml_string(self.name)}\ndownload_dir = {toml_string(self.folder)}\n')
+        # the unit may write in ~/Downloads; another download folder needs its own permission
+        home_downloads = os.path.realpath(os.path.join(GLib.get_home_dir(), 'Downloads'))
+        dropin = os.path.join(DROPIN_DIR, 'folder.conf')
+        folder = os.path.realpath(self.folder)
+        wanted = '' if os.path.commonpath([folder, home_downloads]) == home_downloads \
+            else f'[Service]\nReadWritePaths={folder}\n'
+        current = ''
+        try:
+            with open(dropin) as f:
+                current = f.read()
+        except OSError:
+            pass
+        if current != wanted:
+            if wanted:
+                os.makedirs(DROPIN_DIR, exist_ok=True)
+                with open(dropin, 'w') as f:
+                    f.write(wanted)
+            else:
+                os.remove(dropin)
+            subprocess.run(['systemctl', '--user', 'daemon-reload'], timeout=30)
+
+    def on_helper_started(self, ok, status, out):
+        if not self.apple_starting:
+            return
+        if status in (0, 5):
+            self.systemctl('start', self.on_receiver_started)
+            return
+        self.apple_starting = False
+        if status in (126, 127):
+            error = 'AirDrop needs your permission to switch the Wi-Fi card.'
+        else:
+            lines = [line for line in out.splitlines() if line.strip()]
+            error = lines[-1] if lines else f'AirDrop could not start (error {status}).'
+            if error.startswith(HELPER_PREFIX):
+                error = error[len(HELPER_PREFIX):]
+            error = error[:1].upper() + error[1:]
+            if not error.endswith('.'):
+                error += '.'
+        self.apple_failed(error)
+
+    def on_receiver_started(self, ok, status, out):
+        if not self.apple_starting:
+            return
+        self.apple_starting = False
+        if not ok or status != 0:
+            self.run(['pkexec', HELPER, 'stop'], None)
+            self.apple_failed('The AirDrop receiver did not start.')
+            return
+        self.apple_on = True
+        self.start_polling()
+        if self.state == 'starting':
+            self.set_state('on', self.error)
+        else:
+            self.emit_changed()
+
+    def apple_failed(self, error):
+        self.unfollow_journal()
+        # Android may still be reachable
+        if self.quickshare.running:
+            self.set_state('on', error)
+        else:
+            self.set_state('off', error)
+
+    def stop(self, error=''):
+        if self.state in ('off', 'stopping'):
+            return
+        self.apple_starting = False
+        self.quickshare.stop()
+        self.transfers.clear()
+        if not self.apple_on:
+            self.set_state('off', error)
+            return
+        self.set_state('stopping', error)
+        self.stop_apple(lambda: self.set_state('off'))
+
+    def stop_apple(self, then=None):
+        self.apple_on = False
+        self.unfollow_journal()
+        self.stop_polling()
+        self.systemctl('stop', None)
+        self.run(['pkexec', HELPER, 'stop'], lambda ok, status, out: then and then())
+
+    def stop_now(self):
+        # on the way out: synchronously, so Wi-Fi comes back before this process goes
+        self.unfollow_journal()
+        self.quickshare.stop()
+        if self.apple_on or self.apple_starting:
+            subprocess.run(['systemctl', '--user', 'stop', RECEIVER_UNIT], timeout=30)
+            subprocess.run(['pkexec', HELPER, 'stop'], timeout=HELPER_TIMEOUT_SEC)
+        self.apple_on = False
+        self.state = 'off'
+
+    def set_window(self, minutes):
+        if minutes not in WINDOWS:
+            raise ValueError(f'window must be one of {WINDOWS}')
+        self.settings['window'] = minutes
+        self.save_settings()
+        if self.state == 'on':
+            self.restart_window()
+            if self.apple_on:
+                # the helper keeps a window of its own: once more extends it (exit 5)
+                self.run(['pkexec', HELPER, 'start', str(minutes * 60)], None)
+        self.emit_changed()
+
+    def set_protocol(self, protocol, enabled):
+        if protocol not in ('apple', 'android'):
+            raise ValueError('protocol is "apple" or "android"')
+        self.settings[protocol] = enabled
+        self.save_settings()
+        if self.state != 'on':
+            self.emit_changed()
+            return
+        if protocol == 'android':
+            if enabled and not self.quickshare.running:
+                self.error = self.start_android()
+            elif not enabled:
+                self.quickshare.stop()
+        else:
+            if enabled and not self.apple_on and not self.apple_starting:
+                self.probe()
+                if self.hint:
+                    self.error = self.hint
+                else:
+                    self.start_apple()
+            elif not enabled and self.apple_on:
+                self.stop_apple(self.emit_changed)
+        if not self.quickshare.running and not self.apple_on and not self.apple_starting:
+            self.set_state('off')
+        else:
+            self.emit_changed()
+
+    # --------------------------------------------------------------- watching
+
+    def start_polling(self):
+        if not self.poll_id:
+            self.poll_id = GLib.timeout_add_seconds(POLL_SEC, self.poll)
+
+    def stop_polling(self):
+        if self.poll_id:
+            GLib.source_remove(self.poll_id)
+            self.poll_id = 0
+
+    def poll(self):
+        # the helper ends AirDrop's window itself (time is up, its radio program quit, the card was reset): awdl0 goes
+        if not self.apple_on:
+            self.poll_id = 0
+            return GLib.SOURCE_REMOVE
+        if os.path.exists(os.path.join(NET, IFACE)):
+            return GLib.SOURCE_CONTINUE
+        self.poll_id = 0
+        error = REASONS.get(read_first_line(os.path.join(HELPER_RUN, 'reason')), '')
+        if self.quickshare.running:
+            self.stop_apple()
+            self.error = error
+            self.emit_changed()
+        else:
+            self.stop(error)
+        return GLib.SOURCE_REMOVE
+
+    def follow_journal(self):
+        self.following = True
+        if self.journal:
+            return
+        try:
+            self.journal = Gio.Subprocess.new(
+                ['journalctl', '--user', '-u', RECEIVER_UNIT, '-f', '-n', '0', '-o', 'cat'],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+        except GLib.Error as e:
+            print(f'cannot follow the AirDrop receiver log: {e.message}', file=sys.stderr)
+            return
+        stream = Gio.DataInputStream.new(self.journal.get_stdout_pipe())
+        stream.read_line_async(GLib.PRIORITY_DEFAULT, None, self.on_journal_line, (stream, self.journal))
+
+    def on_journal_line(self, _stream, result, data):
+        stream, process = data
+        try:
+            line, _ = stream.read_line_finish_utf8(result)
+        except GLib.Error:
+            line = None
+        if line is None:
+            # journalctl went away (or was ended: AirDrop went off); while AirDrop is up, follow again in a moment
+            if self.journal is process:
+                self.journal = None
+            if self.following:
+                GLib.timeout_add_seconds(5, lambda: self.following and self.follow_journal() and GLib.SOURCE_REMOVE)
+            return
+        self.on_receiver_line(line)
+        stream.read_line_async(GLib.PRIORITY_DEFAULT, None, self.on_journal_line, data)
+
+    def unfollow_journal(self):
+        self.following = False
+        if self.journal:
+            self.journal.force_exit()
+            self.journal = None
+
+    def on_receiver_line(self, line):
+        m = ASK_RE.search(line)
+        if m:
+            # the AirDrop receiver accepts by itself while visible: from here on it receives
+            files, size = [], 0
+            for item in m.group(5).split('; '):
+                parts = item.rsplit(' ', 2)
+                if len(parts) == 3 and parts[2].endswith('B') and parts[2][:-1].isdigit():
+                    files.append(parts[0])
+                    size += int(parts[2][:-1])
+            self.airdrop_count += 1
+            transfer = {'id': f'ad-{self.airdrop_count}', 'protocol': 'airdrop', 'sender': m.group(1).strip(),
+                        'pin': '', 'files': files, 'paths': [], 'text': '', 'url': '', 'size': size,
+                        'progress': 0.0, 'state': 'receiving'}
+            # one AirDrop transfer at a time: a new ask replaces one that never finished
+            for old in [t for t in self.transfers.values() if t['protocol'] == 'airdrop']:
+                del self.transfers[old['id']]
+            self.transfers[transfer['id']] = transfer
+            self.emit_transfer(transfer)
+            if self.stale_id:
+                GLib.source_remove(self.stale_id)
+            self.stale_id = GLib.timeout_add_seconds(AIRDROP_STALE_SEC, self.airdrop_stale, transfer['id'])
+            return
+        m = STORED_RE.search(line)
+        if m:
+            paths = []
+            for name in m.group(1).split(', '):
+                path = name if os.path.isabs(name) else os.path.join(self.folder, name)
+                if os.path.exists(path):
+                    paths.append(path)
+            self.airdrop_done(paths=paths)
+            return
+        m = LINK_RE.search(line)
+        if m:
+            self.airdrop_done(url=m.group(2).strip())
+
+    def airdrop_stale(self, transfer_id):
+        self.stale_id = 0
+        transfer = self.transfers.pop(transfer_id, None)
+        if transfer:
+            self.emit_transfer(dict(transfer, state='failed'))
+        return GLib.SOURCE_REMOVE
+
+    def airdrop_done(self, paths=(), url=''):
+        if self.stale_id:
+            GLib.source_remove(self.stale_id)
+            self.stale_id = 0
+        current = [t for t in self.transfers.values() if t['protocol'] == 'airdrop']
+        transfer = current[-1] if current else {
+            'id': f'ad-{self.airdrop_count + 1}', 'protocol': 'airdrop', 'sender': '', 'pin': '', 'files': [],
+            'text': '', 'size': 0}
+        self.transfers.pop(transfer['id'], None)
+        transfer = dict(transfer, state='done', paths=list(paths), url=url, progress=1.0,
+                        files=[os.path.basename(p) for p in paths] or transfer['files'])
+        self.emit_transfer(transfer)
+        self.announce(transfer)
+
+    # ------------------------------------------------------------- Quick Share
+
+    def on_quickshare(self, transfer, state, extra):
+        transfer = dict(transfer, state=state, url=extra.get('url', ''))
+        if state in ('asking', 'receiving', 'progress'):
+            self.transfers[transfer['id']] = transfer
+        else:
+            self.transfers.pop(transfer['id'], None)
+        self.emit_transfer(transfer)
+        if state != 'asking' and transfer['id'] in self.questions:
+            self.close_notification(self.questions.pop(transfer['id']))
+        if state == 'asking':
+            self.ask(transfer)
+        elif state == 'done':
+            self.announce(transfer)
+        elif state == 'failed':
+            self.notify(f"{transfer['sender']}", f"The transfer did not finish ({extra.get('reason') or 'canceled'}).",
+                        [], {}, None)
+
+    def ask(self, transfer):
+        files = transfer['files']
+        if transfer['text']:
+            what = 'a link' if transfer['text'].startswith(('http://', 'https://')) else 'some text'
+        elif len(files) == 1:
+            what = files[0]
+        else:
+            what = f'{len(files)} files'
+        self.notify(f"{transfer['sender']} wants to send {what}", f"PIN {transfer['pin']} — the phone shows it too.",
+                    ['accept', 'Accept', 'decline', 'Decline'], {'urgency': GLib.Variant('y', 2),
+                                                                 'resident': GLib.Variant('b', True)},
+                    ('ask', transfer['id']))
+
+    # ---------------------------------------------------------- notifications
+
+    def announce(self, transfer):
+        via = 'AirDrop' if transfer['protocol'] == 'airdrop' else 'Quick Share'
+        sender = transfer['sender'] or 'a nearby device'
+        if transfer['url']:
+            url = transfer['url']
+            actions = ['default', 'Open'] if re.match(r'https?://', url, re.I) else []
+            self.notify(url, f'Link received with {via} from {sender}', actions, {}, ('link', url))
+            return
+        paths = transfer['paths']
+        if not paths:
+            return
+        title = os.path.basename(paths[0]) if len(paths) == 1 else f'{len(paths)} files'
+        hints = {}
+        if len(paths) == 1 and os.path.splitext(paths[0])[1].lower() in IMAGE_TYPES:
+            hints['image-path'] = GLib.Variant('s', Gio.File.new_for_path(paths[0]).get_uri())
+        self.notify(title, f'Received with {via} from {sender}', ['default', 'Open', 'show', 'Show in Files'],
+                    hints, ('file' if len(paths) == 1 else 'files', paths))
+
+    def notify(self, title, body, actions, hints, target):
+        hints['desktop-entry'] = GLib.Variant('s', APP_ID)
+        hints.setdefault('sound-name', GLib.Variant('s', 'message-new-instant'))
+
+        def done(bus, result):
+            try:
+                nid = bus.call_finish(result).unpack()[0]
+            except GLib.Error as e:
+                print(f'notification failed: {e.message}', file=sys.stderr)
+                return
+            if target:
+                self.notifications[nid] = target
+                if target[0] == 'ask':
+                    if target[1] in self.quickshare.transfers:
+                        self.questions[target[1]] = nid
+                    else:
+                        # answered (or timed out) before the notification was up
+                        self.close_notification(nid)
+
+        self.session.call(
+            'org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications',
+            'Notify', GLib.Variant('(susssasa{sv}i)', ('Air Share', 0, ICON, title, body, actions, hints, -1)),
+            GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, -1, None, done)
+
+    def on_notification_signal(self, bus, sender, path, interface, signal_name, params):
+        if signal_name == 'NotificationClosed':
+            target = self.notifications.pop(params.unpack()[0], None)
+            # a question closed without an answer: no
+            if target and target[0] == 'ask':
+                self.quickshare.decline(target[1])
+            return
+        if signal_name != 'ActionInvoked':
+            return
+        nid, action = params.unpack()
+        target = self.notifications.get(nid)
+        if not target:
+            return
+        kind, what = target
+        if kind == 'ask':
+            self.notifications.pop(nid, None)
+            self.questions.pop(what, None)
+            if action == 'accept':
+                self.quickshare.accept(what)
+            else:
+                self.quickshare.decline(what)
+        elif kind == 'link':
+            if re.match(r'https?://', what, re.I):
+                self.open_uri(what)
+        elif action == 'show':
+            self.show_items(what)
+        elif kind == 'file':
+            self.open_uri(Gio.File.new_for_path(what[0]).get_uri())
+        else:
+            self.open_uri(Gio.File.new_for_path(self.folder).get_uri())
+
+    def close_notification(self, nid):
+        self.notifications.pop(nid, None)
+        self.session.call(
+            'org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications',
+            'CloseNotification', GLib.Variant('(u)', (nid,)), None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+    def open_uri(self, uri):
+        try:
+            Gio.AppInfo.launch_default_for_uri(uri, None)
+        except GLib.Error as e:
+            print(f'cannot open {uri}: {e.message}', file=sys.stderr)
+
+    def show_items(self, paths):
+        uris = [Gio.File.new_for_path(p).get_uri() for p in paths]
+        self.session.call(
+            'org.freedesktop.FileManager1', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1',
+            'ShowItems', GLib.Variant('(ass)', (uris, '')), None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+    # ----------------------------------------------------------------- helpers
+
+    def run(self, argv, callback):
+        # callback(ok, exit status, stdout + stderr), ok = the program ran and exited
+        try:
+            proc = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+        except GLib.Error as e:
+            if callback:
+                callback(False, -1, e.message)
+            return
+        timeout_id = GLib.timeout_add_seconds(HELPER_TIMEOUT_SEC, lambda: proc.force_exit() or GLib.SOURCE_REMOVE)
+
+        def done(proc, result):
+            GLib.source_remove(timeout_id)
+            try:
+                _, out, _ = proc.communicate_utf8_finish(result)
+            except GLib.Error as e:
+                out = e.message
+            if callback:
+                exited = proc.get_if_exited()
+                callback(exited, proc.get_exit_status() if exited else -1, out or '')
+
+        proc.communicate_utf8_async(None, None, done)
+
+    def systemctl(self, verb, callback):
+        self.run(['systemctl', '--user', verb, RECEIVER_UNIT], callback)
+
+
+def main():
+    airshare = AirShare()
+    loop = GLib.MainLoop()
+
+    def on_method_call(connection, sender, path, interface, method, params, invocation):
+        airshare.last_use = time.monotonic()
+        try:
+            if method == 'GetState':
+                invocation.return_value(GLib.Variant('(s)', (airshare.state_json(),)))
+                return
+            if method == 'Start':
+                airshare.start()
+            elif method == 'Stop':
+                airshare.stop()
+            elif method == 'SetWindow':
+                airshare.set_window(params.unpack()[0])
+            elif method == 'SetProtocol':
+                airshare.set_protocol(*params.unpack())
+            elif method == 'Accept':
+                airshare.quickshare.accept(params.unpack()[0])
+            elif method == 'Decline':
+                airshare.quickshare.decline(params.unpack()[0])
+            invocation.return_value(None)
+        except Exception as e:  # noqa: BLE001 -- report it to the caller instead of dying
+            invocation.return_dbus_error(f'{INTERFACE}.Error', str(e))
+
+    def on_bus_acquired(connection, name):
+        airshare.connection = connection
+        node = Gio.DBusNodeInfo.new_for_xml(INTERFACE_XML)
+        connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
+
+    def on_name_lost(connection, name):
+        print(f'could not own {BUS_NAME} (already running?)', file=sys.stderr)
+        loop.quit()
+
+    def on_signal():
+        airshare.stop_now()
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, signal.SIGTERM, on_signal)
+    GLibUnix.signal_add(GLib.PRIORITY_HIGH, signal.SIGINT, on_signal)
+    owner = Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus_acquired, None,
+                             on_name_lost)
+
+    def idle():
+        # nothing to do for IDLE_SEC: the name first (a call from now on starts it anew), then out
+        if airshare.busy():
+            airshare.last_use = time.monotonic()
+        elif time.monotonic() - airshare.last_use > IDLE_SEC:
+            airshare.write_state()
+            Gio.bus_unown_name(owner)
+            GLib.timeout_add(200, loop.quit)
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    GLib.timeout_add_seconds(15, idle)
+    airshare.write_state()
+    loop.run()
+    if airshare.journal:
+        airshare.journal.force_exit()
+
+
+if __name__ == '__main__':
+    main()

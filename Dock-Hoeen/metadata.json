@@ -1,0 +1,30 @@
+{
+  "description": "The dock of the Hoeen desktop, like macOS's, in the MacTahoe glass: pinned and running apps, icons that grow under the pointer, Launchpad, Downloads and the Trash; it makes way for windows together with Glass Panel Hoeen's top bar. A fork of icedman's Dash2Dock Animated (GPL-3.0), set up like the desktop it was made on.",
+  "donations": {
+    "buymeacoffee": "icedman"
+  },
+  "gettext-domain": "dash2dock-lite",
+  "name": "Dock Hoeen",
+  "original-authors": [
+    "icedman"
+  ],
+  "schema-id": "org.gnome.shell.extensions.dock-hoeen",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
+  "uuid": "dock-hoeen@rettungsreifen",
+  "version": 92,
+  "forked-from": {
+    "uuid": "dash2dock-lite@icedman.github.com",
+    "name": "Dash2Dock Animated",
+    "url": "https://github.com/icedman/dash2dock-lite",
+    "version": 92
+  }
+}

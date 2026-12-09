@@ -1,0 +1,2999 @@
+{
+ "started": "2026-11-17 21:05:12",
+ "boot": {
+  "analyze": "Startup finished in 635ms (kernel) + 1.420s (initrd) + 6.838s (userspace) = 8.894s \ngraphical.target reached after 6.838s in userspace.",
+  "blame": [
+   "3.940s fedora-atomic-desktop-appstream-cache-refresh.service",
+   "2.243s dev-virtio\\x2dports-org.qemu.guest_agent.0.device",
+   "2.243s sys-devices-pci0000:00-0000:00:06.0-virtio4-virtio\\x2dports-vport4p2.device",
+   "2.243s dev-vport4p2.device",
+   "2.228s dev-virtio\\x2dports-com.redhat.spice.0.device",
+   "2.228s sys-devices-pci0000:00-0000:00:06.0-virtio4-virtio\\x2dports-vport4p1.device",
+   "2.228s dev-vport4p1.device",
+   "2.140s dev-disk-by\\x2dpath-pci\\x2d0000:00:08.0\\x2dpart3.device",
+   "2.140s dev-disk-by\\x2dpath-pci\\x2d0000:00:08.0\\x2dpart-by\\x2duuid-8f15e7f2\\x2d1fec\\x2d4f05\\x2dbdc7\\x2d72e7284a25bd.device",
+   "2.140s dev-disk-by\\x2dpath-pci\\x2d0000:00:08.0\\x2dpart-by\\x2dpartlabel-root.device",
+   "2.140s dev-disk-by\\x2duuid-8f15e7f2\\x2d1fec\\x2d4f05\\x2dbdc7\\x2d72e7284a25bd.device",
+   "2.140s sys-devices-pci0000:00-0000:00:08.0-virtio6-block-vda-vda3.device",
+   "2.140s dev-disk-by\\x2ddesignator-root.device",
+   "2.140s dev-gpt\\x2dauto\\x2droot.device",
+   "2.140s dev-disk-by\\x2dlabel-root.device",
+   "2.140s dev-disk-by\\x2dpath-virtio\\x2dpci\\x2d0000:00:08.0\\x2dpart3.device",
+   "2.140s dev-vda3.device",
+   "2.140s dev-disk-by\\x2dpath-pci\\x2d0000:00:08.0\\x2dpart-by\\x2dlabel-root.device",
+   "2.140s dev-disk-by\\x2dpath-pci\\x2d0000:00:08.0\\x2dpart-by\\x2dpartnum-3.device",
+   "2.140s dev-disk-by\\x2dpartlabel-root.device"
+  ],
+  "uptime_s": 152.72
+ },
+ "meminfo_rest": {
+  "MemTotal": 6046976,
+  "MemFree": 3322700,
+  "MemAvailable": 4536360,
+  "Buffers": 3492,
+  "Cached": 1732168,
+  "SwapCached": 0,
+  "Active": 661740,
+  "Inactive": 1385248,
+  "Active(anon)": 661740,
+  "Inactive(anon)": 0,
+  "Active(file)": 0,
+  "Inactive(file)": 1385248,
+  "Unevictable": 344432,
+  "Mlocked": 0,
+  "SwapTotal": 6046716,
+  "SwapFree": 6046716,
+  "Zswap": 0,
+  "Zswapped": 0,
+  "Dirty": 48,
+  "Writeback": 0,
+  "AnonPages": 655936,
+  "Mapped": 308304,
+  "Shmem": 38668,
+  "KReclaimable": 88400,
+  "Slab": 202436,
+  "SReclaimable": 88400,
+  "SUnreclaim": 114036,
+  "KernelStack": 9408,
+  "PageTables": 16968,
+  "SecPageTables": 0,
+  "NFS_Unstable": 0,
+  "Bounce": 0,
+  "WritebackTmp": 0,
+  "CommitLimit": 9070204,
+  "Committed_AS": 4210972,
+  "VmallocTotal": 34359738367,
+  "VmallocUsed": 48312,
+  "VmallocChunk": 0,
+  "Percpu": 3952,
+  "HardwareCorrupted": 0,
+  "AnonHugePages": 0,
+  "ShmemHugePages": 0,
+  "ShmemPmdMapped": 0,
+  "FileHugePages": 0,
+  "FilePmdMapped": 0,
+  "CmaTotal": 0,
+  "CmaFree": 0,
+  "Unaccepted": 0,
+  "Balloon": 0,
+  "GPUActive": 0,
+  "GPUReclaim": 0,
+  "HugePages_Total": 0,
+  "HugePages_Free": 0,
+  "HugePages_Rsvd": 0,
+  "HugePages_Surp": 0,
+  "Hugepagesize": 2048,
+  "Hugetlb": 0,
+  "DirectMap4k": 139340,
+  "DirectMap2M": 6146048,
+  "DirectMap1G": 2097152
+ },
+ "memory_rest": [
+  {
+   "pid": 3073,
+   "name": "gnome-shell",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/gnome-shell --mode=user",
+   "pss_kb": 399437,
+   "rss_kb": 479544,
+   "anon_kb": 316316,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3890,
+   "name": "mutter-x11-fram",
+   "uid": 1000,
+   "ppid": 3073,
+   "kernel": false,
+   "cmd": "/usr/libexec/mutter-x11-frames",
+   "pss_kb": 47409,
+   "rss_kb": 100768,
+   "anon_kb": 27476,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4511,
+   "name": "hoeen-terminal",
+   "uid": 1000,
+   "ppid": 3073,
+   "kernel": false,
+   "cmd": "/usr/bin/hoeen-terminal",
+   "pss_kb": 38750,
+   "rss_kb": 73908,
+   "anon_kb": 23524,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1729,
+   "name": "firewalld",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/python3 -sP /usr/bin/firewalld --nofork --nopid",
+   "pss_kb": 36138,
+   "rss_kb": 53832,
+   "anon_kb": 31192,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3151,
+   "name": "evolution-sourc",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/evolution-source-registry",
+   "pss_kb": 23597,
+   "rss_kb": 51352,
+   "anon_kb": 11692,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4712,
+   "name": "hoeen-updated",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "python3 /usr/lib/hardware-hoeen/hoeen-updated",
+   "pss_kb": 20764,
+   "rss_kb": 35436,
+   "anon_kb": 18404,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3452,
+   "name": "Xwayland",
+   "uid": 1000,
+   "ppid": 3073,
+   "kernel": false,
+   "cmd": "/usr/bin/Xwayland :0 -rootless -noreset -accessx -core -auth /run/user/1000/.mutter-Xwaylandauth.2UTYY3 -listenfd 4 -listenfd 5 -displayfd 6 -initfd 7 -byteswappedclients -enable-ei-portal",
+   "pss_kb": 20359,
+   "rss_kb": 50548,
+   "anon_kb": 8968,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3968,
+   "name": "xdg-desktop-por",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/xdg-desktop-portal-gnome",
+   "pss_kb": 18605,
+   "rss_kb": 46524,
+   "anon_kb": 13188,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4429,
+   "name": "xdg-desktop-por",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/xdg-desktop-portal-gtk",
+   "pss_kb": 16990,
+   "rss_kb": 32648,
+   "anon_kb": 10912,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3888,
+   "name": "ibus-x11",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/ibus-x11",
+   "pss_kb": 16406,
+   "rss_kb": 50672,
+   "anon_kb": 6496,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3047,
+   "name": "wireplumber",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/wireplumber",
+   "pss_kb": 15577,
+   "rss_kb": 31444,
+   "anon_kb": 6672,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4722,
+   "name": "rpm-ostree",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "rpm-ostree start-daemon",
+   "pss_kb": 15448,
+   "rss_kb": 29704,
+   "anon_kb": 4516,
+   "swap_kb": 0
+  },
+  {
+   "pid": 582,
+   "name": "systemd-journal",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-journald",
+   "pss_kb": 14764,
+   "rss_kb": 20616,
+   "anon_kb": 1416,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3438,
+   "name": "evolution-addre",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/evolution-addressbook-factory",
+   "pss_kb": 13620,
+   "rss_kb": 38148,
+   "anon_kb": 5908,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4592,
+   "name": "measure.py",
+   "uid": 1000,
+   "ppid": 4589,
+   "kernel": false,
+   "cmd": "python3 /tmp/tmp.xRc47DgSIf/measure.py http://10.0.2.2:8765/upload/measure.json",
+   "pss_kb": 13038,
+   "rss_kb": 22316,
+   "anon_kb": 11072,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3386,
+   "name": "evolution-calen",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/evolution-calendar-factory",
+   "pss_kb": 12214,
+   "rss_kb": 34408,
+   "anon_kb": 5884,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3152,
+   "name": "gjs",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.Shell.Notifications",
+   "pss_kb": 12133,
+   "rss_kb": 35268,
+   "anon_kb": 6140,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3457,
+   "name": "gjs",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.ScreenSaver",
+   "pss_kb": 11787,
+   "rss_kb": 34860,
+   "anon_kb": 5884,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1,
+   "name": "systemd",
+   "uid": 0,
+   "ppid": 0,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd --switched-root --system --deserialize=59 rhgb",
+   "pss_kb": 11433,
+   "rss_kb": 22764,
+   "anon_kb": 9712,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1730,
+   "name": "NetworkManager",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/NetworkManager --no-daemon",
+   "pss_kb": 9695,
+   "rss_kb": 24560,
+   "anon_kb": 3428,
+   "swap_kb": 0
+  },
+  {
+   "pid": 624,
+   "name": "systemd-udevd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-udevd",
+   "pss_kb": 9184,
+   "rss_kb": 17012,
+   "anon_kb": 7052,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3131,
+   "name": "gnome-shell-cal",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gnome-shell-calendar-server",
+   "pss_kb": 8720,
+   "rss_kb": 29600,
+   "anon_kb": 4928,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1831,
+   "name": "ModemManager",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/ModemManager",
+   "pss_kb": 6931,
+   "rss_kb": 13800,
+   "anon_kb": 2332,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2870,
+   "name": "systemd",
+   "uid": 1000,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd --user",
+   "pss_kb": 6435,
+   "rss_kb": 16660,
+   "anon_kb": 4768,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3020,
+   "name": "oo7-daemon",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/oo7-daemon",
+   "pss_kb": 6403,
+   "rss_kb": 11420,
+   "anon_kb": 1460,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1743,
+   "name": "udisksd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/udisks2/udisksd",
+   "pss_kb": 5779,
+   "rss_kb": 15356,
+   "anon_kb": 2380,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3158,
+   "name": "ibus-daemon",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/ibus-daemon --panel disable",
+   "pss_kb": 5762,
+   "rss_kb": 13028,
+   "anon_kb": 5444,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4771,
+   "name": "systemd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd --user",
+   "pss_kb": 5307,
+   "rss_kb": 15768,
+   "anon_kb": 3652,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3923,
+   "name": "xdg-desktop-por",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/xdg-desktop-portal",
+   "pss_kb": 5213,
+   "rss_kb": 18760,
+   "anon_kb": 3260,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3045,
+   "name": "pipewire",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/pipewire",
+   "pss_kb": 4811,
+   "rss_kb": 11388,
+   "anon_kb": 3072,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1723,
+   "name": "dbus-broker",
+   "uid": 81,
+   "ppid": 1722,
+   "kernel": false,
+   "cmd": "dbus-broker --log 10 --controller 9 --machine-id bedae318973d4814828e2ce85456fbb4 --max-bytes 536870912 --max-fds 4096 --max-matches 131072 --audit",
+   "pss_kb": 4810,
+   "rss_kb": 7980,
+   "anon_kb": 4684,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1736,
+   "name": "polkitd",
+   "uid": 999,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/polkit-1/polkitd --no-debug --log-level=notice",
+   "pss_kb": 4564,
+   "rss_kb": 12372,
+   "anon_kb": 4064,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2748,
+   "name": "gdm-session-wor",
+   "uid": 0,
+   "ppid": 1884,
+   "kernel": false,
+   "cmd": "gdm-session-worker [pam/gdm-password]",
+   "pss_kb": 4393,
+   "rss_kb": 15032,
+   "anon_kb": 2204,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4436,
+   "name": "oo7-portal",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/oo7-portal",
+   "pss_kb": 4304,
+   "rss_kb": 7824,
+   "anon_kb": 1072,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2122,
+   "name": "colord",
+   "uid": 978,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/colord",
+   "pss_kb": 3704,
+   "rss_kb": 13340,
+   "anon_kb": 2156,
+   "swap_kb": 0
+  },
+  {
+   "pid": 619,
+   "name": "systemd-resolve",
+   "uid": 990,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-resolved",
+   "pss_kb": 3413,
+   "rss_kb": 9956,
+   "anon_kb": 2076,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1779,
+   "name": "systemd-logind",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-logind",
+   "pss_kb": 3409,
+   "rss_kb": 10124,
+   "anon_kb": 2448,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1839,
+   "name": "cupsd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/cupsd -l",
+   "pss_kb": 3369,
+   "rss_kb": 11208,
+   "anon_kb": 2340,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4519,
+   "name": "bash",
+   "uid": 1000,
+   "ppid": 4511,
+   "kernel": false,
+   "cmd": "/bin/bash --login",
+   "pss_kb": 3255,
+   "rss_kb": 6116,
+   "anon_kb": 2388,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3871,
+   "name": "gsd-xsettings",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-xsettings",
+   "pss_kb": 3089,
+   "rss_kb": 14208,
+   "anon_kb": 2428,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3179,
+   "name": "gsd-media-keys",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-media-keys",
+   "pss_kb": 3085,
+   "rss_kb": 15272,
+   "anon_kb": 1876,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3184,
+   "name": "gsd-print-notif",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-print-notifications",
+   "pss_kb": 2996,
+   "rss_kb": 16124,
+   "anon_kb": 2340,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3500,
+   "name": "gvfs-udisks2-vo",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfs-udisks2-volume-monitor",
+   "pss_kb": 2993,
+   "rss_kb": 14568,
+   "anon_kb": 1956,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3285,
+   "name": "pipewire-pulse",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/pipewire-pulse",
+   "pss_kb": 2578,
+   "rss_kb": 9608,
+   "anon_kb": 1828,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3164,
+   "name": "gsd-datetime",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-datetime",
+   "pss_kb": 2518,
+   "rss_kb": 14632,
+   "anon_kb": 1920,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3195,
+   "name": "gsd-sharing",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-sharing",
+   "pss_kb": 2487,
+   "rss_kb": 13740,
+   "anon_kb": 1724,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3794,
+   "name": "gsd-printer",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-printer",
+   "pss_kb": 2440,
+   "rss_kb": 14256,
+   "anon_kb": 1992,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2666,
+   "name": "wpa_supplicant",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/sbin/wpa_supplicant -c /etc/wpa_supplicant/wpa_supplicant.conf -u -s",
+   "pss_kb": 2355,
+   "rss_kb": 5768,
+   "anon_kb": 852,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2898,
+   "name": "dbus-broker",
+   "uid": 1000,
+   "ppid": 2897,
+   "kernel": false,
+   "cmd": "dbus-broker --log 11 --controller 10 --machine-id bedae318973d4814828e2ce85456fbb4 --max-bytes 100000000000000 --max-fds 25000000000000 --max-matches 5000000000",
+   "pss_kb": 2252,
+   "rss_kb": 5272,
+   "anon_kb": 2132,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1745,
+   "name": "upowerd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/upowerd",
+   "pss_kb": 2247,
+   "rss_kb": 10408,
+   "anon_kb": 1672,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1840,
+   "name": "gssproxy",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/gssproxy -i",
+   "pss_kb": 2185,
+   "rss_kb": 8084,
+   "anon_kb": 1084,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3730,
+   "name": "gvfsd-trash",
+   "uid": 1000,
+   "ppid": 2996,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfsd-trash --spawner :1.6 /org/gtk/gvfs/exec_spaw/0",
+   "pss_kb": 2081,
+   "rss_kb": 11608,
+   "anon_kb": 1488,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3375,
+   "name": "hoeen-network-p",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/lib/hardware-hoeen/hoeen-network-profile",
+   "pss_kb": 2060,
+   "rss_kb": 11112,
+   "anon_kb": 1364,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3050,
+   "name": "gnome-session-s",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gnome-session-service --session=gnome",
+   "pss_kb": 1994,
+   "rss_kb": 11964,
+   "anon_kb": 1544,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2872,
+   "name": "(sd-pam)",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "(sd-pam)",
+   "pss_kb": 1986,
+   "rss_kb": 3428,
+   "anon_kb": 1404,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1741,
+   "name": "systemd-homed",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-homed",
+   "pss_kb": 1976,
+   "rss_kb": 7828,
+   "anon_kb": 1336,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3180,
+   "name": "gsd-power",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-power",
+   "pss_kb": 1892,
+   "rss_kb": 12408,
+   "anon_kb": 1480,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3170,
+   "name": "gsd-housekeepin",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-housekeeping",
+   "pss_kb": 1884,
+   "rss_kb": 11652,
+   "anon_kb": 1524,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4774,
+   "name": "(sd-pam)",
+   "uid": 0,
+   "ppid": 4771,
+   "kernel": false,
+   "cmd": "(sd-pam)",
+   "pss_kb": 1884,
+   "rss_kb": 3176,
+   "anon_kb": 1380,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1884,
+   "name": "gdm",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/gdm",
+   "pss_kb": 1880,
+   "rss_kb": 10396,
+   "anon_kb": 1212,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3161,
+   "name": "gsd-color",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-color",
+   "pss_kb": 1795,
+   "rss_kb": 11780,
+   "anon_kb": 1344,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1727,
+   "name": "chronyd",
+   "uid": 994,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/sbin/chronyd -n -F 2",
+   "pss_kb": 1699,
+   "rss_kb": 7124,
+   "anon_kb": 852,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3021,
+   "name": "uresourced",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/uresourced --user",
+   "pss_kb": 1690,
+   "rss_kb": 10672,
+   "anon_kb": 1260,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3541,
+   "name": "gvfs-afc-volume",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfs-afc-volume-monitor",
+   "pss_kb": 1656,
+   "rss_kb": 9144,
+   "anon_kb": 1196,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2996,
+   "name": "gvfsd",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfsd",
+   "pss_kb": 1650,
+   "rss_kb": 10384,
+   "anon_kb": 1184,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3199,
+   "name": "gsd-sound",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-sound",
+   "pss_kb": 1590,
+   "rss_kb": 10508,
+   "anon_kb": 1100,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3159,
+   "name": "gsd-a11y-settin",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-a11y-settings",
+   "pss_kb": 1510,
+   "rss_kb": 11376,
+   "anon_kb": 1212,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3364,
+   "name": "spice-vdagent",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/spice-vdagent -x",
+   "pss_kb": 1427,
+   "rss_kb": 9336,
+   "anon_kb": 992,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2911,
+   "name": "gnome-session-i",
+   "uid": 1000,
+   "ppid": 2900,
+   "kernel": false,
+   "cmd": "/usr/libexec/gnome-session-init-worker gnome",
+   "pss_kb": 1384,
+   "rss_kb": 9772,
+   "anon_kb": 940,
+   "swap_kb": 0
+  },
+  {
+   "pid": 851,
+   "name": "auditd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/auditd",
+   "pss_kb": 1338,
+   "rss_kb": 4560,
+   "anon_kb": 936,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3536,
+   "name": "gvfs-gphoto2-vo",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfs-gphoto2-volume-monitor",
+   "pss_kb": 1290,
+   "rss_kb": 8164,
+   "anon_kb": 792,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1722,
+   "name": "dbus-broker-lau",
+   "uid": 81,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/dbus-broker-launch --scope system --audit",
+   "pss_kb": 1271,
+   "rss_kb": 5324,
+   "anon_kb": 1020,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1776,
+   "name": "accounts-daemon",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/accounts-daemon",
+   "pss_kb": 1254,
+   "rss_kb": 8404,
+   "anon_kb": 904,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4336,
+   "name": "pcscd",
+   "uid": 965,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/pcscd --foreground --auto-exit",
+   "pss_kb": 1248,
+   "rss_kb": 7572,
+   "anon_kb": 1028,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1767,
+   "name": "qemu-ga",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/bin/qemu-ga --method=virtio-serial --path=/dev/virtio-ports/org.qemu.guest_agent.0 -F/etc/qemu-ga/fsfreeze-hook",
+   "pss_kb": 1214,
+   "rss_kb": 5024,
+   "anon_kb": 324,
+   "swap_kb": 0
+  },
+  {
+   "pid": 661,
+   "name": "systemd-oomd",
+   "uid": 961,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-oomd",
+   "pss_kb": 1108,
+   "rss_kb": 6172,
+   "anon_kb": 668,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3940,
+   "name": "xdg-document-po",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/xdg-document-portal",
+   "pss_kb": 1106,
+   "rss_kb": 7400,
+   "anon_kb": 692,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3002,
+   "name": "gvfsd-fuse",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfsd-fuse /run/user/1000/gvfs -f",
+   "pss_kb": 1100,
+   "rss_kb": 7816,
+   "anon_kb": 808,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3178,
+   "name": "gsd-keyboard",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-keyboard",
+   "pss_kb": 1074,
+   "rss_kb": 8880,
+   "anon_kb": 900,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2598,
+   "name": "systemd-userwor",
+   "uid": 0,
+   "ppid": 612,
+   "kernel": false,
+   "cmd": "systemd-userwork: waiting...",
+   "pss_kb": 1071,
+   "rss_kb": 6140,
+   "anon_kb": 728,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2864,
+   "name": "systemd-userwor",
+   "uid": 0,
+   "ppid": 612,
+   "kernel": false,
+   "cmd": "systemd-userwork: waiting...",
+   "pss_kb": 1060,
+   "rss_kb": 6240,
+   "anon_kb": 732,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3190,
+   "name": "gsd-rfkill",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-rfkill",
+   "pss_kb": 1035,
+   "rss_kb": 8512,
+   "anon_kb": 852,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2865,
+   "name": "systemd-userwor",
+   "uid": 0,
+   "ppid": 612,
+   "kernel": false,
+   "cmd": "systemd-userwork: waiting...",
+   "pss_kb": 1020,
+   "rss_kb": 5900,
+   "anon_kb": 708,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3116,
+   "name": "at-spi2-registr",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/at-spi2-registryd --use-gnome-session",
+   "pss_kb": 964,
+   "rss_kb": 7608,
+   "anon_kb": 652,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3338,
+   "name": "ibus-dconf",
+   "uid": 1000,
+   "ppid": 3158,
+   "kernel": false,
+   "cmd": "/usr/libexec/ibus-dconf",
+   "pss_kb": 963,
+   "rss_kb": 8012,
+   "anon_kb": 716,
+   "swap_kb": 0
+  },
+  {
+   "pid": 4589,
+   "name": "bash",
+   "uid": 1000,
+   "ppid": 4519,
+   "kernel": false,
+   "cmd": "bash",
+   "pss_kb": 937,
+   "rss_kb": 3724,
+   "anon_kb": 292,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3108,
+   "name": "at-spi-bus-laun",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/at-spi-bus-launcher",
+   "pss_kb": 936,
+   "rss_kb": 8288,
+   "anon_kb": 764,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2827,
+   "name": "power-profiles-",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/power-profiles-daemon",
+   "pss_kb": 922,
+   "rss_kb": 7644,
+   "anon_kb": 704,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3550,
+   "name": "ibus-engine-sim",
+   "uid": 1000,
+   "ppid": 3158,
+   "kernel": false,
+   "cmd": "/usr/libexec/ibus-engine-simple",
+   "pss_kb": 891,
+   "rss_kb": 7992,
+   "anon_kb": 704,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3344,
+   "name": "ibus-portal",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/ibus-portal",
+   "pss_kb": 881,
+   "rss_kb": 7984,
+   "anon_kb": 692,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1932,
+   "name": "uresourced",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/uresourced",
+   "pss_kb": 843,
+   "rss_kb": 7244,
+   "anon_kb": 684,
+   "swap_kb": 0
+  },
+  {
+   "pid": 612,
+   "name": "systemd-userdbd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/lib/systemd/systemd-userdbd",
+   "pss_kb": 839,
+   "rss_kb": 4824,
+   "anon_kb": 604,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3194,
+   "name": "gsd-screensaver",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gsd-screensaver-proxy",
+   "pss_kb": 828,
+   "rss_kb": 7980,
+   "anon_kb": 676,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3531,
+   "name": "gvfs-mtp-volume",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfs-mtp-volume-monitor",
+   "pss_kb": 822,
+   "rss_kb": 7232,
+   "anon_kb": 656,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1740,
+   "name": "switcheroo-cont",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/switcheroo-control",
+   "pss_kb": 807,
+   "rss_kb": 7436,
+   "anon_kb": 672,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3562,
+   "name": "dconf-service",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/dconf-service",
+   "pss_kb": 761,
+   "rss_kb": 6592,
+   "anon_kb": 616,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3497,
+   "name": "gvfsd-metadata",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gvfsd-metadata",
+   "pss_kb": 750,
+   "rss_kb": 7244,
+   "anon_kb": 596,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3129,
+   "name": "xdg-permission-",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/xdg-permission-store",
+   "pss_kb": 721,
+   "rss_kb": 6784,
+   "anon_kb": 568,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1725,
+   "name": "avahi-daemon",
+   "uid": 70,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "avahi-daemon: running [hoeen.local]",
+   "pss_kb": 719,
+   "rss_kb": 5188,
+   "anon_kb": 296,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3349,
+   "name": "hoeen-batteryd",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/lib/hardware-hoeen/hoeen-batteryd",
+   "pss_kb": 706,
+   "rss_kb": 7116,
+   "anon_kb": 560,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2900,
+   "name": "gdm-wayland-ses",
+   "uid": 1000,
+   "ppid": 2748,
+   "kernel": false,
+   "cmd": "/usr/libexec/gdm-wayland-session /usr/bin/gnome-session",
+   "pss_kb": 651,
+   "rss_kb": 6508,
+   "anon_kb": 532,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2561,
+   "name": "spice-vdagentd",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/sbin/spice-vdagentd -x",
+   "pss_kb": 649,
+   "rss_kb": 6772,
+   "anon_kb": 480,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3384,
+   "name": "hoeen-update-no",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/lib/hardware-hoeen/hoeen-update-notify",
+   "pss_kb": 638,
+   "rss_kb": 6676,
+   "anon_kb": 524,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2897,
+   "name": "dbus-broker-lau",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/dbus-broker-launch --scope user",
+   "pss_kb": 630,
+   "rss_kb": 4844,
+   "anon_kb": 372,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3350,
+   "name": "hoeen-guardd",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/lib/hardware-hoeen/hoeen-guardd",
+   "pss_kb": 601,
+   "rss_kb": 6236,
+   "anon_kb": 508,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3114,
+   "name": "dbus-broker-lau",
+   "uid": 1000,
+   "ppid": 3108,
+   "kernel": false,
+   "cmd": "/usr/bin/dbus-broker-launch --config-file=/usr/share/defaults/at-spi2/accessibility.conf --scope user",
+   "pss_kb": 545,
+   "rss_kb": 4740,
+   "anon_kb": 280,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3018,
+   "name": "gnome-session-c",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/libexec/gnome-session-ctl --monitor",
+   "pss_kb": 476,
+   "rss_kb": 5572,
+   "anon_kb": 384,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3115,
+   "name": "dbus-broker",
+   "uid": 1000,
+   "ppid": 3114,
+   "kernel": false,
+   "cmd": "dbus-broker --log 10 --controller 9 --machine-id bedae318973d4814828e2ce85456fbb4 --max-bytes 100000000000000 --max-fds 6400000 --max-matches 5000000000",
+   "pss_kb": 404,
+   "rss_kb": 3372,
+   "anon_kb": 284,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1774,
+   "name": "avahi-daemon",
+   "uid": 70,
+   "ppid": 1725,
+   "kernel": false,
+   "cmd": "avahi-daemon: chroot helper",
+   "pss_kb": 375,
+   "rss_kb": 1752,
+   "anon_kb": 228,
+   "swap_kb": 0
+  },
+  {
+   "pid": 2890,
+   "name": "mpris-proxy",
+   "uid": 1000,
+   "ppid": 2870,
+   "kernel": false,
+   "cmd": "/usr/bin/mpris-proxy",
+   "pss_kb": 375,
+   "rss_kb": 3988,
+   "anon_kb": 240,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1738,
+   "name": "rtkit-daemon",
+   "uid": 963,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/libexec/rtkit-daemon",
+   "pss_kb": 371,
+   "rss_kb": 3368,
+   "anon_kb": 240,
+   "swap_kb": 0
+  },
+  {
+   "pid": 1733,
+   "name": "mcelog",
+   "uid": 0,
+   "ppid": 1,
+   "kernel": false,
+   "cmd": "/usr/sbin/mcelog --daemon --foreground",
+   "pss_kb": 312,
+   "rss_kb": 2264,
+   "anon_kb": 172,
+   "swap_kb": 0
+  },
+  {
+   "pid": 3949,
+   "name": "fusermount3",
+   "uid": 1000,
+   "ppid": 3940,
+   "kernel": false,
+   "cmd": "fusermount3 -o rw,nosuid,nodev,fsname=portal,auto_unmount,subtype=portal -- /run/user/1000/doc",
+   "pss_kb": 163,
+   "rss_kb": 2236,
+   "anon_kb": 108,
+   "swap_kb": 0
+  }
+ ],
+ "pressure": {
+  "cpu": "some avg10=0.00 avg60=0.15 avg300=0.37 total=2795237\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+  "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+  "io": "some avg10=0.00 avg60=0.02 avg300=0.11 total=1067703\nfull avg10=0.00 avg60=0.01 avg300=0.06 total=685338\n"
+ },
+ "idle": {
+  "totals": {
+   "disk_read_kb": 1144,
+   "disk_written_kb": 5056,
+   "net_rx_kb": 3,
+   "net_tx_kb": 2,
+   "cpu_percent": 0.5409219190968956,
+   "seconds": 180.00813911400002,
+   "ctxt_per_s": 307.6860872658863,
+   "intr_per_s": 338.5569135926932
+  },
+  "processes": [
+   {
+    "pid": 3073,
+    "name": "gnome-shell",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/gnome-shell --mode=user",
+    "cpu_s": 2.05,
+    "wakeups_per_s": 8.460728539810507
+   },
+   {
+    "pid": 661,
+    "name": "systemd-oomd",
+    "uid": 961,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd-oomd",
+    "cpu_s": 0.18,
+    "wakeups_per_s": 0.8610721757522184
+   },
+   {
+    "pid": 1767,
+    "name": "qemu-ga",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/qemu-ga --method=virtio-serial --path=/dev/virtio-ports/org.qemu.guest_agent.0 -F/etc/qemu-ga/fsfreeze-hook",
+    "cpu_s": 0.13,
+    "wakeups_per_s": 9.982881934366041
+   },
+   {
+    "pid": 4511,
+    "name": "hoeen-terminal",
+    "uid": 1000,
+    "ppid": 3073,
+    "kernel": false,
+    "cmd": "/usr/bin/hoeen-terminal",
+    "cpu_s": 0.12,
+    "wakeups_per_s": 2.0443520043665573
+   },
+   {
+    "pid": 1,
+    "name": "systemd",
+    "uid": 0,
+    "ppid": 0,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd --switched-root --system --deserialize=59 rhgb",
+    "cpu_s": 0.05,
+    "wakeups_per_s": 0.8499615670328349
+   },
+   {
+    "pid": 582,
+    "name": "systemd-journal",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd-journald",
+    "cpu_s": 0.04,
+    "wakeups_per_s": 0.32220765286212044
+   },
+   {
+    "pid": 16,
+    "name": "rcu_preempt",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.03,
+    "wakeups_per_s": 11.621696720475102
+   },
+   {
+    "pid": 1723,
+    "name": "dbus-broker",
+    "uid": 81,
+    "ppid": 1722,
+    "kernel": false,
+    "cmd": "dbus-broker --log 10 --controller 9 --machine-id bedae318973d4814828e2ce85456fbb4 --max-bytes 536870912 --max-fds 4096 --max-matches 131072 --audit",
+    "cpu_s": 0.03,
+    "wakeups_per_s": 3.844270616906678
+   },
+   {
+    "pid": 1730,
+    "name": "NetworkManager",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/NetworkManager --no-daemon",
+    "cpu_s": 0.03,
+    "wakeups_per_s": 0.29443113106366176
+   },
+   {
+    "pid": 14,
+    "name": "kworker/u16:1-btrfs-endio-meta",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.02,
+    "wakeups_per_s": 12.816087157808825
+   },
+   {
+    "pid": 237,
+    "name": "kworker/3:2-mm_percpu_wq",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.02,
+    "wakeups_per_s": 3.8831577474245202
+   },
+   {
+    "pid": 3158,
+    "name": "ibus-daemon",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/ibus-daemon --panel disable",
+    "cpu_s": 0.02,
+    "wakeups_per_s": 0.7777426103568424
+   },
+   {
+    "pid": 619,
+    "name": "systemd-resolve",
+    "uid": 990,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd-resolved",
+    "cpu_s": 0.02,
+    "wakeups_per_s": 0.1388826089922933
+   },
+   {
+    "pid": 2870,
+    "name": "systemd",
+    "uid": 1000,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd --user",
+    "cpu_s": 0.02,
+    "wakeups_per_s": 0.06666365231630078
+   },
+   {
+    "pid": 9,
+    "name": "kworker/0:0-events",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 3.255408354779355
+   },
+   {
+    "pid": 86,
+    "name": "kworker/u16:5-events_unbound",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 3.022085571672302
+   },
+   {
+    "pid": 49,
+    "name": "kcompactd0",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 1.9832436564099483
+   },
+   {
+    "pid": 12,
+    "name": "kworker/u16:0-events_unbound",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 1.7943633081804293
+   },
+   {
+    "pid": 2898,
+    "name": "dbus-broker",
+    "uid": 1000,
+    "ppid": 2897,
+    "kernel": false,
+    "cmd": "dbus-broker --log 11 --controller 10 --machine-id bedae318973d4814828e2ce85456fbb4 --max-bytes 100000000000000 --max-fds 25000000000000 --max-matches 5000000000",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 1.3721601768438576
+   },
+   {
+    "pid": 3550,
+    "name": "ibus-engine-sim",
+    "uid": 1000,
+    "ppid": 3158,
+    "kernel": false,
+    "cmd": "/usr/libexec/ibus-engine-simple",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.46664556621410547
+   },
+   {
+    "pid": 3730,
+    "name": "gvfsd-trash",
+    "uid": 1000,
+    "ppid": 2996,
+    "kernel": false,
+    "cmd": "/usr/libexec/gvfsd-trash --spawner :1.6 /org/gtk/gvfs/exec_spaw/0",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.23332278310705273
+   },
+   {
+    "pid": 2748,
+    "name": "gdm-session-wor",
+    "uid": 0,
+    "ppid": 1884,
+    "kernel": false,
+    "cmd": "gdm-session-worker [pam/gdm-password]",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.16110382643106022
+   },
+   {
+    "pid": 485,
+    "name": "btrfs-transaction",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.11666139155352637
+   },
+   {
+    "pid": 3170,
+    "name": "gsd-housekeepin",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-housekeeping",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.11110608719383464
+   },
+   {
+    "pid": 1884,
+    "name": "gdm",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/gdm",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.08332956539537598
+   },
+   {
+    "pid": 1736,
+    "name": "polkitd",
+    "uid": 999,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/polkit-1/polkitd --no-debug --log-level=notice",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.07777426103568424
+   },
+   {
+    "pid": 4429,
+    "name": "xdg-desktop-por",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/xdg-desktop-portal-gtk",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.049997739237225586
+   },
+   {
+    "pid": 1741,
+    "name": "systemd-homed",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd-homed",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.03888713051784212
+   },
+   {
+    "pid": 1776,
+    "name": "accounts-daemon",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/libexec/accounts-daemon",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.03888713051784212
+   },
+   {
+    "pid": 612,
+    "name": "systemd-userdbd",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd-userdbd",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 3871,
+    "name": "gsd-xsettings",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-xsettings",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 4592,
+    "name": "measure.py",
+    "uid": 1000,
+    "ppid": 4589,
+    "kernel": false,
+    "cmd": "python3 /tmp/tmp.xRc47DgSIf/measure.py http://10.0.2.2:8765/upload/measure.json",
+    "cpu_s": 0.01,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 447,
+    "name": "kworker/3:1H-kblockd",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 2.7665415711264822
+   },
+   {
+    "pid": 465,
+    "name": "kworker/1:3-events",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 2.5998824403357306
+   },
+   {
+    "pid": 63,
+    "name": "kworker/2:1-events",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 1.7665867863819706
+   },
+   {
+    "pid": 87,
+    "name": "kworker/u16:6-btrfs-endio-write",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 1.5388193076346097
+   },
+   {
+    "pid": 434,
+    "name": "kworker/1:1H-kblockd",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 1.2888306114484818
+   },
+   {
+    "pid": 1779,
+    "name": "systemd-logind",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/lib/systemd/systemd-logind",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.7388554798390004
+   },
+   {
+    "pid": 47,
+    "name": "kworker/u16:2-btrfs-endio-write",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.48331147929318063
+   },
+   {
+    "pid": 1931,
+    "name": "psimon",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.41109252261718815
+   },
+   {
+    "pid": 65,
+    "name": "kworker/1:1-events",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.35553947902027083
+   },
+   {
+    "pid": 37,
+    "name": "migration/3",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.25554400054581966
+   },
+   {
+    "pid": 19,
+    "name": "migration/0",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.24998869618612793
+   },
+   {
+    "pid": 25,
+    "name": "migration/1",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.24998869618612793
+   },
+   {
+    "pid": 31,
+    "name": "migration/2",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.24998869618612793
+   },
+   {
+    "pid": 3115,
+    "name": "dbus-broker",
+    "uid": 1000,
+    "ppid": 3114,
+    "kernel": false,
+    "cmd": "dbus-broker --log 10 --controller 9 --machine-id bedae318973d4814828e2ce85456fbb4 --max-bytes 100000000000000 --max-fds 6400000 --max-matches 5000000000",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.1944356525892106
+   },
+   {
+    "pid": 18,
+    "name": "rcu_exp_gp_kthread_worker",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.17221443515044368
+   },
+   {
+    "pid": 3452,
+    "name": "Xwayland",
+    "uid": 1000,
+    "ppid": 3073,
+    "kernel": false,
+    "cmd": "/usr/bin/Xwayland :0 -rootless -noreset -accessx -core -auth /run/user/1000/.mutter-Xwaylandauth.2UTYY3 -listenfd 4 -listenfd 5 -displayfd 6 -initfd 7 -byteswappedclients -enable-ei-portal",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.17221443515044368
+   },
+   {
+    "pid": 3497,
+    "name": "gvfsd-metadata",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gvfsd-metadata",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.1555485220713685
+   },
+   {
+    "pid": 488,
+    "name": "kworker/2:1H-kblockd",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.11110608719383464
+   },
+   {
+    "pid": 3180,
+    "name": "gsd-power",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-power",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.1055507828341429
+   },
+   {
+    "pid": 26,
+    "name": "ksoftirqd/1",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.09999547847445117
+   },
+   {
+    "pid": 1840,
+    "name": "gssproxy",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/gssproxy -i",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.09999547847445117
+   },
+   {
+    "pid": 2666,
+    "name": "wpa_supplicant",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/sbin/wpa_supplicant -c /etc/wpa_supplicant/wpa_supplicant.conf -u -s",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.09999547847445117
+   },
+   {
+    "pid": 10,
+    "name": "kworker/0:0H-kblockd",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.09444017411475944
+   },
+   {
+    "pid": 1727,
+    "name": "chronyd",
+    "uid": 994,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/sbin/chronyd -n -F 2",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.08888486975506771
+   },
+   {
+    "pid": 3890,
+    "name": "mutter-x11-fram",
+    "uid": 1000,
+    "ppid": 3073,
+    "kernel": false,
+    "cmd": "/usr/libexec/mutter-x11-frames",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.08888486975506771
+   },
+   {
+    "pid": 3050,
+    "name": "gnome-session-s",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gnome-session-service --session=gnome",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.08332956539537598
+   },
+   {
+    "pid": 3116,
+    "name": "at-spi2-registr",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/at-spi2-registryd --use-gnome-session",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.08332956539537598
+   },
+   {
+    "pid": 3562,
+    "name": "dconf-service",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/dconf-service",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.08332956539537598
+   },
+   {
+    "pid": 3364,
+    "name": "spice-vdagent",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/spice-vdagent -x",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.07777426103568424
+   },
+   {
+    "pid": 15,
+    "name": "ksoftirqd/0",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.06110834795660905
+   },
+   {
+    "pid": 1745,
+    "name": "upowerd",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/libexec/upowerd",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.06110834795660905
+   },
+   {
+    "pid": 2561,
+    "name": "spice-vdagentd",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/sbin/spice-vdagentd -x",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.06110834795660905
+   },
+   {
+    "pid": 1932,
+    "name": "uresourced",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/libexec/uresourced",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.05555304359691732
+   },
+   {
+    "pid": 3179,
+    "name": "gsd-media-keys",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-media-keys",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.05555304359691732
+   },
+   {
+    "pid": 32,
+    "name": "ksoftirqd/2",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.049997739237225586
+   },
+   {
+    "pid": 38,
+    "name": "ksoftirqd/3",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.049997739237225586
+   },
+   {
+    "pid": 1722,
+    "name": "dbus-broker-lau",
+    "uid": 81,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/dbus-broker-launch --scope system --audit",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.049997739237225586
+   },
+   {
+    "pid": 1725,
+    "name": "avahi-daemon",
+    "uid": 70,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "avahi-daemon: running [hoeen.local]",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.049997739237225586
+   },
+   {
+    "pid": 851,
+    "name": "auditd",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/auditd",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.044442434877533854
+   },
+   {
+    "pid": 3045,
+    "name": "pipewire",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/pipewire",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.044442434877533854
+   },
+   {
+    "pid": 484,
+    "name": "btrfs-cleaner",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.03888713051784212
+   },
+   {
+    "pid": 502,
+    "name": "kworker/3:3-mm_percpu_wq",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.03888713051784212
+   },
+   {
+    "pid": 45,
+    "name": "kauditd",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.03333182615815039
+   },
+   {
+    "pid": 1743,
+    "name": "udisksd",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/libexec/udisks2/udisksd",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.02777652179845866
+   },
+   {
+    "pid": 1831,
+    "name": "ModemManager",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/bin/ModemManager",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.02777652179845866
+   },
+   {
+    "pid": 2827,
+    "name": "power-profiles-",
+    "uid": 0,
+    "ppid": 1,
+    "kernel": false,
+    "cmd": "/usr/libexec/power-profiles-daemon",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.02777652179845866
+   },
+   {
+    "pid": 3047,
+    "name": "wireplumber",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/wireplumber",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.02777652179845866
+   },
+   {
+    "pid": 3161,
+    "name": "gsd-color",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-color",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.022221217438766927
+   },
+   {
+    "pid": 170,
+    "name": "kworker/2:2-events",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.016665913079075195
+   },
+   {
+    "pid": 3131,
+    "name": "gnome-shell-cal",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gnome-shell-calendar-server",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.016665913079075195
+   },
+   {
+    "pid": 3344,
+    "name": "ibus-portal",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/ibus-portal",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.016665913079075195
+   },
+   {
+    "pid": 3794,
+    "name": "gsd-printer",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-printer",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.016665913079075195
+   },
+   {
+    "pid": 3923,
+    "name": "xdg-desktop-por",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/xdg-desktop-portal",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.016665913079075195
+   },
+   {
+    "pid": 2,
+    "name": "kthreadd",
+    "uid": 0,
+    "ppid": 0,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 71,
+    "name": "hwrng",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 427,
+    "name": "kworker/0:2-cgroup_release",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 2890,
+    "name": "mpris-proxy",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/mpris-proxy",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 3457,
+    "name": "gjs",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/gjs -m /usr/share/gnome-shell/org.gnome.ScreenSaver",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 3500,
+    "name": "gvfs-udisks2-vo",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gvfs-udisks2-volume-monitor",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 3940,
+    "name": "xdg-document-po",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/xdg-document-portal",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.011110608719383464
+   },
+   {
+    "pid": 444,
+    "name": "card1-crtc0",
+    "uid": 0,
+    "ppid": 2,
+    "kernel": true,
+    "cmd": "",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3159,
+    "name": "gsd-a11y-settin",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-a11y-settings",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3164,
+    "name": "gsd-datetime",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-datetime",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3178,
+    "name": "gsd-keyboard",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-keyboard",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3184,
+    "name": "gsd-print-notif",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-print-notifications",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3190,
+    "name": "gsd-rfkill",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-rfkill",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3194,
+    "name": "gsd-screensaver",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-screensaver-proxy",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3195,
+    "name": "gsd-sharing",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-sharing",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3199,
+    "name": "gsd-sound",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/gsd-sound",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   },
+   {
+    "pid": 3968,
+    "name": "xdg-desktop-por",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/libexec/xdg-desktop-portal-gnome",
+    "cpu_s": 0.0,
+    "wakeups_per_s": 0.005555304359691732
+   }
+  ]
+ },
+ "services": {
+  "system": [
+   "accounts-daemon.service       loaded active running Accounts Service",
+   "auditd.service                loaded active running Security Audit Logging Service",
+   "avahi-daemon.service          loaded active running Avahi mDNS/DNS-SD Stack",
+   "chronyd.service               loaded active running NTP client/server",
+   "colord.service                loaded active running Manage, Install and Generate Color Profiles",
+   "cups.service                  loaded active running CUPS Scheduler",
+   "dbus-broker.service           loaded active running D-Bus System Message Bus",
+   "firewalld.service             loaded active running firewalld - dynamic firewall daemon",
+   "fprintd.service               loaded active running Fingerprint Authentication Daemon",
+   "gdm.service                   loaded active running GNOME Display Manager",
+   "gssproxy.service              loaded active running GSSAPI Proxy Daemon",
+   "mcelog.service                loaded active running Machine Check Exception Logging Daemon",
+   "ModemManager.service          loaded active running Modem Manager",
+   "NetworkManager.service        loaded active running Network Manager",
+   "pcscd.service                 loaded active running PC/SC Smart Card Daemon",
+   "polkit.service                loaded active running Authorization Manager",
+   "power-profiles-daemon.service loaded active running Power Profiles daemon",
+   "qemu-guest-agent.service      loaded active running QEMU Guest Agent",
+   "rtkit-daemon.service          loaded active running RealtimeKit Scheduling Policy Service",
+   "spice-vdagentd.service        loaded active running Agent daemon for Spice guests",
+   "switcheroo-control.service    loaded active running Switcheroo Control Proxy service",
+   "systemd-homed.service         loaded active running Home Area Manager",
+   "systemd-journald.service      loaded active running Journal Service",
+   "systemd-logind.service        loaded active running User Login Management",
+   "systemd-oomd.service          loaded active running Userspace Out-Of-Memory (OOM) Killer",
+   "systemd-resolved.service      loaded active running Network Name Resolution",
+   "systemd-udevd.service         loaded active running Rule-based Manager for Device Events and Files",
+   "systemd-userdbd.service       loaded active running User Database Manager",
+   "udisks2.service               loaded active running Disk Manager",
+   "upower.service                loaded active running Daemon for power management",
+   "uresourced.service            loaded active running User resource assignment daemon",
+   "user@1000.service             loaded active running User Manager for UID 1000",
+   "wpa_supplicant.service        loaded active running WPA supplicant"
+  ],
+  "user": [
+   "at-spi-dbus-bus.service                             loaded active running Accessibility services bus",
+   "dbus-:1.2-org.freedesktop.portal.IBus@0.service     loaded active running dbus-:1.2-org.freedesktop.portal.IBus@0.service",
+   "dbus-:1.2-org.gnome.ScreenSaver@0.service           loaded active running dbus-:1.2-org.gnome.ScreenSaver@0.service",
+   "dbus-:1.2-org.gnome.Shell.CalendarServer@0.service  loaded active running dbus-:1.2-org.gnome.Shell.CalendarServer@0.service",
+   "dbus-:1.2-org.gnome.Shell.Notifications@0.service   loaded active running dbus-:1.2-org.gnome.Shell.Notifications@0.service",
+   "dbus-:1.23-org.a11y.atspi.Registry@0.service        loaded active running dbus-:1.23-org.a11y.atspi.Registry@0.service",
+   "dbus-broker.service                                 loaded active running D-Bus User Message Bus",
+   "dconf.service                                       loaded active running User preferences database",
+   "evolution-addressbook-factory.service               loaded active running Evolution address book service",
+   "evolution-calendar-factory.service                  loaded active running Evolution calendar service",
+   "evolution-source-registry.service                   loaded active running Evolution source registry",
+   "gnome-session-manager@gnome.service                 loaded active running GNOME Session Manager (session: gnome)",
+   "gnome-session-monitor.service                       loaded active running Monitor Session leader for GNOME Session",
+   "gvfs-afc-volume-monitor.service                     loaded active running Virtual filesystem service - Apple File Conduit monitor",
+   "gvfs-daemon.service                                 loaded active running Virtual filesystem service",
+   "gvfs-gphoto2-volume-monitor.service                 loaded active running Virtual filesystem service - digital camera monitor",
+   "gvfs-metadata.service                               loaded active running Virtual filesystem metadata service",
+   "gvfs-mtp-volume-monitor.service                     loaded active running Virtual filesystem service - Media Transfer Protocol monitor",
+   "gvfs-udisks2-volume-monitor.service                 loaded active running Virtual filesystem service - disk device monitor",
+   "hoeen-batteryd.service                              loaded active running Hoeen batteries (estimates how long wireless devices' batteries last)",
+   "hoeen-guardd.service                                loaded active running Hoeen guard (closes the app that takes the most memory when it runs out, instead of the whole session)",
+   "hoeen-network-profile.service                       loaded active running Hoeen: asks whether a new network is private (the firewall lets others in there) or public",
+   "hoeen-update-notify.service                         loaded active running Hoeen: a notification when an update is ready",
+   "mpris-proxy.service                                 loaded active running Bluetooth mpris proxy",
+   "oo7-daemon.service                                  loaded active running Secret service (oo7 implementation)",
+   "oo7-portal.service                                  loaded active running Secret portal service (oo7 implementation)",
+   "org.freedesktop.IBus.session.GNOME.service          loaded active running IBus Daemon for GNOME",
+   "org.gnome.SettingsDaemon.A11ySettings.service       loaded active running GNOME accessibility service",
+   "org.gnome.SettingsDaemon.Color.service              loaded active running GNOME color management service",
+   "org.gnome.SettingsDaemon.Datetime.service           loaded active running GNOME date & time service",
+   "org.gnome.SettingsDaemon.Housekeeping.service       loaded active running GNOME maintenance of expirable data service",
+   "org.gnome.SettingsDaemon.Keyboard.service           loaded active running GNOME keyboard configuration service",
+   "org.gnome.SettingsDaemon.MediaKeys.service          loaded active running GNOME keyboard shortcuts service",
+   "org.gnome.SettingsDaemon.Power.service              loaded active running GNOME power management service",
+   "org.gnome.SettingsDaemon.PrintNotifications.service loaded active running GNOME printer notifications service",
+   "org.gnome.SettingsDaemon.Rfkill.service             loaded active running GNOME RFKill support service",
+   "org.gnome.SettingsDaemon.ScreensaverProxy.service   loaded active running GNOME FreeDesktop screensaver service",
+   "org.gnome.SettingsDaemon.Sharing.service            loaded active running GNOME file sharing service",
+   "org.gnome.SettingsDaemon.Sound.service              loaded active running GNOME sound sample caching service",
+   "org.gnome.SettingsDaemon.XSettings.service          loaded active running GNOME XSettings service",
+   "org.gnome.Shell@user.service                        loaded active running GNOME Shell",
+   "pipewire-pulse.service                              loaded active running PipeWire PulseAudio",
+   "pipewire.service                                    loaded active running PipeWire Multimedia Service",
+   "spice-vdagent.service                               loaded active running Spice guest session agent",
+   "uresourced.service                                  loaded active running User resource assignment daemon",
+   "wireplumber.service                                 loaded active running Multimedia Service Session Manager",
+   "xdg-desktop-portal-gnome.service                    loaded active running Portal service (GNOME implementation)",
+   "xdg-desktop-portal-gtk.service                      loaded active running Portal service (GTK/GNOME implementation)",
+   "xdg-desktop-portal.service                          loaded active running Portal service",
+   "xdg-document-portal.service                         loaded active running flatpak document portal service",
+   "xdg-permission-store.service                        loaded active running sandboxed app permission store"
+  ],
+  "timers": [
+   "Tue 2026-11-17 21:17:40 CET     7min -                                      - systemd-tmpfiles-clean.timer systemd-tmpfiles-clean.service",
+   "Tue 2026-11-17 22:08:18 CET    58min Tue 2026-11-17 17:17:31 CET            - rpm-ostreed-automatic.timer  rpm-ostreed-automatic.service",
+   "Wed 2026-11-18 00:00:00 CET 2h 49min Tue 2026-11-17 11:16:37 CET            - unbound-anchor.timer         unbound-anchor.service",
+   "Wed 2026-11-18 00:28:37 CET 3h 18min Tue 2026-11-17 17:46:27 CET            - logrotate.timer              logrotate.service",
+   "Wed 2026-11-18 04:03:22 CET       6h Tue 2026-11-17 21:06:00 CET 4min 12s ago flatpak-system-update.timer  flatpak-system-update.service",
+   "Wed 2026-11-18 17:12:23 CET      20h -                                      - rpm-ostree-countme.timer     rpm-ostree-countme.service",
+   "Sun 2026-11-22 01:00:00 CET   4 days Sun 2026-11-15 11:04:21 CET            - raid-check.timer             raid-check.service",
+   "Mon 2026-11-23 00:39:03 CET   5 days Mon 2026-11-16 12:37:13 CET            - fstrim.timer                 fstrim.service"
+  ],
+  "user_timers": [
+   "Tue 2026-11-17 21:10:25 CET  11s Tue 2026-11-17 18:29:55 CET           - flatpak-user-update.timer    flatpak-user-update.service",
+   "Tue 2026-11-17 21:18:23 CET 8min Tue 2026-11-17 21:09:44 CET     29s ago hoeen-backup.timer           hoeen-backup.service",
+   "Wed 2026-11-18 21:09:44 CET  23h Tue 2026-11-17 21:09:44 CET     29s ago systemd-tmpfiles-clean.timer systemd-tmpfiles-clean.service",
+   "-                              - Tue 2026-11-17 21:07:13 CET 3min 0s ago grub-boot-success.timer      grub-boot-success.service"
+  ]
+ },
+ "disk": {
+  "df": "Mounted on Type     Size  Used Avail\n/          overlay   33M   33M     0\n/sysroot   btrfs     24G   15G  8.1G\n/var       btrfs     24G   15G  8.1G\n/var       btrfs     24G   15G  8.1G",
+  "home": "1.6G\t/var/home/hoeen",
+  "journal": "Archived and active journals take up 208M in the file system.",
+  "ostree_repo": "12G\t/sysroot/ostree/repo",
+  "var": "494M\t/var",
+  "deployments": "State: idle\nAutomaticUpdates: stage; rpm-ostreed-automatic.timer: no runs since boot\nDeployments:\n\u25cf ostree-image-signed:docker://10.0.2.2:5000/hoeen:latest\n                   Digest: sha256:ae11280eb5084328419e8257d0d7c452597fd8397f8dac21900979c1f6bc8ea7\n                  Version: 45.20261108.23 (2026-11-17T19:59:40Z)\n\n  ostree-image-signed:docker://10.0.2.2:5000/hoeen:latest\n                   Digest: sha256:7e3f105eeac2ad34dbad5e467e87f0af1a2db8e9d41bab58bac10b90e3c9fa01\n                  Version: 45.20261108.23 (2026-11-17T16:45:54Z)"
+ },
+ "apps": [
+  {
+   "id": "io.github.rettungsreifen.Files",
+   "executable": "hoeen-files",
+   "found": true,
+   "memory": {
+    "pss_kb": 51617,
+    "rss_kb": 93120
+   },
+   "processes": [
+    "hoeen-files"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0,
+   "idle_wakeups_per_s": 0,
+   "seconds": 28.029585191000024
+  },
+  {
+   "id": "io.github.rettungsreifen.TextEditor",
+   "executable": "hoeen-text-editor",
+   "found": true,
+   "memory": {
+    "pss_kb": 44676,
+    "rss_kb": 86088
+   },
+   "processes": [
+    "hoeen-text-editor"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.01,
+   "idle_wakeups_per_s": 0.13332482067685805,
+   "seconds": 28.014465391999977
+  },
+  {
+   "id": "io.github.rettungsreifen.Calculator",
+   "executable": "hoeen-calculator",
+   "found": true,
+   "memory": {
+    "pss_kb": 41243,
+    "rss_kb": 81620
+   },
+   "processes": [
+    "hoeen-calculator"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.0,
+   "idle_wakeups_per_s": 0.13332364641937886,
+   "seconds": 28.01342253300004
+  },
+  {
+   "id": "io.github.rettungsreifen.Clock",
+   "executable": "hoeen-clock",
+   "found": true,
+   "memory": {
+    "pss_kb": 46055,
+    "rss_kb": 88120
+   },
+   "processes": [
+    "hoeen-clock"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.02,
+   "idle_wakeups_per_s": 1.1332560497282176,
+   "seconds": 28.022258738999994
+  },
+  {
+   "id": "io.github.rettungsreifen.Calendar",
+   "executable": "hoeen-calendar",
+   "found": true,
+   "memory": {
+    "pss_kb": 49244,
+    "rss_kb": 98580
+   },
+   "processes": [
+    "hoeen-calendar"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0,
+   "idle_wakeups_per_s": 0,
+   "seconds": 28.022448503999954
+  },
+  {
+   "id": "io.github.rettungsreifen.Weather",
+   "executable": "hoeen-weather",
+   "found": true,
+   "memory": {
+    "pss_kb": 71896,
+    "rss_kb": 120204
+   },
+   "processes": [
+    "hoeen-weather"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.02,
+   "idle_wakeups_per_s": 0.1333236444018944,
+   "seconds": 28.013528367999925
+  },
+  {
+   "id": "io.github.rettungsreifen.Reminders",
+   "executable": "hoeen-reminders",
+   "found": true,
+   "memory": {
+    "pss_kb": 46898,
+    "rss_kb": 94820
+   },
+   "processes": [
+    "hoeen-reminders"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0,
+   "idle_wakeups_per_s": 0,
+   "seconds": 28.01153432800004
+  },
+  {
+   "id": "io.github.rettungsreifen.Notes",
+   "executable": "hoeen-notes",
+   "found": true,
+   "memory": {
+    "pss_kb": 43470,
+    "rss_kb": 84824
+   },
+   "processes": [
+    "hoeen-notes"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0,
+   "idle_wakeups_per_s": 0,
+   "seconds": 28.01227338399997
+  },
+  {
+   "id": "io.github.rettungsreifen.Preview",
+   "executable": "hoeen-preview",
+   "found": true,
+   "memory": {
+    "pss_kb": 44364,
+    "rss_kb": 86460
+   },
+   "processes": [
+    "hoeen-preview"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.0,
+   "idle_wakeups_per_s": 0.13332374102791952,
+   "seconds": 28.022874022999986
+  },
+  {
+   "id": "io.github.rettungsreifen.Player",
+   "executable": "hoeen-player",
+   "found": true,
+   "memory": {
+    "pss_kb": 111696,
+    "rss_kb": 182508
+   },
+   "processes": [
+    "hoeen-player"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.0,
+   "idle_wakeups_per_s": 0.13332446065269474,
+   "seconds": 28.020439671999952
+  },
+  {
+   "id": "io.github.rettungsreifen.Contacts",
+   "executable": "hoeen-contacts",
+   "found": true,
+   "memory": {
+    "pss_kb": 50365,
+    "rss_kb": 101344
+   },
+   "processes": [
+    "hoeen-contacts"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0,
+   "idle_wakeups_per_s": 0,
+   "seconds": 28.02154275099997
+  },
+  {
+   "id": "io.github.rettungsreifen.Backup",
+   "executable": "hoeen-backup",
+   "found": true,
+   "memory": {
+    "pss_kb": 43947,
+    "rss_kb": 84680
+   },
+   "processes": [
+    "hoeen-backup"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.01,
+   "idle_wakeups_per_s": 0.533295970439881,
+   "seconds": 28.0199620059999
+  },
+  {
+   "id": "io.github.rettungsreifen.Chess",
+   "executable": "hoeen-chess",
+   "found": true,
+   "memory": {
+    "pss_kb": 44961,
+    "rss_kb": 86592
+   },
+   "processes": [
+    "hoeen-chess"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.01,
+   "idle_wakeups_per_s": 0.0,
+   "seconds": 28.023325741999997
+  },
+  {
+   "id": "io.github.rettungsreifen.Fusion",
+   "executable": "hoeen-fusion",
+   "found": true,
+   "memory": {
+    "pss_kb": 42184,
+    "rss_kb": 83248
+   },
+   "processes": [
+    "hoeen-fusion"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.0,
+   "idle_wakeups_per_s": 0.13332374768474006,
+   "seconds": 28.018360275999953
+  },
+  {
+   "id": "io.github.rettungsreifen.DiskUtility",
+   "executable": "hoeen-disk-utility",
+   "found": true,
+   "memory": {
+    "pss_kb": 44445,
+    "rss_kb": 86192
+   },
+   "processes": [
+    "hoeen-disk-utility"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.01,
+   "idle_wakeups_per_s": 0.13332370296229737,
+   "seconds": 28.023158361000014
+  },
+  {
+   "id": "io.github.rettungsreifen.Vitals",
+   "executable": "hoeen-vitals",
+   "found": true,
+   "memory": {
+    "pss_kb": 61443,
+    "rss_kb": 97060
+   },
+   "processes": [
+    "hoeen-vitals"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0,
+   "idle_wakeups_per_s": 0,
+   "seconds": 28.02206947100001
+  },
+  {
+   "id": "io.github.rettungsreifen.Passwords",
+   "executable": "hoeen-passwords",
+   "found": true,
+   "memory": {
+    "pss_kb": 64629,
+    "rss_kb": 107672
+   },
+   "processes": [
+    "hoeen-passwords"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.03,
+   "idle_wakeups_per_s": 1.2665959925524004,
+   "seconds": 28.021766533999994
+  },
+  {
+   "id": "org.gnome.Settings",
+   "executable": "gnome-control-center",
+   "found": true,
+   "memory": {
+    "pss_kb": 40477,
+    "rss_kb": 84112
+   },
+   "processes": [
+    "gnome-control-c"
+   ],
+   "started_with_it": [],
+   "others_memory": {
+    "pss_kb": 0,
+    "rss_kb": 0
+   },
+   "idle_cpu_s": 0.03,
+   "idle_wakeups_per_s": 0.13333006878215323,
+   "seconds": 28.016808432999937
+  }
+ ],
+ "shell": {
+  "with": [
+   {
+    "pid": 3073,
+    "name": "gnome-shell",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/gnome-shell --mode=user",
+    "cpu_s": 0.24,
+    "wakeups_per_s": 0.7499909206599142
+   }
+  ],
+  "without": [
+   {
+    "pid": 3073,
+    "name": "gnome-shell",
+    "uid": 1000,
+    "ppid": 2870,
+    "kernel": false,
+    "cmd": "/usr/bin/gnome-shell --mode=user",
+    "cpu_s": 0.11,
+    "wakeups_per_s": 0.46665867878450845
+   }
+  ],
+  "memory_without": {
+   "pss_kb": 405041,
+   "rss_kb": 485364
+  },
+  "memory_after_back_on": {
+   "pss_kb": 405333,
+   "rss_kb": 485664
+  }
+ },
+ "finished": "2026-11-17 21:21:30"
+}

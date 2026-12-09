@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=RGB Lighting
+Comment=Set the colors and effects of the lit parts of your computer and devices
+Exec=gnome-control-center rgb
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.Settings-rgb-symbolic
+Terminal=false
+Type=Application
+NoDisplay=true
+StartupNotify=true
+Categories=GNOME;GTK;Settings;HardwareSettings;X-GNOME-Settings-Panel;X-GNOME-DevicesSettings;
+OnlyShowIn=GNOME;
+# Translators: Search terms to find the RGB Lighting panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+Keywords=RGB;LED;Lighting;Light;Color;Colour;OpenRGB;Effect;

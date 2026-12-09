@@ -1,0 +1,36 @@
+# Local package for Weather Hoeen: the weather of your places like Apple's Weather, in the MacTahoe look (data from
+# Open-Meteo). Widgets Hoeen's Weather widget opens it. Built and installed by install.sh.
+
+pkgname=hoeen-weather
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Weather for the Hoeen desktop: now, the next hours, ten days, air quality, UV, wind, the moon"
+arch=(any)
+url="https://open-meteo.com/"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita libsoup3 python python-cairo python-gobject)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-weather" f
+  for f in "$src"/hoeenweather/*.py "$src"/hoeenweather/style.css; do
+    install -Dm644 "$f" "$share/hoeenweather/$(basename "$f")"
+  done
+  python -m compileall -q -d /usr/share/hoeen-weather/hoeenweather "$share/hoeenweather"
+
+  install -Dm755 "$src/hoeen-weather" "$pkgdir/usr/bin/hoeen-weather"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Weather.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Weather.desktop"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Weather.gschema.xml" \
+    "$pkgdir/usr/share/glib-2.0/schemas/io.github.rettungsreifen.Weather.gschema.xml"
+}

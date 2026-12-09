@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Package Installer
+Name[de]=Paketinstallation
+Comment=Adds a package file (.rpm) to Hoeen OS
+Comment[de]=Fügt eine Paketdatei (.rpm) zu Hoeen OS hinzu
+Exec=/usr/lib/hardware-hoeen/hoeen-package-installer %F
+Icon=package-x-generic
+NoDisplay=true
+Terminal=false
+Categories=System;Settings;PackageManager;
+MimeType=application/x-rpm;application/x-redhat-package-manager;

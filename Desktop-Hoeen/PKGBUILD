@@ -1,0 +1,271 @@
+# The Hoeen desktop as packages, built from this checkout:
+#   hoeen-shell     our GNOME Shell extensions and our forks, and the login screen in GDM
+#   hoeen-look      vinceliuice's MacTahoe (GTK, GNOME Shell, libadwaita, icons, cursors), Inter in SF Pro's place
+#   hoeen-defaults  the desktop's default settings (look, extensions, dock, widgets, window buttons, wallpaper)
+#   hoeen-desktop   all of a Hoeen desktop: these, our apps and services, GNOME's base, the apps we take from GNOME
+#   hoeen-keyring   the key Hoeen's packages are signed with (keyring/, made by ../build-repo.sh)
+# Built by ../build-repo.sh (all of Hoeen as a package repository) or ./install.sh (this computer).
+
+pkgbase=hoeen-desktop
+pkgname=(hoeen-shell hoeen-look hoeen-defaults hoeen-desktop hoeen-keyring)
+pkgver=1.20261206.2106
+pkgrel=1
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+makedepends=(git sassc glib2 libxml2 imagemagick libjxl librsvg python rsync gnome-backgrounds)
+# only data and scripts: nothing to strip (looking for it takes long over the themes' and icons' many files)
+options=(!strip !debug)
+
+# the MacTahoe the desktop was made with
+_gtk_commit=1e45e19f510edb8cde18fa84d6cd5319f60b086b
+_icon_commit=839848b9a8a38a92a6936e30c4abe35cc6f2546d
+source=("MacTahoe-gtk-theme::git+https://github.com/vinceliuice/MacTahoe-gtk-theme.git#commit=$_gtk_commit"
+        "MacTahoe-icon-theme::git+https://github.com/vinceliuice/MacTahoe-icon-theme.git#commit=$_icon_commit")
+sha256sums=('SKIP'
+            'SKIP')
+
+# the extensions, by their folder in the checkout (the login screen is added on its own)
+_extensions=(Glass-Panel-Hoeen Widgets-Hoeen Vitals-Hoeen Lock-Screen-Hoeen AirShare-Hoeen/extension
+             Dock-Hoeen Blur-Hoeen Coverflow-Hoeen Wobbly-Windows-Hoeen Magic-Lamp-Hoeen Tray-Hoeen Clipboard-Hoeen
+             Search-Hoeen)
+# our apps that take GNOME's place, and the ones for files of their own (Windows programs, KeePass files, packages):
+# their desktop files' MimeType lines make the default apps (hoeen-defaults)
+_apps=(Files-Hoeen TextEditor-Hoeen Preview-Hoeen Player-Hoeen DiskUtility-Hoeen Calculator-Hoeen Camera-Hoeen
+       WindowsApps-Hoeen Passwords-Hoeen Hardware-Hoeen Contacts-Hoeen Mail-Hoeen Epic-Hoeen)
+_root=$(cd "$startdir/.." && pwd)
+
+# the version is the time of the newest file of ours in the packages: it grows only when one of them changed (not this
+# PKGBUILD, which makepkg writes the version into: a change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$_root" && find Desktop-Hoeen "${_extensions[@]}" Login-Screen-Hoeen "${_apps[@]/%//data}" -type f \
+             -not -path '*/.git/*' -not -name gschemas.compiled -not -path Desktop-Hoeen/PKGBUILD \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '1.%s' "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+build() {
+  # MacTahoe's installers write into a home folder of their own here, never into yours
+  local home="$srcdir/home" out="$srcdir/out"
+  rm -rf "$home" "$out"
+  mkdir -p "$home" "$out/themes" "$out/icons"
+  _theme_env() {
+    env -u DBUS_SESSION_BUS_ADDRESS -u WAYLAND_DISPLAY -u DISPLAY TERM=xterm HOME="$home" \
+      XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" "$@"
+  }
+  cd "$srcdir/MacTahoe-gtk-theme"
+  # Dark and Light, normal and solid, the accent from GNOME's setting (not one theme per color)
+  _theme_env ./install.sh -d "$out/themes"
+  # libadwaita's version, which goes into ~/.config/gtk-4.0 (here: the home folder above)
+  _theme_env ./install.sh -l
+  cd "$srcdir/MacTahoe-icon-theme"
+  _theme_env ./install.sh -d "$out/icons"
+
+  # the cursors, every one (MacTahoe's cursors/install.sh empties the folder again for each cursor, which leaves the
+  # scalable ones missing)
+  local cursors="$srcdir/MacTahoe-icon-theme/cursors" color dir id
+  for color in '' '-dark'; do
+    dir="$out/icons/MacTahoe$color-cursors"
+    mkdir -p "$dir"
+    cp -r "$cursors/dist$color"/* "$dir/"
+    cp -r "$cursors/src/scalable" "$dir/cursors_scalable"
+    for id in $(cat "$cursors/src/cursorSVG"); do
+      cp "$cursors/src/svg$color/$id.svg" "$dir/cursors_scalable/$id/"
+    done
+    cp "$cursors/src/svg$color"/progress*.svg "$dir/cursors_scalable/progress/"
+    cp "$cursors/src/svg$color"/wait*.svg "$dir/cursors_scalable/wait/"
+  done
+
+  # Hoeen's wallpaper (branding/wallpaper-*.svg, written by branding/make-wallpapers.py), light and dark, in 4K as
+  # JPEG XL like GNOME's
+  local variant
+  for variant in light dark; do
+    rsvg-convert -w 3840 -h 2160 "$startdir/branding/wallpaper-$variant.svg" -o "$out/hoeen-$variant.png"
+    magick "$out/hoeen-$variant.png" -quality 92 "$out/hoeen-${variant:0:1}.jxl"
+  done
+
+  # the login screen's wallpaper: the desktop's default (GNOME's Series of Tubes, dark style), zoomed to 1920x1080,
+  # blurred and dimmed like the lock screen's (as Login-Screen-Hoeen/install.sh makes it)
+  magick /usr/share/backgrounds/gnome/tubes-d.jxl -auto-orient -resize 1920x1080^ -gravity center \
+    -extent 1920x1080 -blur 0x20 -evaluate multiply 0.8 -quality 92 "$out/login-wallpaper.jpg"
+}
+
+package_hoeen-shell() {
+  pkgdesc="GNOME Shell of the Hoeen desktop: glass top bar, widgets, Vitals, lock and login screen, Air Share, the dock, blur, Alt+Tab, window effects, the clipboard history and the search window"
+  depends=(gnome-shell gnome-shell-extensions)
+  optdepends=('hoeen-defaults: the extensions switched on'
+              'airshare-hoeen: the Air Share switch receives files'
+              'hardware-hoeen: battery times, fans and RGB in the widgets and Vitals')
+  backup=(etc/dconf/profile/gdm)
+
+  local ext="$pkgdir/usr/share/gnome-shell/extensions" dir uuid
+  for dir in "${_extensions[@]}"; do
+    uuid=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["uuid"])' "$_root/$dir/metadata.json")
+    install -d "$ext/$uuid"
+    rsync -a --no-owner --no-group --chmod=Dgo+rx,Fgo+r \
+      --exclude /install.sh --exclude /uninstall.sh --exclude '/README*.md' --exclude /AGENTS.md \
+      --exclude /CHANGELOG.md --exclude gschemas.compiled --exclude __pycache__ --exclude .git --exclude /app \
+      "$_root/$dir/" "$ext/$uuid/"
+    if [ -d "$ext/$uuid/schemas" ]; then
+      glib-compile-schemas --strict "$ext/$uuid/schemas"
+    fi
+  done
+
+  # the login screen runs in GDM's greeter (GDM's dconf profile with a system database, our settings in it)
+  local login="$ext/login-screen-hoeen@rettungsreifen"
+  install -Dm644 -t "$login" "$_root/Login-Screen-Hoeen/"{metadata.json,extension.js,stylesheet.css}
+  install -Dm644 "$srcdir/out/login-wallpaper.jpg" "$login/wallpaper.jpg"
+  install -Dm644 "$startdir/data/gdm-profile" "$pkgdir/etc/dconf/profile/gdm"
+  install -Dm644 "$startdir/data/90-hoeen-login-screen" "$pkgdir/etc/dconf/db/gdm.d/90-hoeen-login-screen"
+}
+
+package_hoeen-look() {
+  pkgdesc="Look of the Hoeen desktop: vinceliuice's MacTahoe for GTK, GNOME Shell, libadwaita and Firefox, its icons and cursors, Inter where SF Pro is missing"
+  depends=(inter-font)
+  # Firefox reads one policy file only: a change there is kept
+  backup=(etc/firefox/policies/policies.json)
+  optdepends=('gnome-shell-extensions: the MacTahoe GNOME Shell theme (User Themes)')
+
+  install -d "$pkgdir/usr/share/themes" "$pkgdir/usr/share/icons"
+  cp -a "$srcdir/out/themes"/. "$pkgdir/usr/share/themes/"
+  cp -a "$srcdir/out/icons"/. "$pkgdir/usr/share/icons/"
+
+  # libadwaita's MacTahoe and MacTahoe's Firefox theme (its default variant), set up for each user before every
+  # session by hoeen-look-setup (a user service every user has: XDG autostart with a GNOME phase is skipped by
+  # systemd, so that is no way)
+  local look="$pkgdir/usr/share/hoeen-look"
+  install -d "$look/gtk-4.0" "$look/firefox"
+  cp -a "$srcdir/home/.config/gtk-4.0"/{gtk-Dark.css,gtk-Light.css,assets,windows-assets} "$look/gtk-4.0/"
+  local firefox="$srcdir/MacTahoe-gtk-theme/other/firefox"
+  cp -a "$firefox/MacTahoe" "$firefox/customChrome.css" "$firefox/userChrome.css" "$firefox/userContent.css" \
+    "$look/firefox/"
+  # and Hoeen's on top of it: the bars and the page one surface (hoeen-chrome.css); the start page with its search
+  # floating as glass, the shortcuts as round icons, the logo at the bottom (hoeen-newtab.css)
+  install -Dm644 -t "$look/firefox" "$startdir/data/firefox/hoeen-chrome.css" "$startdir/data/firefox/hoeen-newtab.css"
+  echo '@import "hoeen-chrome.css";' >> "$look/firefox/userChrome.css"
+  echo '@import "hoeen-newtab.css";' >> "$look/firefox/userContent.css"
+  install -Dm755 "$startdir/data/hoeen-look-setup" "$pkgdir/usr/lib/hoeen-look/hoeen-look-setup"
+  install -Dm644 "$startdir/data/hoeen-look-setup.service" "$pkgdir/usr/lib/systemd/user/hoeen-look-setup.service"
+  # GNOME switches all extensions off for good when its shell ends badly right after login (Hoeen's design with
+  # them, even when the computer was only shutting down): only after a crash, and back after one session without
+  install -Dm755 "$startdir/data/hoeen-extensions-off" "$pkgdir/usr/lib/hoeen-look/hoeen-extensions-off"
+  install -Dm644 "$startdir/data/org.gnome.Shell-disable-extensions.service.d/hoeen.conf" \
+    "$pkgdir/usr/lib/systemd/user/org.gnome.Shell-disable-extensions.service.d/hoeen.conf"
+  # Firefox lean for everyone: uBlock Origin Lite (network blocking only), no preloaded or spare processes, no telemetry, studies, sponsored
+  # suggestions or AI features, strict tracking protection, hardware video decoding, no autoplay; and
+  # KeePassXC-Browser for Passwords (Firefox reads one policy file only, so both are here)
+  install -Dm644 "$startdir/data/firefox/policies.json" "$pkgdir/etc/firefox/policies/policies.json"
+  # and what a policy can't do, by Firefox's start script in its own folder (Arch's; Hoeen's Fedora image copies
+  # both into Fedora's): the new tab page down to its search field and shortcuts, telemetry's plumbing and the hang
+  # monitor off, one process per site, tabs not looked at for 30 minutes put to sleep
+  install -Dm644 "$startdir/data/firefox/hoeen.js" "$pkgdir/usr/lib/firefox/defaults/pref/hoeen.js"
+  install -Dm644 "$startdir/data/firefox/hoeen.cfg" "$pkgdir/usr/lib/firefox/hoeen.cfg"
+  # its actor for the start page's one search field (resource://hoeen/, hoeen.cfg registers it)
+  install -Dm644 -t "$pkgdir/usr/lib/firefox/hoeen" "$startdir"/data/firefox/hoeen/*.sys.mjs
+  install -d "$pkgdir/usr/lib/systemd/user/graphical-session-pre.target.wants"
+  ln -s ../hoeen-look-setup.service \
+    "$pkgdir/usr/lib/systemd/user/graphical-session-pre.target.wants/hoeen-look-setup.service"
+
+  # Hoeen's wallpaper, also among Settings' wallpapers
+  install -Dm644 -t "$pkgdir/usr/share/backgrounds/hoeen" "$srcdir/out/hoeen-l.jxl" "$srcdir/out/hoeen-d.jxl"
+  install -Dm644 "$startdir/data/hoeen-backgrounds.xml" "$pkgdir/usr/share/gnome-background-properties/hoeen.xml"
+
+  install -Dm644 "$startdir/data/60-hoeen-sans.conf" "$pkgdir/usr/share/fontconfig/conf.avail/60-hoeen-sans.conf"
+  install -d "$pkgdir/usr/share/fontconfig/conf.default"
+  ln -s ../conf.avail/60-hoeen-sans.conf "$pkgdir/usr/share/fontconfig/conf.default/60-hoeen-sans.conf"
+
+  install -Dm644 "$srcdir/MacTahoe-gtk-theme/COPYING" "$pkgdir/usr/share/licenses/$pkgname/MacTahoe-gtk-theme-COPYING"
+  install -Dm644 "$srcdir/MacTahoe-icon-theme/COPYING" "$pkgdir/usr/share/licenses/$pkgname/MacTahoe-icon-theme-COPYING"
+}
+
+package_hoeen-defaults() {
+  pkgdesc="Default settings of the Hoeen desktop: MacTahoe, the extensions switched on, the dock's apps, the widgets, the window buttons, the wallpaper"
+  depends=(dconf hoeen-shell hoeen-look gnome-backgrounds python)
+  backup=(etc/dconf/profile/user etc/xdg/gnome-mimeapps.list etc/xdg/fastfetch/config.jsonc)
+
+  install -Dm644 "$startdir/data/dconf-profile-user" "$pkgdir/etc/dconf/profile/user"
+  install -Dm644 "$startdir/defaults/00-hoeen" "$pkgdir/etc/dconf/db/hoeen.d/00-hoeen"
+  install -Dm644 "$startdir/defaults/10-hoeen-lean" "$pkgdir/etc/dconf/db/hoeen.d/10-hoeen-lean"
+  # Hoeen's wallpaper where the dconf database doesn't reach (the first start's setup)
+  install -Dm644 "$startdir/data/zz-hoeen.gschema.override" \
+    "$pkgdir/usr/share/glib-2.0/schemas/zz-hoeen.gschema.override"
+  # the names of the app grid's folders Productivity and Media, translated (Utilities has GNOME's own)
+  install -Dm644 -t "$pkgdir/usr/share/desktop-directories" "$startdir"/data/Hoeen-*.directory
+  # Hoeen's logo (os-release's LOGO on Hoeen's Fedora image: the first start's welcome, Settings' About page)
+  install -Dm644 "$startdir/branding/hoeen-logo.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/hoeen-logo.svg"
+  install -Dm644 "$startdir/branding/hoeen-logo.svg" "$pkgdir/usr/share/pixmaps/hoeen-logo.svg"
+  install -Dm644 "$startdir/branding/hoeen-logo-about.svg" "$pkgdir/usr/share/pixmaps/hoeen-logo-about.svg"
+  install -Dm644 "$startdir/branding/hoeen-logo-symbolic.svg" \
+    "$pkgdir/usr/share/icons/hicolor/symbolic/apps/hoeen-logo-symbolic.svg"
+  # fastfetch (the terminal's greeting) with Hoeen's logo, for every user without a fastfetch config of their own
+  install -Dm644 "$startdir/branding/hoeen-fastfetch.txt" "$pkgdir/usr/share/hoeen-defaults/fastfetch/hoeen.txt"
+  install -Dm644 "$startdir/data/fastfetch-config.jsonc" "$pkgdir/etc/xdg/fastfetch/config.jsonc"
+  # cdi: a folder chosen in the terminal with the mouse or the keys (this session's folders, those gone to most, the
+  # usual places), drawn with the terminal's lines; the shell function and the hook noting each change of folder in
+  # /etc/profile.d (Fedora's bashrc reads it in every terminal)
+  install -Dm755 "$startdir/data/hoeen-cdi" "$pkgdir/usr/lib/hoeen-defaults/hoeen-cdi"
+  install -Dm644 "$startdir/data/hoeen-cdi.sh" "$pkgdir/etc/profile.d/hoeen-cdi.sh"
+
+  # Hoeen's folder before the others in XDG_DATA_DIRS (every session: systemd's environment.d); in it, pacman's hook
+  # keeps NoDisplay copies of the desktop files of what Hoeen doesn't show among the apps (data/hidden-apps)
+  install -Dm644 "$startdir/data/50-hoeen.conf" "$pkgdir/usr/lib/environment.d/50-hoeen.conf"
+  install -d "$pkgdir/usr/share/hoeen-defaults/xdg/applications"
+  install -Dm644 "$startdir/data/hidden-apps" "$pkgdir/usr/share/hoeen-defaults/hidden-apps"
+  install -Dm755 "$startdir/data/hoeen-hide-apps" "$pkgdir/usr/lib/hoeen-defaults/hoeen-hide-apps"
+  install -Dm644 -t "$pkgdir/usr/share/libalpm/hooks" "$startdir/data/hoeen-hide-apps.hook" \
+    "$startdir/data/hoeen-hide-apps-clean.hook"
+
+  # the default apps: ours for what their desktop files open (folders, pictures and PDFs, music and videos, text,
+  # disk images); /etc/xdg comes before GNOME's gnome-mimeapps.list in /usr/share/applications
+  local list="$pkgdir/etc/xdg/gnome-mimeapps.list" app desktop mime
+  install -d "$(dirname "$list")"
+  {
+    echo "# The Hoeen desktop's default apps (hoeen-defaults; what you choose yourself stays in ~/.config/mimeapps.list)"
+    echo "[Default Applications]"
+    for app in "${_apps[@]}"; do
+      for desktop in "$_root/$app"/data/*.desktop; do
+        for mime in $(sed -n 's/^MimeType=//p' "$desktop" | tr ';' ' '); do
+          echo "$mime=$(basename "$desktop");"
+        done
+      done
+    done
+  } > "$list"
+  chmod 644 "$list"
+}
+
+package_hoeen-keyring() {
+  pkgdesc="Key Hoeen's packages are signed with, for pacman"
+  install=hoeen-keyring.install
+  local file
+  for file in hoeen.gpg hoeen-trusted hoeen-revoked; do
+    if [ ! -e "$startdir/keyring/$file" ]; then
+      echo "keyring/$file is missing: ../build-repo.sh --key makes Hoeen's signing key" >&2
+      return 1
+    fi
+    install -Dm644 "$startdir/keyring/$file" "$pkgdir/usr/share/pacman/keyrings/$file"
+  done
+}
+
+package_hoeen-desktop() {
+  pkgdesc="The Hoeen desktop: GNOME Shell in the MacTahoe look with Hoeen's extensions, apps and services"
+  depends=(
+    # Hoeen
+    hoeen-shell hoeen-look hoeen-defaults hoeen-keyring
+    gnome-control-center hardware-hoeen hoeen-terminal airshare-hoeen
+    hoeen-clock hoeen-calendar hoeen-weather hoeen-reminders hoeen-vitals hoeen-notes
+    hoeen-files hoeen-text-editor hoeen-calculator hoeen-preview hoeen-player hoeen-camera hoeen-disk-utility
+    hoeen-windows-apps hoeen-passwords hoeen-backup hoeen-contacts hoeen-chess hoeen-fusion hoeen-photos hoeen-mail
+    hoeen-epic
+    # the phone link (KDE Connect's protocol in GNOME Shell)
+    gnome-shell-extension-gsconnect
+    # GNOME's base
+    gnome-shell gdm gnome-session gnome-settings-daemon gnome-keyring gnome-shell-extensions
+    xdg-desktop-portal-gnome xdg-user-dirs-gtk gvfs gvfs-mtp evolution-data-server power-profiles-daemon
+    networkmanager bluez bluez-utils cups cups-pk-helper
+    pipewire pipewire-pulse wireplumber rtkit
+    gnome-backgrounds noto-fonts noto-fonts-emoji fastfetch
+    # what Hoeen takes from GNOME and others: Nautilus only for GNOME's file chooser (hidden; Files is the app)
+    nautilus gnome-software flatpak firefox
+  )
+}

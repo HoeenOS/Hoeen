@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Player
+Name[de]=Player
+Comment=Play videos and music
+Comment[de]=Videos und Musik abspielen
+Exec=hoeen-player %U
+Icon=org.gnome.Showtime
+Categories=AudioVideo;Player;Video;Audio;GTK;
+Keywords=video;movie;music;song;audio;player;quicktime;
+StartupNotify=true
+MimeType=video/mp4;video/webm;video/x-matroska;video/quicktime;video/ogg;video/x-msvideo;video/mpeg;video/x-flv;video/3gpp;video/mp2t;video/x-ms-wmv;video/x-ogm+ogg;video/x-theora+ogg;audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/mp4;audio/x-m4a;audio/aac;audio/x-wav;audio/wav;audio/webm;audio/x-ms-wma;audio/x-aiff;audio/x-ape;audio/x-wavpack;audio/x-matroska;application/ogg;

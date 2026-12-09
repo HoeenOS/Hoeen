@@ -1,0 +1,33 @@
+# Local package for Mail Hoeen: e-mail for the Hoeen desktop, like macOS's Mail.
+# Built and installed by install.sh, or ../build-repo.sh.
+
+pkgname=hoeen-mail
+_basever=1.0
+pkgver=1.0.20261119.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="E-mail for the Hoeen desktop, like macOS's Mail: IMAP and SMTP, Google through Internet Accounts"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject libsecret webkitgtk-6.0 evolution-data-server)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-mail"
+  install -Dm644 -t "$share/hoeenmail" "$src"/hoeenmail/*.py "$src"/hoeenmail/style.css
+  cp -r --no-preserve=ownership "$src/hoeenmail/icons" "$share/hoeenmail/"
+  python -m compileall -q -d /usr/share/hoeen-mail/hoeenmail "$share/hoeenmail"
+
+  install -Dm755 "$src/hoeen-mail" "$pkgdir/usr/bin/hoeen-mail"
+  install -Dm644 "$src/data/io.github.rettungsreifen.Mail.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.Mail.desktop"
+}

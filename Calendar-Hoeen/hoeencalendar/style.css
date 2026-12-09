@@ -1,0 +1,20 @@
+/* Calendar Hoeen: on top of the MacTahoe theme (libadwaita), the proportions of macOS's Calendar. The day, week,
+   month and year are drawn (with the theme's dark or light colors); this styles what is around them. */
+
+.view-title { font-size: 26px; }
+.view-switcher { min-width: 300px; }
+
+.calendar-sidebar .sidebar-group { font-size: 11px; font-weight: 700; opacity: 0.55; }
+.calendar-sidebar list.navigation-sidebar { background: none; padding: 0; }
+.calendar-sidebar list.navigation-sidebar row { min-height: 30px; padding: 0 4px; }
+.mini-month-title { font-weight: 700; font-size: 14px; }
+
+.event-popover-title { font-size: 17px; font-weight: 700; }
+.event-popover-notes { opacity: 0.8; }
+
+.time-button { font-feature-settings: "tnum"; min-width: 64px; }
+.time-picker spinbutton { font-size: 22px; font-feature-settings: "tnum"; }
+.notes-frame { border-radius: 12px; }
+.notes-frame textview, .notes-frame text { background: none; }
+button.color-choice { min-width: 30px; min-height: 30px; padding: 4px; }
+button.color-choice:checked { box-shadow: inset 0 0 0 2px alpha(currentColor, 0.7); background: none; }

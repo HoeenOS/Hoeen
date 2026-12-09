@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+Name[de]=Texteditor
+Comment=Write plain text and code
+Comment[de]=Einfachen Text und Code schreiben
+Exec=hoeen-text-editor %U
+Icon=org.gnome.TextEditor
+Categories=Utility;TextEditor;GTK;
+Keywords=text;editor;plain;code;notepad;textedit;
+StartupNotify=true
+MimeType=text/plain;text/markdown;text/x-markdown;text/x-python;text/x-python3;application/x-shellscript;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-java;text/x-rust;text/x-go;text/javascript;application/javascript;application/json;application/xml;text/xml;text/css;text/html;text/x-log;application/x-desktop;text/x-makefile;text/x-cmake;application/toml;application/x-yaml;text/x-ini;text/x-patch;text/x-diff;text/csv;text/x-meson;text/vala;text/x-lua;application/x-php;text/x-sql;

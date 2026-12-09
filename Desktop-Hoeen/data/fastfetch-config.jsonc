@@ -1,0 +1,33 @@
+// Hoeen's fastfetch (package hoeen-defaults, /etc/xdg/fastfetch: for every user without a config of their own):
+// Hoeen's logo in its silver and graphite, in the middle of the lines beside it (fastfetch writes about 27 in a new
+// system; the logo has 19), the names (OS:, Host: …) in the logo's silver, bold, the user like the values (the
+// terminal's own white), and fastfetch's own list
+// of what it shows (a config without that list would show nothing beside the logo)
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/hoeen-defaults/fastfetch/hoeen.txt",
+        "color": {
+            "1": "38;2;214;218;224",
+            "2": "38;2;100;108;120"
+        },
+        "padding": {
+            "top": 4,
+            "right": 3
+        }
+    },
+    "display": {
+        // no bold of fastfetch's own: the user stays normal, the names are bold by their colour below
+        "brightColor": false,
+        "color": {
+            "keys": "1;38;2;214;218;224",
+            "title": "default"
+        }
+    },
+    "modules": [
+        "title", "separator", "os", "host", "kernel", "uptime", "packages", "shell", "display", "de", "wm", "wmtheme",
+        "theme", "icons", "font", "cursor", "terminal", "terminalfont", "cpu", "gpu", "memory", "swap", "disk",
+        "localip", "battery", "poweradapter", "locale", "break", "colors"
+    ]
+}

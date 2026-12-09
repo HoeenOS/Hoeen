@@ -1,0 +1,56 @@
+# Hoeen OS as a bootable system image (Fedora Atomic, bootc) on Universal Blue's GNOME image, which brings what
+# Fedora leaves out (the video and audio codecs). build.sh gathers what this needs: payload/ (our apps, extensions,
+# theme and defaults, taken from the packages build-repo.sh made: they are only files and run on Fedora as they are)
+# and what is compiled for Fedora, the stages of Containerfile.parts (GNOME Settings with our pages, the first start's
+# setup, Wine's DLLs, the terminal, the RGB server, Hardware Hoeen's services, Air Share's radio, DXVK and VKD3D-Proton,
+# the boot menu's look):
+# their /out, from build.sh's cache, as the named build contexts <stage>-out. Compiled only when one changed.
+
+ARG BASE=ghcr.io/ublue-os/silverblue-main:beta
+
+# ---------- the image: what changes seldom first, in layers of their own, so that a change of our apps redoes only
+# the last steps (and a VM fetches only those): the base (packages, Wine, the name, the boot splash with the
+# initramfs: setup-base.sh), then GNOME Settings and the first start's setup, then our parts (the payload) ----------
+FROM ${BASE}
+COPY image/setup-base.sh image/packages.add image/packages.remove image/plymouth-theme.py /tmp/hoeen/image/
+COPY image/selinux/ /tmp/hoeen/image/selinux/
+COPY image/files/usr/share/plymouth/ /usr/share/plymouth/
+# the initramfs lean (without the graphics drivers' firmware) and emptied before the switch: 90-hoeen-lean.conf
+COPY image/files/usr/lib/dracut/ /usr/lib/dracut/
+COPY work/boot/ /tmp/hoeen/boot/
+COPY --from=wine-out . /tmp/hoeen/wine/
+RUN /tmp/hoeen/image/setup-base.sh && rm -rf /tmp/hoeen
+# GNOME Settings with our pages and the first start's setup with ours: newer releases of the image's own versions
+# (".hoeen"), so they replace them
+COPY --from=settings-out . /tmp/hoeen/settings/
+COPY --from=setup-out . /tmp/hoeen/setup/
+# without what they only recommend (it brought GNOME Tour back); then GNOME Online Accounts goes, which only Fedora's
+# Settings needed; the desktop and the shell's theme must still be there, GNOME Tour and Online Accounts not
+RUN dnf -y install --setopt=localpkg_gpgcheck=0 --setopt=install_weak_deps=False \
+        /tmp/hoeen/settings/*.rpm /tmp/hoeen/setup/*.rpm && \
+    dnf -y remove gnome-online-accounts gvfs-goa && dnf clean all && \
+    rpm -q gnome-shell gdm gnome-control-center gnome-initial-setup gnome-shell-extension-user-theme && \
+    for gone in gnome-tour gnome-online-accounts; do \
+        if rpm -q "$gone"; then echo "$gone is back" >&2; exit 1; fi; \
+    done && \
+    rm -rf /tmp/hoeen /var/lib/dnf /var/cache/libdnf5 /var/cache/ldconfig/aux-cache /var/log/dnf5.log* /run/dnf
+# the computer opponent of Chess Hoeen (a layer of its own: in packages.add it would redo the 2.5 GB base layer)
+RUN dnf -y install stockfish && dnf clean all && \
+    rm -rf /var/lib/dnf /var/cache/libdnf5 /var/cache/ldconfig/aux-cache /var/log/dnf5.log* /run/dnf
+# Preview Hoeen's Live Text: the text in pictures read when asked (Tesseract, German and English); the phone link
+# (GSConnect: KDE Connect's protocol, with the KDE Connect app on the phone)
+RUN dnf -y install --setopt=install_weak_deps=False tesseract tesseract-langpack-deu tesseract-langpack-eng \
+        gnome-shell-extension-gsconnect && \
+    dnf clean all && \
+    rm -rf /var/lib/dnf /var/cache/libdnf5 /var/cache/ldconfig/aux-cache /var/log/dnf5.log* /run/dnf
+COPY --from=terminal-out . /
+COPY --from=games-out . /
+COPY --from=rgb-out . /
+COPY --from=radio-out . /
+COPY work/payload/ /
+COPY --from=native-out . /
+COPY --from=grubtheme-out . /
+# files of the image itself: the kernel's command line for the boot splash, the first start's setup in Hoeen's look
+COPY image/files/ /
+COPY image/setup.sh /tmp/hoeen/image/setup.sh
+RUN /tmp/hoeen/image/setup.sh && rm -rf /tmp/hoeen && bootc container lint

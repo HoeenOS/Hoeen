@@ -1,0 +1,142 @@
+{
+    "policies": {
+        "ExtensionSettings": {
+            "uBOLiteRedux@raymondhill.net": {
+                "installation_mode": "normal_installed",
+                "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin-lite/latest.xpi",
+                "private_browsing": true
+            },
+            "keepassxc-browser@keepassxc.org": {
+                "installation_mode": "normal_installed",
+                "install_url": "https://addons.mozilla.org/firefox/downloads/latest/keepassxc-browser/latest.xpi"
+            }
+        },
+        "3rdparty": {
+            "Extensions": {
+                "uBOLiteRedux@raymondhill.net": {
+                    "defaultFiltering": "basic",
+                    "disableFirstRunPage": true
+                }
+            }
+        },
+        "DisableTelemetry": true,
+        "DisableFirefoxStudies": true,
+        "NoDefaultBookmarks": true,
+        "DisplayBookmarksToolbar": "never",
+        "AIControls": {
+            "Default": {
+                "Value": "blocked",
+                "Locked": false
+            },
+            "Translations": {
+                "Value": "available",
+                "Locked": false
+            }
+        },
+        "OverrideFirstRunPage": "",
+        "OverridePostUpdatePage": "",
+        "Homepage": {
+            "URL": "about:home",
+            "StartPage": "homepage",
+            "Locked": false
+        },
+        "UserMessaging": {
+            "ExtensionRecommendations": false,
+            "FeatureRecommendations": false,
+            "SkipOnboarding": true,
+            "MoreFromMozilla": false,
+            "Locked": false
+        },
+        "FirefoxSuggest": {
+            "WebSuggestions": false,
+            "SponsoredSuggestions": false,
+            "ImproveSuggest": false,
+            "Locked": false
+        },
+        "EnableTrackingProtection": {
+            "Value": true,
+            "Cryptomining": true,
+            "Fingerprinting": true,
+            "EmailTracking": true,
+            "Locked": false
+        },
+        "Preferences": {
+            "browser.newtab.preload": {
+                "Value": false,
+                "Status": "default"
+            },
+            "dom.ipc.processPrelaunch.enabled": {
+                "Value": false,
+                "Status": "default"
+            },
+            "browser.tabs.unloadOnLowMemory": {
+                "Value": true,
+                "Status": "default"
+            },
+            "browser.sessionhistory.max_total_viewers": {
+                "Value": 2,
+                "Status": "default"
+            },
+            "browser.sessionstore.interval": {
+                "Value": 60000,
+                "Status": "default"
+            },
+            "browser.contentblocking.category": {
+                "Value": "strict",
+                "Status": "default"
+            },
+            "media.hardware-video-decoding.enabled": {
+                "Value": true,
+                "Status": "default"
+            },
+            "media.ffmpeg.vaapi.enabled": {
+                "Value": true,
+                "Status": "default"
+            },
+            "media.autoplay.default": {
+                "Value": 5,
+                "Status": "default"
+            },
+            "network.prefetch-next": {
+                "Value": false,
+                "Status": "default"
+            },
+            "network.dns.disablePrefetch": {
+                "Value": true,
+                "Status": "default"
+            },
+            "network.predictor.enabled": {
+                "Value": false,
+                "Status": "default"
+            },
+            "network.http.speculative-parallel-limit": {
+                "Value": 0,
+                "Status": "default"
+            },
+            "browser.places.speculativeConnect.enabled": {
+                "Value": false,
+                "Status": "default"
+            },
+            "browser.urlbar.speculativeConnect.enabled": {
+                "Value": false,
+                "Status": "default"
+            },
+            "browser.ml.enable": {
+                "Value": false,
+                "Status": "default"
+            },
+            "browser.tabs.groups.smart.enabled": {
+                "Value": false,
+                "Status": "default"
+            },
+            "browser.discovery.enabled": {
+                "Value": false,
+                "Status": "default"
+            },
+            "extensions.htmlaboutaddons.recommendations.enabled": {
+                "Value": false,
+                "Status": "default"
+            }
+        }
+    }
+}

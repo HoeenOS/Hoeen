@@ -1,0 +1,72 @@
+# German texts of Hoeen's page in the first start's setup (gnome-initial-setup), merged into the setup's own de.po
+# when it is built
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+
+msgid "Widgets"
+msgstr "Widgets"
+
+msgid "Weather, appointments, music and more, right on the desktop."
+msgstr "Wetter, Termine, Musik und mehr – direkt auf dem Schreibtisch."
+
+msgid "Widgets on the Desktop"
+msgstr "Widgets auf dem Schreibtisch"
+
+msgid "Switch on to choose which ones"
+msgstr "Einschalten, um sie auszuwählen"
+
+msgid "Choose which ones to show"
+msgstr "Wählen Sie aus, welche angezeigt werden"
+
+msgid "Vitals in the Top Bar"
+msgstr "Vitals in der oberen Leiste"
+
+msgid "Processor and memory usage at a glance, at the top right"
+msgstr "Prozessor- und Speicherauslastung auf einen Blick, oben rechts"
+
+msgid "Widgets and Vitals can be changed at any time from the Settings app."
+msgstr "Widgets und Vitals lassen sich jederzeit in den Einstellungen ändern."
+
+msgid "Processor, memory, graphics and temperature"
+msgstr "Prozessor, Arbeitsspeicher, Grafik und Temperatur"
+
+msgid "Weather"
+msgstr "Wetter"
+
+msgid "Clock"
+msgstr "Uhr"
+
+msgid "Timer"
+msgstr "Timer"
+
+msgid "Now Playing"
+msgstr "Jetzt läuft"
+
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Vitals"
+msgstr "Vitals"
+
+msgid "Batteries"
+msgstr "Batterien"
+
+msgid "Reminders"
+msgstr "Erinnerungen"
+
+msgid "Notes"
+msgstr "Notizen"
+
+msgid "Alarms"
+msgstr "Wecker"
+
+msgid "World Clock"
+msgstr "Weltuhr"
+
+msgid "Just a Moment…"
+msgstr "Einen Moment noch…"
+
+msgid "Windows support for your apps is being set up."
+msgstr "Die Windows-Unterstützung für deine Apps wird eingerichtet."

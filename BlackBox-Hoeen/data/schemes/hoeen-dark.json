@@ -1,0 +1,25 @@
+{
+  "name": "Hoeen Dark",
+  "comment": "Apple's dark mode system colors on the dark glass of the MacTahoe theme",
+  "foreground-color": "#E5E5EA",
+  "background-color": "#1C1C1E",
+  "use-theme-colors": false,
+  "palette": [
+    "#3A3A3C",
+    "#FF453A",
+    "#32D74B",
+    "#FFD60A",
+    "#0A84FF",
+    "#BF5AF2",
+    "#64D2FF",
+    "#C7C7CC",
+    "#636366",
+    "#FF6961",
+    "#30DB5B",
+    "#FFD426",
+    "#409CFF",
+    "#DA8FFF",
+    "#70D7FF",
+    "#FFFFFF"
+  ]
+}

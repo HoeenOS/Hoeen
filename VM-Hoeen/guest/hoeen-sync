@@ -1,0 +1,46 @@
+#!/bin/bash
+# In the Hoeen VM: takes over the current state of the checkout (shared read-only at /mnt/hoeen) without building
+# the VM anew: our extensions, and the code of Clock, Calendar, Weather and Reminders. GNOME Shell loads extensions
+# at login: log out and back in afterwards; the apps load theirs when they start again.
+# GNOME Settings and the services come as packages: ./build.sh --packages on the host, then sudo pacman -Syu here.
+set -euo pipefail
+
+SRC=/mnt/hoeen
+ls "$SRC" > /dev/null 2>&1 || true
+[ -d "$SRC/Widgets-Hoeen" ] || { echo "The checkout isn't shared: start the VM with run.sh." >&2; exit 1; }
+
+EXT=/usr/share/gnome-shell/extensions
+for dir in Glass-Panel-Hoeen Widgets-Hoeen Vitals-Hoeen Lock-Screen-Hoeen AirShare-Hoeen/extension \
+           Dock-Hoeen Blur-Hoeen Coverflow-Hoeen Wobbly-Windows-Hoeen Magic-Lamp-Hoeen; do
+    [ -e "$SRC/$dir/metadata.json" ] || continue
+    uuid=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["uuid"])' "$SRC/$dir/metadata.json")
+    # anew, so nothing of an earlier version stays behind (the dock was another one before)
+    sudo rm -rf "${EXT:?}/${uuid:?}"
+    sudo mkdir -p "$EXT/$uuid"
+    sudo cp -rT "$SRC/$dir" "$EXT/$uuid"
+    sudo rm -rf "$EXT/$uuid/__pycache__" "$EXT/$uuid/install.sh"
+    [ -d "$EXT/$uuid/schemas" ] && sudo glib-compile-schemas "$EXT/$uuid/schemas"
+    echo "extension $uuid"
+    # one that is new since the VM was built: switched on
+    enabled=$(gsettings get org.gnome.shell enabled-extensions)
+    if [[ $enabled != *"'$uuid'"* ]]; then
+        gsettings set org.gnome.shell enabled-extensions "${enabled%]}, '$uuid']"
+        echo "  (switched on)"
+    fi
+done
+
+for app in clock calendar weather reminders; do
+    part=$(tr '[:lower:]' '[:upper:]' <<< "${app:0:1}")${app:1}-Hoeen
+    [ -d "/usr/share/hoeen-$app" ] || continue
+    sudo cp -rT "$SRC/$part/hoeen$app" "/usr/share/hoeen-$app/hoeen$app"
+    sudo find "/usr/share/hoeen-$app" -name __pycache__ -prune -exec rm -rf {} +
+    sudo install -m 755 "$SRC/$part/hoeen-$app" "/usr/bin/hoeen-$app"
+    for script in hoeen-calendar-events hoeen-reminders-service; do
+        [ -e "$SRC/$part/$script" ] && sudo install -m 755 "$SRC/$part/$script" "/usr/lib/hoeen-$app/$script"
+    done
+    sudo install -m 644 "$SRC/$part"/data/*.gschema.xml /usr/share/glib-2.0/schemas/
+    echo "app $app"
+done
+sudo glib-compile-schemas /usr/share/glib-2.0/schemas
+
+echo "Done. Log out and back in for the extensions; start the apps again for theirs."

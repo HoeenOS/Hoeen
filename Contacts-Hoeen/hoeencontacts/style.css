@@ -1,0 +1,10 @@
+/* Contacts Hoeen: on top of the MacTahoe theme (libadwaita): the card's name large, the letters over the list, the
+   round buttons under the name (mail, call, map) in the accent colour */
+
+.contacts-name { font-size: 24px; font-weight: 700; }
+.contacts-letter { font-weight: 700; font-size: 12px; opacity: 0.55; margin: 10px 12px 2px; }
+.contacts-section { font-weight: 700; font-size: 12px; opacity: 0.6; margin: 12px 12px 2px; }
+.contacts-list row { padding: 0 8px; }
+button.contacts-action { min-width: 40px; min-height: 40px; background-color: alpha(@accent_bg_color, 0.18);
+                         color: @accent_color; }
+button.contacts-action:hover { background-color: alpha(@accent_bg_color, 0.28); }

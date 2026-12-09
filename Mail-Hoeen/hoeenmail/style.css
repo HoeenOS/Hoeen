@@ -1,0 +1,18 @@
+/* Mail Hoeen: on top of the MacTahoe theme (libadwaita) */
+
+.mail-list > row { padding: 0; }
+.mail-row { padding: 8px 10px 8px 6px; }
+.mail-unread { min-width: 9px; min-height: 9px; border-radius: 9999px; background-color: @accent_bg_color; }
+.mail-sender { font-weight: 500; }
+.mail-sender.mail-bold { font-weight: 800; }
+.mail-subject { font-size: 0.95em; }
+.mail-preview { font-size: 0.88em; }
+.mail-flag { color: #ff9500; }
+.mail-header { padding: 16px 20px 12px; border-bottom: 1px solid alpha(currentColor, 0.1); }
+.mail-attachments { padding: 8px 16px; }
+.mail-attachment { padding: 4px 10px; border-radius: 9999px; }
+.mail-text { font-size: 1.02em; background-color: transparent; }
+.mail-web { background-color: white; }
+.mail-fields { padding: 12px 16px; }
+.mail-section { margin: 14px 12px 4px; font-size: 0.85em; opacity: 0.6; }
+.mail-compose { font-size: 1.02em; }

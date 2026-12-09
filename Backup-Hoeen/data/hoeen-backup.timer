@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup Hoeen: every hour, a backup when one is due and the backup disk is connected
+
+[Timer]
+OnCalendar=hourly
+OnStartupSec=10min
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+# Chess Hoeen: runs from this checkout or from where the package puts it (/usr/share/hoeen-chess)
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for path in (here, '/usr/share/hoeen-chess'):
+    if os.path.isdir(os.path.join(path, 'hoeenchess')):
+        sys.path.insert(0, path)
+        break
+
+from hoeenchess.main import main  # noqa: E402
+
+sys.exit(main(sys.argv))

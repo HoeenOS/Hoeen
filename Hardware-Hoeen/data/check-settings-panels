@@ -1,0 +1,7 @@
+#!/bin/sh
+# run by pacman after GNOME Settings was installed or updated
+if [ ! -e /usr/share/applications/gnome-fans-panel.desktop ]; then
+    echo "==> GNOME Settings was updated and is Arch's own again: no Vitals, Fans and RGB Lighting pages,"
+    echo "    Color and Keyboard on their own pages. Run build-settings.sh in your Hardware-Hoeen folder"
+    echo "    to bring the Hoeen Settings back."
+fi

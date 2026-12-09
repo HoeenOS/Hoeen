@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Widgets
+Comment=Widgets on the desktop (weather, clock, calendar, music, timer, Vitals) and the Dynamic Island in the top bar
+Exec=gnome-control-center widgets
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.Settings-widgets-symbolic
+Terminal=false
+Type=Application
+NoDisplay=true
+StartupNotify=true
+Categories=GNOME;GTK;Settings;DesktopSettings;X-GNOME-Settings-Panel;X-GNOME-PersonalizationSettings;
+OnlyShowIn=GNOME;
+# Translators: Search terms to find the Widgets panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+Keywords=Widget;Widgets;Desktop;Weather;Clock;Calendar;Music;Timer;Dynamic Island;Island;

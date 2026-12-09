@@ -1,0 +1,22 @@
+--- a/userspace/omdrop-discoverable
++++ b/userspace/omdrop-discoverable
+@@ -124,13 +124,17 @@
+ # ad-hoc cell can start there: the AX201 refuses every 5 GHz one (EINVAL on
+ # 149 under a GB regdomain, where 44 is "No IR" until it has an AP there), so
+ # exclusive_up tries them in this order.
++# Hoeen: channel 6 first. The AX200 starts a cell on 149 but never hears the
++# phone's data there (issue #1); on channel 6 it transferred. $CONF/channels
++# (frequencies in MHz, in order of preference) overrides it, to try others.
+ tx_channels() {  # PHY
+-  local ok c
++  local ok c order="2437 5220 5745"
++  [ -r "$CONF/channels" ] && order=$(head -1 "$CONF/channels")
+   ok=$(iw phy "$1" channels 2>/dev/null | awk '
+     /^[[:space:]]*\* [0-9]+ MHz/ { if (f && ok) print f; f = $2; ok = !/disabled/; next }
+     /No IR|Radar detection/ { ok = 0 }
+     END { if (f && ok) print f }')
+-  for c in 5220 5745 2437; do
++  for c in $order; do
+     grep -qx "$c" <<< "$ok" && echo "$c"
+   done
+ }

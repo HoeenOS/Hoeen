@@ -1,0 +1,12 @@
+[Unit]
+Description=Hoeen software update (updates of the system image, going back, added packages)
+# only on systems booted from an image (Hoeen OS on Fedora); elsewhere updates come with the package manager
+ConditionPathExists=/run/ostree-booted
+Wants=network-online.target
+After=network-online.target rpm-ostreed.service
+
+[Service]
+Type=dbus
+BusName=io.github.rettungsreifen.Updates
+ExecStart=/usr/lib/hardware-hoeen/hoeen-updated
+StateDirectory=hoeen-updated

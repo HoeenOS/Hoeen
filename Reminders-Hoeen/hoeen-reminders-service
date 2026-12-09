@@ -1,0 +1,172 @@
+#!/usr/bin/python3
+"""Reminders Hoeen's service: a notification when a reminder with a time is due (with Completed and Open; one missed
+while the computer slept still comes, up to 15 minutes late), and the reminders for Widgets Hoeen's Reminders
+widget. On the session bus as io.github.rettungsreifen.Reminders.Service, started at login or by D-Bus.
+
+  GetReminders(s list, i limit) -> s   JSON {title, color, count, items: [{uid, list, summary, dueText, overdue,
+                                       flagged, priority, color, ...}]} of a list: today, scheduled, all, flagged
+                                       or a task list's id
+  GetLists() -> s                      JSON [{id, name, color}] of the smart lists and the task lists
+  SetCompleted(s list, s uid, b done)  checks a reminder off (a repeating one moves on to its next date)
+  Changed                              something changed: ask again
+"""
+
+import json
+import os
+import signal
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for path in (here, '/usr/share/hoeen-reminders'):
+    if os.path.isdir(os.path.join(path, 'hoeenreminders')):
+        sys.path.insert(0, path)
+        break
+
+from gi.repository import Gio, GLib, GLibUnix  # noqa: E402
+
+from hoeenreminders import store as st  # noqa: E402
+
+NAME = 'io.github.rettungsreifen.Reminders.Service'
+PATH = '/io/github/rettungsreifen/Reminders/Service'
+INTERFACE = 'io.github.rettungsreifen.Reminders1'
+APP = 'io.github.rettungsreifen.Reminders'
+NOTIFICATIONS = 'org.freedesktop.Notifications'
+CHECK_SECONDS = 30
+LATE_SECONDS = 15 * 60
+XML = f'''
+<node>
+  <interface name="{INTERFACE}">
+    <method name="GetReminders">
+      <arg type="s" name="list" direction="in"/>
+      <arg type="i" name="limit" direction="in"/>
+      <arg type="s" name="reminders" direction="out"/>
+    </method>
+    <method name="GetLists">
+      <arg type="s" name="lists" direction="out"/>
+    </method>
+    <method name="SetCompleted">
+      <arg type="s" name="list" direction="in"/>
+      <arg type="s" name="uid" direction="in"/>
+      <arg type="b" name="done" direction="in"/>
+    </method>
+    <signal name="Changed"/>
+  </interface>
+</node>
+'''
+
+
+class Service:
+    def __init__(self, loop):
+        self.loop = loop
+        self.connection = None
+        self.store = st.Store(st.settings())
+        self.store.connect('changed', lambda *_: self.changed())
+        self.store.connect('lists-changed', lambda *_: self.changed())
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.shown = {}             # notification id -> (list, uid)
+        self.last = GLib.DateTime.new_now_local().to_unix() - 60
+        self.bus.signal_subscribe(NOTIFICATIONS, NOTIFICATIONS, 'ActionInvoked', '/org/freedesktop/Notifications',
+                                  None, Gio.DBusSignalFlags.NONE, self._action)
+        GLib.timeout_add_seconds(CHECK_SECONDS, self.check)
+        GLib.timeout_add_seconds(5, lambda: self.check() and GLib.SOURCE_REMOVE)
+
+    def changed(self):
+        if self.connection:
+            self.connection.emit_signal(None, PATH, INTERFACE, 'Changed', None)
+
+    # ---------- D-Bus ----------
+
+    def call(self, connection, sender, path, interface, method, params, invocation):
+        try:
+            if method == 'GetReminders':
+                which, limit = params.unpack()
+                reminders = self.store.in_list(which)
+                title, color = self.store.title(which)
+                result = {'title': title, 'color': color, 'count': len(reminders),
+                          'items': [r.as_json() for r in reminders[:max(0, limit)]]}
+                invocation.return_value(GLib.Variant('(s)', (json.dumps(result, ensure_ascii=False),)))
+            elif method == 'GetLists':
+                lists = [{'id': key, 'name': name, 'color': color, 'smart': True}
+                         for key, (name, color, _) in st.SMART.items() if key != 'completed']
+                lists += [{'id': l.uid, 'name': l.name, 'color': l.color, 'smart': False}
+                          for l in self.store.sorted_lists()]
+                invocation.return_value(GLib.Variant('(s)', (json.dumps(lists, ensure_ascii=False),)))
+            elif method == 'SetCompleted':
+                list_uid, uid, done = params.unpack()
+                reminder = self.store.find(list_uid, uid)
+                if reminder is None:
+                    invocation.return_dbus_error('org.freedesktop.DBus.Error.InvalidArgs', 'no such reminder')
+                    return
+                self.store.set_completed(reminder, done)
+                invocation.return_value(None)
+            else:
+                invocation.return_dbus_error('org.freedesktop.DBus.Error.UnknownMethod', method)
+        except GLib.Error as e:
+            invocation.return_gerror(e)
+
+    def acquired(self, connection, name):
+        self.connection = connection
+        info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
+        connection.register_object(PATH, info, self.call, None, None)
+
+    def lost(self, connection, name):
+        print(f'{NAME} is taken or the bus is gone', file=sys.stderr)
+        self.loop.quit()
+
+    # ---------- notifications ----------
+
+    def check(self):
+        now = GLib.DateTime.new_now_local().to_unix()
+        for reminder in self.store.reminders():
+            if reminder.completed or reminder.due is None or not reminder.has_time:
+                continue
+            due = reminder.due.to_unix()
+            if self.last < due <= now and now - due <= LATE_SECONDS:
+                self.notify(reminder)
+        self.last = now
+        return GLib.SOURCE_CONTINUE
+
+    def notify(self, reminder):
+        body = reminder.due_text() + (f'\n{reminder.notes}' if reminder.notes else '')
+        hints = {'desktop-entry': GLib.Variant('s', APP), 'urgency': GLib.Variant('y', 1)}
+        try:
+            result = self.bus.call_sync(NOTIFICATIONS, '/org/freedesktop/Notifications', NOTIFICATIONS, 'Notify',
+                                        GLib.Variant('(susssasa{sv}i)', ('Reminders', 0, 'gnome-todo', reminder.title,
+                                                                         body, ['complete', 'Completed',
+                                                                                'default', 'Open'], hints, 0)),
+                                        GLib.VariantType('(u)'), Gio.DBusCallFlags.NONE, 5000, None)
+            self.shown[result.unpack()[0]] = reminder.key
+        except GLib.Error as e:
+            print(f'reminder {reminder.title}: {e.message}', file=sys.stderr)
+
+    def _action(self, connection, sender, path, interface, signal_name, params):
+        notification, action = params.unpack()
+        key = self.shown.pop(notification, None)
+        if key is None:
+            return
+        if action == 'complete':
+            reminder = self.store.find(*key)
+            if reminder:
+                try:
+                    self.store.set_completed(reminder, True)
+                except GLib.Error as e:
+                    print(f'could not complete {reminder.title}: {e.message}', file=sys.stderr)
+        else:
+            info = Gio.DesktopAppInfo.new(APP + '.desktop')
+            program = info.get_executable() if info else os.path.join(here, 'hoeen-reminders')
+            try:
+                Gio.Subprocess.new([program, '--list', key[0]], Gio.SubprocessFlags.NONE)
+            except GLib.Error as e:
+                print(f'could not open Reminders: {e.message}', file=sys.stderr)
+
+
+def main():
+    loop = GLib.MainLoop()
+    service = Service(loop)
+    Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.NONE, service.acquired, None, service.lost)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *_: loop.quit() or GLib.SOURCE_REMOVE)
+    loop.run()
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hoeen's firewall zone for your own networks (chosen in the notification hoeen-network-profile shows): open as Fedora
+     Workstation's zone is, so file and media sharing, remote desktop and games on the network work -->
+<zone>
+  <short>Private Network</short>
+  <description>For your own networks (at home, at work): other computers on the network may connect to this one, for file and media sharing, remote desktop, games and Steam on the network, and Air Share.</description>
+  <service name="dhcpv6-client"/>
+  <service name="mdns"/>
+  <service name="ssh"/>
+  <service name="samba-client"/>
+  <service name="rdp"/>
+  <service name="hoeen-airshare"/>
+  <port protocol="udp" port="1025-65535"/>
+  <port protocol="tcp" port="1025-65535"/>
+  <forward/>
+</zone>

@@ -1,0 +1,230 @@
+#!/bin/bash
+# Installs the Hoeen desktop onto a whole disk. Run as root by the installer app (through pkexec), or by hand:
+#
+#     hoeen-install --config install.json      install as the file says (- : read from stdin)
+#     hoeen-install --disks                    the disks it can install onto, as JSON
+#
+# install.json: {"disk": "/dev/nvme0n1", "fullname": "…", "username": "…", "password": "…", "hostname": "…",
+#                "timezone": "Europe/Berlin", "locale": "de_DE.UTF-8", "keyboard": "de", "keyboard_variant": "",
+#                "console_keymap": "de-latin1"}
+#
+# The disk is erased: a GPT with a 1 GiB EFI system partition and the rest for the system (ext4), systemd-boot, Arch
+# Linux with hoeen-desktop (Arch's packages from its mirrors, Hoeen's from the repository on the install medium or the
+# web), the user as an administrator. Progress goes to stdout, a line each: "STEP <n> <of> <text>", other lines are
+# the log. Exit status 0 when the system is installed.
+set -euo pipefail
+
+CONF=/etc/hoeen-installer.conf          # HOEEN_REPO_URL: where installed systems get Hoeen's updates from
+LIVE_REPO=/opt/hoeen-repo               # the repository on the install medium
+TARGET=/mnt/hoeen-install
+STEPS=8
+
+step() { echo "STEP $1 $STEPS $2"; }
+fail() { echo "ERROR $*"; exit 1; }
+
+# the disks: whole disks that are not the install medium, not read-only, at least 20 GB
+list_disks() {
+    local medium=''
+    if [ -d /run/archiso/bootmnt ]; then
+        medium=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/archiso/bootmnt)" 2>/dev/null || true)
+    fi
+    lsblk -J -b -d -o NAME,PATH,SIZE,MODEL,TYPE,RO,RM,TRAN | python3 -c '
+import json, sys
+medium = sys.argv[1]
+disks = [d for d in json.load(sys.stdin)["blockdevices"]
+         if d["type"] == "disk" and not d["ro"] and d["name"] != medium and int(d["size"]) >= 20 * 10**9
+         and not d["name"].startswith(("zram", "loop", "sr"))]
+print(json.dumps(disks))' "$medium"
+}
+
+if [ "${1:-}" = --disks ]; then
+    list_disks
+    exit 0
+fi
+[ "${1:-}" = --config ] && [ -n "${2:-}" ] || { echo "usage: hoeen-install --config FILE|- | --disks" >&2; exit 2; }
+[ "$(id -u)" = 0 ] || fail "hoeen-install must run as root"
+CONFIG=$2
+# from stdin (the installer app: the password is in no file of the user's), kept only for root until the end
+STDIN_CONFIG=''
+if [ "$CONFIG" = - ]; then
+    STDIN_CONFIG=$(mktemp /run/hoeen-install.XXXXXX)
+    cat > "$STDIN_CONFIG"
+    CONFIG=$STDIN_CONFIG
+fi
+[ -r "$CONFIG" ] || fail "cannot read $CONFIG"
+cleanup() {
+    [ -n "$STDIN_CONFIG" ] && rm -f "$STDIN_CONFIG"
+    if mountpoint -q "$TARGET" 2>/dev/null; then
+        sync
+        umount -qR "$TARGET" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT
+
+# ---------- the settings ----------
+
+eval "$(python3 - "$CONFIG" <<'EOF'
+import json, re, shlex, sys
+c = json.load(open(sys.argv[1]))
+need = ["disk", "fullname", "username", "password", "hostname", "timezone", "locale", "keyboard"]
+for key in need:
+    if not str(c.get(key, "")).strip():
+        sys.exit(f"echo 'ERROR {key} is missing'; exit 1")
+if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", c["username"]):
+    sys.exit("echo 'ERROR the user name may have small letters, digits, - and _ only'; exit 1")
+if any(ch in c["fullname"] for ch in ":\n"):
+    sys.exit("echo 'ERROR the name may not have : in it'; exit 1")
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", c["hostname"]):
+    sys.exit("echo 'ERROR the computer name may have letters, digits and - only'; exit 1")
+for key in need + ["keyboard_variant", "console_keymap"]:
+    print(f"CFG_{key.upper()}={shlex.quote(str(c.get(key, '')))}")
+EOF
+)"
+[ -f "/usr/share/zoneinfo/$CFG_TIMEZONE" ] || fail "unknown time zone $CFG_TIMEZONE"
+grep -q "^${CFG_LOCALE//./\\.} " /usr/share/i18n/SUPPORTED || fail "unknown language $CFG_LOCALE"
+# a console keyboard the system has, else the US one
+if [ -z "$CFG_CONSOLE_KEYMAP" ] || [ -z "$(find /usr/share/kbd/keymaps -name "$CFG_CONSOLE_KEYMAP.map.gz" -print -quit)" ]; then
+    CFG_CONSOLE_KEYMAP=us
+fi
+HOEEN_REPO_URL=''
+[ -r "$CONF" ] && . "$CONF"
+
+# ---------- 1. checks ----------
+
+step 1 "Checking the computer"
+[ -d /sys/firmware/efi ] || fail "this computer did not start in UEFI mode, which Hoeen needs (switch off Legacy/CSM)"
+python3 -c 'import json, sys; sys.exit(0 if any(d["path"] == sys.argv[1] for d in json.loads(sys.argv[2])) else 1)' \
+    "$CFG_DISK" "$(list_disks)" || fail "$CFG_DISK cannot be installed onto"
+for host in geo.mirror.pkgbuild.com archlinux.org; do
+    if curl -sfI --max-time 10 "https://$host" > /dev/null; then online=1; break; fi
+done
+[ "${online:-}" = 1 ] || fail "no internet connection (Arch's packages are downloaded): connect in the top bar"
+[ -e "$LIVE_REPO/hoeen.db" ] || [ -n "$HOEEN_REPO_URL" ] || fail "Hoeen's package repository is missing"
+
+# ---------- 2. the disk ----------
+
+step 2 "Preparing $CFG_DISK"
+# nothing of it in use any more
+for part in $(lsblk -nlo PATH "$CFG_DISK" | tail -n +2); do
+    swapoff "$part" 2>/dev/null || true
+    umount -q "$part" 2>/dev/null || true
+done
+umount -qR "$TARGET" 2>/dev/null || true
+wipefs -aq "$CFG_DISK"
+sgdisk --zap-all "$CFG_DISK" > /dev/null
+sgdisk -n1:0:+1G -t1:ef00 -c1:EFI -n2:0:0 -t2:8304 -c2:Hoeen "$CFG_DISK" > /dev/null
+partprobe "$CFG_DISK" 2>/dev/null || true
+udevadm settle
+case "$CFG_DISK" in *[0-9]) p=p ;; *) p= ;; esac
+ESP=${CFG_DISK}${p}1
+ROOT=${CFG_DISK}${p}2
+for _ in $(seq 50); do [ -b "$ROOT" ] && break; sleep 0.1; done
+[ -b "$ROOT" ] || fail "the new partitions of $CFG_DISK did not show up"
+
+# ---------- 3. file systems ----------
+
+step 3 "Creating the file systems"
+mkfs.fat -F 32 -n EFI "$ESP" > /dev/null
+mkfs.ext4 -q -F -L Hoeen "$ROOT"
+mkdir -p "$TARGET"
+mount "$ROOT" "$TARGET"
+mount --mkdir -o fmask=0077,dmask=0077 "$ESP" "$TARGET/boot"
+
+# ---------- 4. the packages ----------
+
+step 4 "Installing Arch Linux and the Hoeen desktop (this takes a while)"
+packages=(base linux linux-firmware sof-firmware sudo nano man-db hoeen-desktop)
+case "$(grep -m1 '^vendor_id' /proc/cpuinfo)" in
+    *GenuineIntel*) packages+=(intel-ucode) ;;
+    *AuthenticAMD*) packages+=(amd-ucode) ;;
+esac
+gpus=$(lspci -nn | grep -Ei 'vga|3d|display' || true)
+grep -qi nvidia <<< "$gpus" && packages+=(nvidia-open nvidia-utils)
+grep -qiE 'amd|ati' <<< "$gpus" && packages+=(vulkan-radeon)
+grep -qi intel <<< "$gpus" && packages+=(vulkan-intel intel-media-driver)
+grep -qiE 'virtio|qxl|vmware|virtualbox|bochs' <<< "$gpus" && packages+=(spice-vdagent qemu-guest-agent)
+echo "packages: ${packages[*]}"
+pacstrap -K "$TARGET" "${packages[@]}" 2>&1
+
+# ---------- 5. the system ----------
+
+step 5 "Setting up the system"
+genfstab -U "$TARGET" >> "$TARGET/etc/fstab"
+ln -sf "/usr/share/zoneinfo/$CFG_TIMEZONE" "$TARGET/etc/localtime"
+sed -i "s/^#\\(${CFG_LOCALE//./\\.} \\)/\\1/" "$TARGET/etc/locale.gen"
+# English as well (some programs expect it)
+sed -i 's/^#\(en_US\.UTF-8 \)/\1/' "$TARGET/etc/locale.gen"
+echo "LANG=$CFG_LOCALE" > "$TARGET/etc/locale.conf"
+echo "KEYMAP=$CFG_CONSOLE_KEYMAP" > "$TARGET/etc/vconsole.conf"
+echo "$CFG_HOSTNAME" > "$TARGET/etc/hostname"
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$CFG_HOSTNAME" > "$TARGET/etc/hosts"
+# the keyboard for GNOME (it takes the system's for new users)
+install -Dm644 /dev/stdin "$TARGET/etc/X11/xorg.conf.d/00-keyboard.conf" <<EOF
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "$CFG_KEYBOARD"
+    Option "XkbVariant" "$CFG_KEYBOARD_VARIANT"
+EndSection
+EOF
+# the terminal greets with fastfetch (also after clear)
+printf '\nalias clear='"'"'clear && fastfetch'"'"'\nfastfetch\n' >> "$TARGET/etc/skel/.bashrc"
+# the Wi-Fi networks joined here, so the new system is online at once
+if compgen -G '/etc/NetworkManager/system-connections/*' > /dev/null; then
+    install -d -m 700 "$TARGET/etc/NetworkManager/system-connections"
+    cp -a /etc/NetworkManager/system-connections/. "$TARGET/etc/NetworkManager/system-connections/"
+fi
+# Hoeen's repository, before Arch's: its GNOME Settings is the one taken, and Hoeen's updates come from it
+if [ -n "$HOEEN_REPO_URL" ]; then
+    server=$HOEEN_REPO_URL
+else
+    # no repository on the web yet: the one from the install medium, so the system keeps Hoeen's packages
+    install -d "$TARGET/var/lib/hoeen/repo"
+    cp -a "$LIVE_REPO"/. "$TARGET/var/lib/hoeen/repo/"
+    server=file:///var/lib/hoeen/repo
+fi
+sed -i "0,/^\\[core\\]/s||[hoeen]\\nSigLevel = Required\\nServer = ${server//\//\\/}\\n\\n[core]|" "$TARGET/etc/pacman.conf"
+
+arch-chroot "$TARGET" locale-gen > /dev/null
+# (the name as an argument: nothing in it is taken for a command)
+arch-chroot "$TARGET" useradd -m -G wheel -s /bin/bash -c "$CFG_FULLNAME" "$CFG_USERNAME"
+echo '%wheel ALL=(ALL:ALL) ALL' > "$TARGET/etc/sudoers.d/10-wheel"
+chmod 440 "$TARGET/etc/sudoers.d/10-wheel"
+arch-chroot "$TARGET" passwd -l root > /dev/null
+arch-chroot "$TARGET" systemctl enable gdm NetworkManager bluetooth cups.socket systemd-timesyncd fstrim.timer \
+    > /dev/null 2>&1
+# the password, not on a command line
+printf '%s:%s\n' "$CFG_USERNAME" "$CFG_PASSWORD" | arch-chroot "$TARGET" chpasswd
+
+# ---------- 6. starting ----------
+
+step 6 "Installing the boot loader"
+arch-chroot "$TARGET" bootctl install --no-variables > /dev/null 2>&1 || arch-chroot "$TARGET" bootctl install 2>&1
+root_uuid=$(blkid -s UUID -o value "$ROOT")
+ucode=''
+for image in intel-ucode.img amd-ucode.img; do
+    [ -e "$TARGET/boot/$image" ] && ucode+="initrd /$image"$'\n'
+done
+printf 'default hoeen.conf\ntimeout 3\nconsole-mode auto\neditor no\n' > "$TARGET/boot/loader/loader.conf"
+for kind in '' -fallback; do
+    {
+        echo "title Hoeen${kind:+ (fallback)}"
+        echo "linux /vmlinuz-linux"
+        printf '%s' "$ucode"
+        echo "initrd /initramfs-linux$kind.img"
+        echo "options root=UUID=$root_uuid rw quiet"
+    } > "$TARGET/boot/loader/entries/hoeen$kind.conf"
+done
+# the boot loader stays current when systemd updates
+arch-chroot "$TARGET" systemctl enable systemd-boot-update.service > /dev/null 2>&1 || true
+
+# ---------- 7. the start image ----------
+
+step 7 "Making the start image"
+arch-chroot "$TARGET" mkinitcpio -P 2>&1 | grep -E '^==> (Building|Image generation)' || true
+
+# ---------- 8. done ----------
+
+step 8 "Finishing"
+cleanup
+echo "DONE"

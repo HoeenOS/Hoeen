@@ -1,0 +1,12 @@
+[Unit]
+Description=Hoeen's look in this user's apps (MacTahoe for libadwaita and Firefox)
+Before=graphical-session-pre.target
+
+[Service]
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+Type=oneshot
+ExecStart=/usr/lib/hoeen-look/hoeen-look-setup
+
+[Install]
+WantedBy=graphical-session-pre.target

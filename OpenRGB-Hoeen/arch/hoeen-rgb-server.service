@@ -1,0 +1,15 @@
+[Unit]
+Description=Hoeen RGB server (OpenRGB's SDK server, for the RGB Lighting page of GNOME Settings)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+# OpenRGB without its window: only the server, local only, with OpenRGB's settings and profiles (~/.config/OpenRGB)
+ExecStart=/usr/lib/hoeen-rgb/hoeen-rgb-server --server --server-host 127.0.0.1 --noautoconnect
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

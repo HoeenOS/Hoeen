@@ -1,0 +1,483 @@
+#!/usr/bin/python3
+"""Hoeen's boot menu (reFind-Hoeen made into a GRUB theme: /usr/share/hoeen-grub-theme in the image, made by
+reFind-Hoeen/hoeen/make-grub-theme.py), put where GRUB finds it, and what GRUB shows:
+
+- Hoeen alone on the computer: only its logo while GRUB starts it, no menu (a key in that second shows it: the older
+  version of the system is there, ostree's rollback). It is GRUB's menu for a second, a black box over the entries
+  that GRUB hides when a key stops the countdown (theme-logo.txt): Fedora's signed GRUB draws pictures only there
+- other systems too (Windows, other Linux systems; found on the computer's EFI system partitions): the menu with
+  each system's icon from the rEFInd theme, for five seconds; the other systems are started by their own boot loader
+  (GRUB hands over to it: with Secure Boot, the ones signed for it start, as from the firmware's boot menu)
+
+    hoeen-grub-theme          at every start (hoeen-grub-theme.service): writes only what changed
+
+Where: /boot/grub2/themes/hoeen (the theme and the icons of the systems found), /boot/grub2/console.cfg (switches the
+graphics and the theme on; bootc's GRUB configuration reads it "for console settings" before anything else),
+/boot/grub2/hoeen.cfg (the menu's style and the other systems' entries; read through
+/usr/lib/bootupd/grub2-static/configs.d/12_hoeen.cfg, right after Hoeen's own entries; a system installed before that
+file was in the image has it in custom.cfg instead, read at the end). A console.cfg or custom.cfg of someone else's
+(without the line "# hoeen-grub-theme") is left alone. With other systems, Hoeen's boot entries (ostree's) get the
+class "hoeen" (grub_class: ostree gives them none, GRUB picks an entry's icon by its class); ostree keeps it in the
+entries it writes for updates (it takes the new one's from the one before).
+
+/boot is mounted read-only: in a mount namespace of its own the mount is made writable for this, as ostree does when
+it finalizes an update; the EFI partitions (and, to name another Linux system, its root partition) are mounted there
+read-only, never seen by the rest of the system. Nothing of it can keep the computer from starting: GRUB shows its
+plain menu when a file of the theme is missing or wrong."""
+
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+SRC = '/usr/share/hoeen-grub-theme'
+GRUB = '/boot/grub2'
+THEME = f'{GRUB}/themes/hoeen'
+ENTRIES = '/boot/loader/entries'
+MARKER = '# hoeen-grub-theme'
+HOOK = '### BEGIN 12_hoeen.cfg ###'
+ESP_TYPES = {'c12a7328-f81f-11d2-ba4b-00a0c93ec93b', '0xef'}
+SECONDS_WITH_SYSTEMS = 5
+CLASS = 'hoeen'
+
+# the loaders a Linux system puts into its folder on an EFI partition, the first one found is started (shim first:
+# signed by Microsoft, it starts with Secure Boot)
+LOADERS = ('shimx64.efi', 'grubx64.efi', 'systemd-bootx64.efi')
+# a folder of the EFI partition → the system and its icon, when its own name can't be read
+FOLDERS = {
+    'ubuntu': ('ubuntu', 'Ubuntu'), 'debian': ('debian', 'Debian'), 'fedora': ('fedora', 'Fedora Linux'),
+    'opensuse': ('opensuse', 'openSUSE'), 'arch': ('arch', 'Arch Linux'), 'manjaro': ('manjaro', 'Manjaro'),
+    'endeavouros': ('endeavouros', 'EndeavourOS'), 'cachyos': ('cachyos', 'CachyOS'), 'pop': ('pop', 'Pop!_OS'),
+    'neon': ('neon', 'KDE neon'), 'kali': ('kali', 'Kali Linux'), 'centos': ('cent', 'CentOS'),
+    'redhat': ('redhat', 'Red Hat Enterprise Linux'), 'nixos': ('nixos', 'NixOS'), 'gentoo': ('gentoo', 'Gentoo'),
+    'zorin': ('zorin', 'Zorin OS'), 'elementary': ('elementary', 'elementary OS'), 'nobara': ('nobara', 'Nobara'),
+    'mageia': ('mageia', 'Mageia'), 'deepin': ('deepin', 'deepin'), 'void': ('void', 'Void Linux'),
+    'grub': ('linux', 'Linux'), 'grub2': ('linux', 'Linux'), 'linux': ('linux', 'Linux'),
+}
+# where a GRUB finds its system: in the grub.cfg beside it (Ubuntu's, Debian's, Fedora's), or in the config grub-install
+# builds into grubx64.efi itself (Arch's)
+ROOT_UUID = rb'(?:search\.fs_uuid|--fs-uuid)\s+(?:--set(?:=\S+)?\s+)?([0-9A-Fa-f-]{9,36})'
+# os-release IDs whose icon has another name
+ALIASES = {'opensuse-tumbleweed': 'opensuse', 'opensuse-leap': 'opensuse', 'opensuse-slowroll': 'opensuse',
+           'opensuse-microos': 'opensuse', 'sles': 'suse', 'rhel': 'redhat', 'centos': 'cent', 'linuxmint': 'linuxmint',
+           'mx': 'mx', 'endeavouros': 'endeavouros', 'pop': 'pop', 'neon': 'neon'}
+# how another Linux system's root partition is mounted to read its name: read-only, without replaying its journal
+READ_ONLY = {'ext4': 'ro,noload', 'ext3': 'ro,noload', 'ext2': 'ro', 'btrfs': 'ro,rescue=nologreplay',
+             'xfs': 'ro,norecovery'}
+
+
+def log(*args):
+    print(*args, flush=True)
+
+
+def run(*args):
+    return subprocess.run(args, capture_output=True, text=True).stdout
+
+
+def read(path):
+    try:
+        with open(path, 'rb') as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+# ---------- writing into /boot ----------
+
+_writable = False
+
+
+def writable():
+    """/boot writable, in this process's mount namespace only"""
+    global _writable
+    if not _writable:
+        if subprocess.run(['mountpoint', '-q', '/boot']).returncode == 0:
+            subprocess.run(['mount', '-o', 'remount,bind,rw', '/boot'], check=True)
+        _writable = True
+
+
+def write(path, data):
+    """writes the file when its content differs, all at once (a new file renamed over the old one)"""
+    if read(path) == data:
+        return False
+    writable()
+    new = f'{path}.hoeen-new'
+    with open(new, 'wb') as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(new, path)
+    return True
+
+
+def remove(path):
+    if os.path.lexists(path):
+        writable()
+        os.unlink(path)
+
+
+def ours(path):
+    """a file of this script's, or none yet"""
+    data = read(path)
+    return data is None or MARKER.encode() in data.splitlines()
+
+
+# ---------- the other systems ----------
+
+def find(directory, *names):
+    """a path below directory, each name matched without regard to case (FAT doesn't tell them apart)"""
+    path = directory
+    for name in names:
+        try:
+            match = next((entry for entry in os.listdir(path) if entry.lower() == name.lower()), None)
+        except OSError:
+            return None
+        if match is None:
+            return None
+        path = os.path.join(path, match)
+    return path
+
+
+class Mounts:
+    """partitions mounted read-only for a look, or the place they're mounted already"""
+
+    def __init__(self):
+        self.places = []
+
+    def mount(self, device, fstype, options, mountpoints):
+        for place in mountpoints:
+            if place and os.path.isdir(place):
+                return place
+        place = tempfile.mkdtemp(prefix='hoeen-grub-', dir='/run')
+        self.places.append(place)
+        if subprocess.run(['mount', '-t', fstype, '-o', f'{options},nosuid,nodev,noexec', device, place],
+                          capture_output=True).returncode != 0:
+            return None
+        return place
+
+    def close(self):
+        for place in reversed(self.places):
+            subprocess.run(['umount', place], capture_output=True)
+            try:
+                os.rmdir(place)
+            except OSError:
+                pass
+
+
+def devices():
+    data = json.loads(run('lsblk', '-J', '-p', '-o', 'PATH,TYPE,FSTYPE,UUID,PARTUUID,PARTTYPE,MOUNTPOINTS') or '{}')
+    flat = []
+
+    def walk(items):
+        for item in items:
+            flat.append(item)
+            walk(item.get('children') or [])
+    walk(data.get('blockdevices') or [])
+    return flat
+
+
+def disks_of(path):
+    """the disks the file system at path lies on (through LUKS, LVM, RAID)"""
+    source = run('findmnt', '-nvo', 'SOURCE', '--target', path).strip()
+    if not source.startswith('/dev/'):
+        return set()
+    lines = run('lsblk', '-nslpo', 'PATH,TYPE', source).split()
+    return {lines[i] for i in range(0, len(lines) - 1, 2) if lines[i + 1] == 'disk'}
+
+
+def disk_of(device):
+    lines = run('lsblk', '-nslpo', 'PATH,TYPE', device).split()
+    return next((lines[i] for i in range(0, len(lines) - 1, 2) if lines[i + 1] == 'disk'), None)
+
+
+def booted_from():
+    """(partition UUID, folder) of the loader the firmware started this time, if it says"""
+    out = run('efibootmgr', '-v')
+    current = re.search(r'^BootCurrent:\s*([0-9A-Fa-f]{4})', out, re.M)
+    if not current:
+        return None
+    line = re.search(rf'^Boot{current.group(1)}\*?\s.*$', out, re.M)
+    path = line and re.search(r'HD\(\d+,GPT,([0-9A-Fa-f-]{36}),[^)]*\)/(?:File\()?\\EFI\\([^\\)]+)\\', line.group(0))
+    return (path.group(1).lower(), path.group(2).lower()) if path else None
+
+
+def icon_for(ids):
+    for name in ids:
+        name = ALIASES.get(name, name)
+        if name and os.path.exists(f'{SRC}/os/{name}.png'):
+            return name
+    return 'linux'
+
+
+def os_release(root):
+    """ID, ID_LIKE and NAME of the Linux system on the root file system at root (or one of its btrfs subvolumes)"""
+    candidates = []
+    for prefix in ('', '@', '@rootfs', 'root', '@root', 'rootfs'):
+        candidates += [os.path.join(root, prefix, 'etc/os-release'), os.path.join(root, prefix, 'usr/lib/os-release')]
+    candidates += glob.glob(os.path.join(root, 'ostree/deploy/*/deploy/*/usr/lib/os-release'))
+    top = os.path.realpath(root) + os.sep
+    for path in candidates:
+        if not os.path.realpath(path).startswith(top):
+            continue          # a link to /usr/lib/os-release would be this system's
+        try:
+            text = open(path, errors='replace').read()
+        except OSError:
+            continue
+        values = dict(re.findall(r'^([A-Z_]+)=["\']?(.*?)["\']?\s*$', text, re.M))
+        if values.get('ID'):
+            return values
+    return None
+
+
+def root_uuid(folder_path, loader):
+    """the file system UUID a GRUB in folder_path looks for its system on, if it says"""
+    config = find(folder_path, 'grub.cfg')
+    uuid = re.search(ROOT_UUID, read(config) or b'') if config else None
+    if not uuid and os.path.basename(loader).lower() == 'grubx64.efi':
+        uuid = re.search(ROOT_UUID, read(loader) or b'')
+    return uuid.group(1).decode().lower() if uuid else None
+
+
+def linux_name(folder_path, loader, by_uuid, mounts):
+    """the name and icon of the Linux system whose loader lies in folder_path: from its os-release when its GRUB
+    says where its root is, else from the folder's name"""
+    folder = os.path.basename(folder_path).lower()
+    icon, name = FOLDERS.get(folder, (icon_for([folder]), os.path.basename(folder_path)))
+    uuid = root_uuid(folder_path, loader)
+    device = by_uuid.get(uuid) if uuid else None
+    if device and device.get('fstype') in READ_ONLY:
+        root = mounts.mount(device['path'], device['fstype'], READ_ONLY[device['fstype']], device.get('mountpoints') or [])
+        values = os_release(root) if root else None
+        if values:
+            ids = [values['ID']] + values.get('ID_LIKE', '').split()
+            return icon_for(ids), values.get('NAME') or name
+    return icon, name
+
+
+def systemd_boot_name(esp):
+    """systemd-boot's entries name the system (Arch Linux, Pop!_OS, …)"""
+    entries = find(esp, 'loader', 'entries')
+    for path in sorted(glob.glob(os.path.join(entries, '*.conf'))) if entries else []:
+        title = re.search(r'^title\s+(.+)$', (read(path) or b'').decode(errors='replace'), re.M)
+        if title:
+            name = re.sub(r'\s*\(.*\)\s*$', '', title.group(1)).strip()
+            words = re.findall(r'[a-z]+', name.lower())
+            return icon_for([''.join(words)] + words), name
+    return 'linux', 'Linux'
+
+
+def other_systems():
+    """[(icon, name, file system UUID of the EFI partition, loader path)] of the systems besides Hoeen"""
+    found = []
+    all_devices = devices()
+    by_uuid = {d['uuid'].lower(): d for d in all_devices if d.get('uuid')}
+    mine_disks = disks_of('/boot')
+    booted = booted_from()
+    mounts = Mounts()
+    try:
+        for esp in all_devices:
+            if (esp.get('parttype') or '').lower() not in ESP_TYPES or esp.get('fstype') != 'vfat' or not esp.get('uuid'):
+                continue
+            # Hoeen's own loader (bootupd puts it into EFI/fedora): on the partitions of Hoeen's disk and on the one
+            # the firmware started this time, its folder is no other system
+            skip = {'boot'}
+            if disk_of(esp['path']) in mine_disks:
+                skip.add('fedora')
+            if booted and (esp.get('partuuid') or '').lower() == booted[0]:
+                skip |= {'fedora', booted[1]}
+            place = mounts.mount(esp['path'], 'vfat', 'ro,umask=0077', esp.get('mountpoints') or [])
+            efi = find(place, 'EFI') if place else None
+            if not efi:
+                continue
+            for folder in sorted(os.listdir(efi), key=str.lower):
+                path = os.path.join(efi, folder)
+                if folder.lower() in skip or not os.path.isdir(path):
+                    continue
+                if folder.lower() == 'microsoft':
+                    loader = find(path, 'Boot', 'bootmgfw.efi')
+                    if loader:
+                        found.append(('windows', 'Windows', esp['uuid'], loader[len(place):]))
+                    continue
+                loader = next((p for p in (find(path, name) for name in LOADERS) if p), None)
+                if not loader:
+                    continue          # a firmware maker's tools, a boot manager's data
+                if os.path.basename(loader).lower().startswith('systemd-boot'):
+                    icon, name = systemd_boot_name(place)
+                else:
+                    icon, name = linux_name(path, loader, by_uuid, mounts)
+                found.append((icon, name, esp['uuid'], loader[len(place):]))
+    finally:
+        mounts.close()
+    # two of the same name: numbered
+    names = [name for _, name, _, _ in found]
+    numbered = []
+    for i, (icon, name, uuid, loader) in enumerate(found):
+        if names.count(name) > 1:
+            name = f'{name} ({names[:i + 1].count(name)})'
+        numbered.append((icon, name, uuid, loader))
+    return numbered
+
+
+# ---------- what GRUB reads ----------
+
+CONSOLE = f'''{MARKER}
+# Hoeen's boot menu in reFind-Hoeen's look (written by hoeen-grub-theme.service; without the line above, the service
+# leaves this file to you). What GRUB shows, and the other systems on the computer, are in hoeen.cfg.
+set hoeen_menu_once="$menu_show_once_timeout"
+set hoeen_theme=$prefix/themes/hoeen
+if [ -f $hoeen_theme/theme.txt ]; then
+  insmod all_video
+  insmod gfxterm
+  insmod gfxmenu
+  insmod png
+  set gfxmode=1920x1080,1600x900,1280x800,auto
+  if terminal_output gfxterm; then
+    loadfont $hoeen_theme/hoeen-24.pf2
+    loadfont $hoeen_theme/hoeen-16.pf2
+    set theme=$hoeen_theme/theme.txt
+    export theme
+    set hoeen_graphics=y
+  fi
+fi
+'''
+
+
+def grub_text(text):
+    """a name inside GRUB's single quotes (which can't hold one)"""
+    return ''.join(c for c in text if c.isprintable()).replace("'", '’')
+
+
+def menu(systems):
+    lines = [MARKER,
+             "# Hoeen's boot menu: what GRUB shows (written by hoeen-grub-theme.service at every start; without the line",
+             '# above, the service leaves this file to you)']
+    if not systems:
+        lines += ['# Hoeen alone on the computer: its logo while GRUB starts it, for a second (a key shows the menu)',
+                  'if [ -z "$hoeen_menu_once" ]; then',
+                  '  set timeout_style=menu',
+                  '  set timeout=1',
+                  '  if [ "$hoeen_graphics" = y ]; then',
+                  '    set theme=$hoeen_theme/theme-logo.txt',
+                  '    export theme',
+                  '  fi',
+                  'fi']
+    else:
+        lines += [f'# other systems on the computer: the menu, an icon for each, {SECONDS_WITH_SYSTEMS} seconds',
+                  'if [ -z "$hoeen_menu_once" ]; then',
+                  '  set timeout_style=menu',
+                  f'  set timeout={SECONDS_WITH_SYSTEMS}',
+                  'fi',
+                  'if [ "$hoeen_graphics" = y ]; then',
+                  '  set theme=$hoeen_theme/theme-systems.txt',
+                  '  export theme',
+                  'fi']
+        for i, (icon, name, uuid, loader) in enumerate(systems):
+            lines += [f"menuentry '{grub_text(name)}' --class {icon} --class os --id hoeen-system-{i} {{",
+                      '  insmod part_gpt',
+                      '  insmod part_msdos',
+                      '  insmod fat',
+                      '  insmod chain',
+                      f'  search --no-floppy --fs-uuid --set=root {uuid}',
+                      f"  chainloader '{grub_text(loader)}'",
+                      '}']
+    return ('\n'.join(lines) + '\n').encode()
+
+
+def wanted_theme(systems):
+    """{path in the theme folder: content}: the theme as the image has it, the icons of the systems on the computer"""
+    files = {}
+    for directory, folders, names in os.walk(SRC):
+        rel = os.path.relpath(directory, SRC)
+        if rel == 'os':
+            folders[:] = []
+            continue
+        for name in names:
+            files[os.path.normpath(os.path.join(rel, name))] = read(os.path.join(directory, name))
+    if systems:
+        for icon in {CLASS} | {icon for icon, _, _, _ in systems}:
+            data = read(f'{SRC}/os/{icon}.png')
+            if data is not None:
+                files[f'icons/{icon}.png'] = data
+    return files
+
+
+def theme_now():
+    files = {}
+    for directory, _, names in os.walk(THEME):
+        for name in names:
+            path = os.path.join(directory, name)
+            files[os.path.relpath(path, THEME)] = read(path)
+    return files
+
+
+def put_theme(files):
+    if theme_now() == files:
+        return False
+    writable()
+    new = f'{GRUB}/themes/.hoeen.new'
+    shutil.rmtree(new, ignore_errors=True)
+    for rel, data in files.items():
+        os.makedirs(os.path.dirname(os.path.join(new, rel)), exist_ok=True)
+        with open(os.path.join(new, rel), 'wb') as f:
+            f.write(data)
+    shutil.rmtree(THEME, ignore_errors=True)
+    os.rename(new, THEME)
+    return True
+
+
+def classes():
+    """Hoeen's boot entries (ostree's: options with ostree=) with the class whose icon GRUB shows for them"""
+    changed = 0
+    for path in sorted(glob.glob(f'{ENTRIES}/*.conf')):
+        text = (read(path) or b'').decode()
+        if not re.search(r'^options\s.*\bostree=', text, re.M) or re.search(r'^grub_class\s', text, re.M):
+            continue
+        write(path, (text.rstrip('\n') + f'\ngrub_class {CLASS}\n').encode())
+        changed += 1
+    return changed
+
+
+def private_mounts():
+    os.unshare(os.CLONE_NEWNS)
+    subprocess.run(['mount', '--make-rprivate', '/'], check=True)
+
+
+def start():
+    if not os.path.isfile(f'{SRC}/theme.txt') or not os.path.isfile(f'{GRUB}/grub.cfg'):
+        return
+    private_mounts()
+    try:
+        systems = other_systems()
+    except Exception as error:      # noqa: BLE001 — what GRUB shows stays as it was
+        log(f"Couldn't look for other systems ({error}); the boot menu stays as it was")
+        return
+    changed = put_theme(wanted_theme(systems))
+    if ours(f'{GRUB}/console.cfg'):
+        changed |= write(f'{GRUB}/console.cfg', CONSOLE.encode())
+    hooked = HOOK.encode() in (read(f'{GRUB}/grub.cfg') or b'')
+    target = f'{GRUB}/hoeen.cfg' if hooked else f'{GRUB}/custom.cfg'
+    if ours(target):
+        changed |= write(target, menu(systems))
+    else:
+        log(f'{target} is not ours: GRUB shows its menu as before')
+    if hooked and read(f'{GRUB}/custom.cfg') is not None and ours(f'{GRUB}/custom.cfg'):
+        remove(f'{GRUB}/custom.cfg')     # written before 12_hoeen.cfg was there
+        changed = True
+    if systems:
+        changed |= bool(classes())
+        log('Other systems: ' + ', '.join(f'{name} ({icon}, {loader})' for icon, name, _, loader in systems))
+    else:
+        log('Hoeen alone: GRUB shows its logo')
+    if changed:
+        subprocess.run(['sync', '-f', GRUB])
+        log(f"Hoeen's boot menu is in {GRUB} (themes/hoeen, console.cfg, the menu)")
+
+
+if __name__ == '__main__':
+    if sys.argv[1:]:
+        sys.exit(__doc__)
+    start()

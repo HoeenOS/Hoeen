@@ -1,0 +1,7 @@
+# The first start's setup (GDM's user gnome-initial-setup-N) with Hoeen's settings: Fedora's profile for it
+# (/usr/share/dconf/profile/gnome-initial-setup) and below it Hoeen's database; above both the setup's own
+# (hoeen-setup: the blurred wallpaper behind the setup's glass window, like the login screen's)
+user-db:user
+system-db:hoeen-setup
+file-db:/usr/share/gnome-initial-setup/initial-setup-dconf-defaults
+system-db:hoeen

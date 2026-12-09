@@ -1,0 +1,171 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcVitalsPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.ViewStack stack {
+      Adw.ViewStackPage {
+        name: "missing";
+
+        child: Adw.StatusPage {
+          icon-name: "org.gnome.Settings-vitals-symbolic";
+          title: _("Vitals Hoeen Is Not Installed");
+          description: _("These are the settings of the Vitals Hoeen extension, which shows sensors in the top bar.");
+        };
+      }
+
+      Adw.ViewStackPage {
+        name: "settings";
+
+        child: Adw.PreferencesPage {
+          description: _("The sensors in the top bar and its menu. Which of them the top bar shows is chosen in the menu: click a sensor there to pin it.");
+
+          Adw.PreferencesGroup sensors_group {
+            title: _("Sensors");
+            description: _("A group that is off is not read; its sensors leave the top bar until it is on again.");
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Top Bar");
+
+            Adw.SwitchRow show_in_panel_row {
+              title: _("_Show in the Top Bar");
+              subtitle: _("Off, Vitals still measures for its widgets");
+              use-underline: true;
+            }
+
+            Adw.ComboRow position_row {
+              title: _("_Position");
+              use-underline: true;
+
+              model: StringList {
+                strings [
+                  _("Left"),
+                  _("Center"),
+                  _("Right"),
+                  _("Far Left"),
+                  _("Far Right"),
+                ]
+              };
+            }
+
+            Adw.SwitchRow menu_centered_row {
+              title: _("Menu Always _Centered");
+              use-underline: true;
+            }
+
+            Adw.SwitchRow fixed_widths_row {
+              title: _("_Fixed Widths");
+              subtitle: _("The readings keep their width, so the top bar does not jump as they change");
+              use-underline: true;
+            }
+
+            Adw.SwitchRow hide_icons_row {
+              title: _("Hide _Icons");
+              use-underline: true;
+            }
+
+            Adw.ComboRow icon_style_row {
+              title: _("Icon _Style");
+              use-underline: true;
+
+              model: StringList {
+                strings [
+                  _("Original"),
+                  _("GNOME"),
+                ]
+              };
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Readings");
+
+            Adw.SpinRow update_time_row {
+              title: _("_Update Interval");
+              subtitle: _("Seconds between two readings");
+              use-underline: true;
+
+              adjustment: Adjustment {
+                lower: 1;
+                upper: 60;
+                step-increment: 1;
+                page-increment: 5;
+              };
+            }
+
+            Adw.ComboRow unit_row {
+              title: _("_Temperature Unit");
+              use-underline: true;
+
+              model: StringList {
+                strings [
+                  _("Celsius (°C)"),
+                  _("Fahrenheit (°F)"),
+                ]
+              };
+            }
+
+            Adw.SwitchRow precision_row {
+              title: _("Higher _Precision");
+              subtitle: _("One more decimal place");
+              use-underline: true;
+            }
+
+            Adw.SwitchRow alphabetize_row {
+              title: _("Sort _Alphabetically");
+              use-underline: true;
+            }
+
+            Adw.SwitchRow hide_zeros_row {
+              title: _("Hide _Zero Values");
+              use-underline: true;
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Gaming Overlay");
+            description: _("While a game is in front, a glass card in its top left corner shows the frame rate, the graphics card, the processor and the memory. Games started from Steam or Lutris are recognized. The frame rate counts the frames that reach the screen, so it is at most the monitor's refresh rate.");
+
+            Adw.SwitchRow game_overlay_row {
+              title: _("Show in _Games");
+              use-underline: true;
+            }
+
+            Adw.SwitchRow game_overlay_fullscreen_row {
+              title: _("Also over Other _Full Screen Apps");
+              subtitle: _("For games started some other way; videos in full screen get it too");
+              use-underline: true;
+              sensitive: bind game_overlay_row.active;
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Games");
+
+            Adw.SwitchRow game_quit_on_close_row {
+              title: _("_Quit Games Completely When Closed");
+              subtitle: _("Some games keep running in the background after their window was closed. This ends the processes of a game from Steam or Lutris 20 seconds after its last window closed.");
+              use-underline: true;
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("System Monitor");
+            description: _("Started by the system monitor button in the menu");
+
+            Adw.EntryRow monitor_cmd_row {
+              title: _("_Command");
+              use-underline: true;
+              show-apply-button: true;
+              apply => $monitor_cmd_apply_cb() swapped;
+            }
+          }
+        };
+      }
+    };
+  };
+}

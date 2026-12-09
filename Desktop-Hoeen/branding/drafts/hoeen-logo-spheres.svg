@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hoeen, a draft: two grey spheres, each with two smaller spheres inside it, joined by a bar from the top left to
+     the bottom right; in 3D, matte, light from the top left -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <!-- a sphere's shading: bright where the light hits it, dark at its rim -->
+    <radialGradient id="outer" cx="0.5" cy="0.5" r="0.5" fx="0.38" fy="0.34">
+      <stop offset="0" stop-color="#d4d7dc"/>
+      <stop offset="0.5" stop-color="#a9adb4"/>
+      <stop offset="1" stop-color="#6a6e76"/>
+    </radialGradient>
+    <radialGradient id="middle" cx="0.5" cy="0.5" r="0.5" fx="0.38" fy="0.34">
+      <stop offset="0" stop-color="#c3c7cd"/>
+      <stop offset="0.55" stop-color="#959aa2"/>
+      <stop offset="1" stop-color="#5c6068"/>
+    </radialGradient>
+    <radialGradient id="inner" cx="0.5" cy="0.5" r="0.5" fx="0.38" fy="0.34">
+      <stop offset="0" stop-color="#dcdfe3"/>
+      <stop offset="0.55" stop-color="#b0b4ba"/>
+      <stop offset="1" stop-color="#767a82"/>
+    </radialGradient>
+    <!-- the shadow a sphere casts on the one around it: under it, to the bottom right -->
+    <radialGradient id="cast" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.75" stop-color="#000000" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- light thrown back from below onto the rim -->
+    <radialGradient id="bounce" cx="0.5" cy="0.5" r="0.5" fx="0.72" fy="0.78">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.8" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.95" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <!-- the bar: a cylinder, light along its middle -->
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5e626a"/>
+      <stop offset="0.35" stop-color="#b3b7bd"/>
+      <stop offset="0.55" stop-color="#c7cad0"/>
+      <stop offset="0.8" stop-color="#8a8f97"/>
+      <stop offset="1" stop-color="#55595f"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+      <feOffset dx="8" dy="12"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.35"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soften" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+
+    <!-- one sphere with the two inside it, at 0,0 -->
+    <g id="sphere">
+      <circle r="104" fill="url(#outer)"/>
+      <circle r="104" fill="url(#bounce)"/>
+      <circle cx="5" cy="7" r="91" fill="url(#cast)" filter="url(#soften)"/>
+      <circle r="86" fill="url(#middle)"/>
+      <circle r="86" fill="url(#bounce)"/>
+      <circle cx="4" cy="6" r="63" fill="url(#cast)" filter="url(#soften)"/>
+      <circle r="58" fill="url(#inner)"/>
+      <!-- a faint, wide light where it falls on: matte, not glossy -->
+      <ellipse cx="-34" cy="-40" rx="34" ry="22" transform="rotate(-35 -34 -40)" fill="#ffffff" fill-opacity="0.12"
+               filter="url(#soften)"/>
+    </g>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <!-- the bar, behind the spheres, from one's middle to the other's -->
+    <rect x="-150" y="-22" width="300" height="44" rx="22" transform="translate(256 256) rotate(45)" fill="url(#bar)"/>
+    <use href="#sphere" transform="translate(150 150)"/>
+    <use href="#sphere" transform="translate(362 362)"/>
+  </g>
+</svg>

@@ -1,0 +1,151 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcInternetAccountsPanel: $CcPanel {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        Adw.StatusPage {
+          icon-name: "org.gnome.Settings-internet-accounts-symbolic";
+          title: _("Internet Accounts");
+          description: _("Calendars, contacts and reminders from Google, Microsoft, Nextcloud or iCloud, kept in step both ways.");
+
+          styles [
+            "compact",
+          ]
+        }
+      }
+
+      Adw.PreferencesGroup accounts_group {
+        title: _("Accounts");
+
+        Adw.ActionRow no_accounts_row {
+          title: _("No Accounts Yet");
+          subtitle: _("Add one below: what it has shows in Calendar, Contacts and Reminders.");
+        }
+      }
+
+      Adw.PreferencesGroup {
+        title: _("Add an Account");
+
+        Adw.ActionRow {
+          title: _("Google");
+          subtitle: _("Calendars, contacts and reminders");
+          activatable: true;
+          activated => $add_google_cb() swapped;
+
+          [prefix]
+          Adw.Avatar {
+            size: 32;
+            text: "G";
+            show-initials: true;
+
+            styles [
+              "hoeen-account-google",
+            ]
+          }
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
+
+        Adw.ActionRow {
+          title: _("Microsoft");
+          subtitle: _("Outlook.com and Microsoft 365: calendars and contacts");
+          activatable: true;
+          activated => $add_microsoft_cb() swapped;
+
+          [prefix]
+          Adw.Avatar {
+            size: 32;
+            text: "M";
+            show-initials: true;
+
+            styles [
+              "hoeen-account-microsoft",
+            ]
+          }
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
+
+        Adw.ActionRow {
+          title: _("Nextcloud");
+          subtitle: _("Calendars, contacts and tasks");
+          activatable: true;
+          activated => $add_nextcloud_cb() swapped;
+
+          [prefix]
+          Adw.Avatar {
+            size: 32;
+            text: "N";
+            show-initials: true;
+
+            styles [
+              "hoeen-account-nextcloud",
+            ]
+          }
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
+
+        Adw.ActionRow {
+          title: _("iCloud");
+          subtitle: _("Calendars, contacts and reminders, with an app-specific password");
+          activatable: true;
+          activated => $add_icloud_cb() swapped;
+
+          [prefix]
+          Adw.Avatar {
+            size: 32;
+            text: "i";
+            show-initials: true;
+
+            styles [
+              "hoeen-account-icloud",
+            ]
+          }
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
+
+        Adw.ActionRow {
+          title: _("Other Calendar and Contacts Server");
+          subtitle: _("CalDAV and CardDAV: mailbox.org, Posteo, Fastmail, your own");
+          activatable: true;
+          activated => $add_caldav_cb() swapped;
+
+          [prefix]
+          Adw.Avatar {
+            size: 32;
+            text: "@";
+            show-initials: true;
+
+            styles [
+              "hoeen-account-caldav",
+            ]
+          }
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+          }
+        }
+      }
+    };
+  };
+}

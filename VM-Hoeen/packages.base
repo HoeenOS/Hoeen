@@ -1,0 +1,13 @@
+# The VM's system below the Hoeen desktop: Arch Linux and what a VM needs. Everything of the desktop (GNOME Shell, GDM,
+# our parts, the apps, sound, networking) comes with hoeen-desktop, which build.sh adds from our repository.
+
+# the system
+base
+linux
+mkinitcpio
+sudo
+
+# graphics in the VM, the clipboard with the host, commands from the host (qga.py)
+mesa
+spice-vdagent
+qemu-guest-agent

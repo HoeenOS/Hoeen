@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Reminders
+GenericName=To-Do List
+Comment=To-dos in lists, with dates, priorities and flags
+Exec=hoeen-reminders
+Icon=gnome-todo
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;Office;ProjectManagement;
+Keywords=reminder;todo;to-do;task;list;erinnerung;aufgabe;
+StartupNotify=true
+X-GNOME-UsesNotifications=true
+Actions=new;
+
+[Desktop Action new]
+Name=New Reminder
+Exec=hoeen-reminders --new

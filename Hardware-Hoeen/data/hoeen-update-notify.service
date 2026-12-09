@@ -1,0 +1,16 @@
+[Unit]
+Description=Hoeen: a notification when an update is ready
+ConditionPathExists=/run/ostree-booted
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+ExecStart=/usr/lib/hardware-hoeen/hoeen-update-notify
+Restart=on-failure
+RestartSec=30
+Slice=background.slice
+
+[Install]
+WantedBy=graphical-session.target

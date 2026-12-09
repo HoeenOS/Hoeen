@@ -1,0 +1,15 @@
+#!/bin/sh
+# In place of what GNOME's org.gnome.Shell-disable-extensions.service runs (its drop-in hoeen.conf, package
+# hoeen-look). GNOME starts that unit when its shell ended badly within a minute after login and switches all
+# extensions off for good (disable-user-extensions): its guard against an extension that crashes the shell at every
+# start. Hoeen's design is extensions, so that left it GNOME's own until someone knew the switch. Here:
+# - the computer shutting down (the shell got its 5 s to quit and took longer, a VM powered off right after login):
+#   no crash, the extensions stay on;
+# - a crash: off, as GNOME does, and marked; hoeen-look-setup lets the next session run without them (GNOME's guard)
+#   and switches them on again for the one after it.
+if [ "$(systemctl is-system-running 2>/dev/null)" = stopping ]; then
+    exit 0
+fi
+gsettings set org.gnome.shell disable-user-extensions true
+state=${XDG_STATE_HOME:-$HOME/.local/state}/hoeen
+mkdir -p "$state" && touch "$state/extensions-off" && rm -f "$state/extensions-safe-session"

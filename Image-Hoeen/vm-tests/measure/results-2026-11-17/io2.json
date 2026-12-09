@@ -1,0 +1,131 @@
+{
+ "disk_written_120s": 6172672,
+ "processes": [
+  {
+   "name": "systemd-journal",
+   "cmd": "/usr/lib/systemd/systemd-journald ",
+   "write_bytes": 2416640,
+   "wchar": 0
+  },
+  {
+   "name": "btrfs-transaction",
+   "cmd": "",
+   "write_bytes": 753664,
+   "wchar": 0
+  },
+  {
+   "name": "systemd",
+   "cmd": "/usr/lib/systemd/systemd --switched-root --system --deserialize=59 rhgb ",
+   "write_bytes": 81920,
+   "wchar": 2323
+  },
+  {
+   "name": "kworker/u16:4-btrfs-endio-write",
+   "cmd": "",
+   "write_bytes": 65536,
+   "wchar": 0
+  },
+  {
+   "name": "qemu-ga",
+   "cmd": "/usr/bin/qemu-ga --method=virtio-serial --path=/dev/virtio-ports/org.qemu.guest_agent.0 -F/etc/qemu-ga/fsfreeze-hook ",
+   "write_bytes": 0,
+   "wchar": 19168
+  },
+  {
+   "name": "gnome-shell",
+   "cmd": "/usr/bin/gnome-shell --mode=user ",
+   "write_bytes": 0,
+   "wchar": 18136
+  },
+  {
+   "name": "gvfsd-trash",
+   "cmd": "/usr/libexec/gvfsd-trash --spawner :1.6 /org/gtk/gvfs/exec_spaw/1 ",
+   "write_bytes": 0,
+   "wchar": 720
+  },
+  {
+   "name": "at-spi2-registr",
+   "cmd": "/usr/libexec/at-spi2-registryd --use-gnome-session ",
+   "write_bytes": 0,
+   "wchar": 208
+  },
+  {
+   "name": "NetworkManager",
+   "cmd": "/usr/bin/NetworkManager --no-daemon ",
+   "write_bytes": 0,
+   "wchar": 192
+  },
+  {
+   "name": "rtkit-daemon",
+   "cmd": "/usr/libexec/rtkit-daemon ",
+   "write_bytes": 0,
+   "wchar": 128
+  },
+  {
+   "name": "ibus-extension-",
+   "cmd": "/usr/libexec/ibus-extension-gtk3 ",
+   "write_bytes": 0,
+   "wchar": 96
+  },
+  {
+   "name": "xdg-desktop-por",
+   "cmd": "/usr/libexec/xdg-desktop-portal-gtk ",
+   "write_bytes": 0,
+   "wchar": 96
+  },
+  {
+   "name": "uresourced",
+   "cmd": "/usr/libexec/uresourced ",
+   "write_bytes": 0,
+   "wchar": 88
+  },
+  {
+   "name": "systemd-resolve",
+   "cmd": "/usr/lib/systemd/systemd-resolved ",
+   "write_bytes": 0,
+   "wchar": 46
+  },
+  {
+   "name": "oo7-daemon",
+   "cmd": "/usr/libexec/oo7-daemon ",
+   "write_bytes": 0,
+   "wchar": 32
+  },
+  {
+   "name": "gsd-color",
+   "cmd": "/usr/libexec/gsd-color ",
+   "write_bytes": 0,
+   "wchar": 32
+  }
+ ],
+ "journal_lines": 57,
+ "journal_talkers": [
+  [
+   "systemd",
+   44
+  ],
+  [
+   "audit",
+   6
+  ],
+  [
+   "sudo",
+   3
+  ],
+  [
+   "systemd-logind",
+   2
+  ],
+  [
+   "uresourced",
+   2
+  ]
+ ],
+ "journal_samples": {
+  "audit": "USER_AUTH pid=6643 uid=1000 auid=1000 ses=3 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='op=PAM:authentication grantors=pam_unix acct=\"hoeen\"",
+  "sudo": "   hoeen : PWD=/var/home/hoeen ; USER=root ; COMMAND=/usr/sbin/python3 /tmp/tmp.vt77ImzEct/io.py '2026-11-17 18:46:33' now",
+  "systemd-logind": "Existing logind session ID 3 used by new audit session, ignoring.",
+  "systemd": "Created slice user-0.slice - User Slice of UID 0.",
+  "uresourced": "Setting resources on user-0.slice (MemoryMin: 0, MemoryLow: 0, CPUWeight: 100, IOWeight: 100)"
+ }
+}

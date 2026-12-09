@@ -1,0 +1,8 @@
+; Windows apps (Wine) on the image: Wine's 32-bit part (WoW64) relocates the Windows system files it maps from /usr
+; (lib_t) and then runs them, which SELinux allows a program only with "execmod". The program's own check passes
+; (unconfined users have selinuxuser_execmod), but /usr is composefs, an overlay mounted while booting by the
+; initramfs, and the kernel checks a file of an overlay a second time with the credentials of whoever mounted it:
+; kernel_t, which Fedora's policy doesn't allow execmod. Without this, 32-bit Windows programs (installers like
+; Steam's) end at once with "failed to set protection on syswow64\ntdll.dll ... noexec filesystem?". Confined
+; programs stay confined: their own check is untouched.
+(allow kernel_t lib_t (file (execmod)))

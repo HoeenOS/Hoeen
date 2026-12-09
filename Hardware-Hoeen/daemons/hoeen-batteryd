@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+# Hoeen battery service: how long the batteries of wireless devices (mouse, keyboard, headphones, game
+# controllers ...) still last. UPower knows their levels but no times (only laptop batteries report one) and keeps
+# a usable history only for some of them, so this service records the levels while it runs and estimates the time
+# left from how fast a level has dropped since the device was last charged: a calendar time ("about 2 days"), the
+# hours the computer was off included.
+#
+# It also follows the left, right and case batteries of wireless earbuds (earbuds.py), which UPower knows nothing of.
+#
+# Runs as the user on the session bus; the levels are kept in ~/.local/state/hoeen-batteries/history.json.
+# GetDevices: JSON list of the UPower devices with "seconds" (left) or "estimating" (not enough of a fall yet), and
+#   "parts" ({"left", "right", "case"}, each {"level", "charging"} or null) for earbuds; earbuds UPower doesn't list
+#   come as entries of their own, with "path" their BlueZ object.
+# GetEstimates: UPower object path -> seconds left, -1 while estimating (devices that charge are left out).
+# GetParts: UPower object path -> (left, left charging, right, right charging, case, case charging) of earbuds, levels
+#   in percent, -1 where unknown.
+# GetEarbuds: JSON list of the connected earbuds whose parts are known: address, name, path (BlueZ), icon, left,
+#   right, case, source (soundcore, galaxy, sony, apple, fastpair), updated (unix time).
+
+import json
+import os
+import signal
+import sys
+import time
+
+from gi.repository import Gio, GLib, GLibUnix
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from earbuds import Earbuds  # noqa: E402 -- beside this script
+
+BUS_NAME = 'io.github.rettungsreifen.Batteries'
+OBJECT_PATH = '/io/github/rettungsreifen/Batteries'
+INTERFACE_XML = '''
+<node>
+  <interface name="io.github.rettungsreifen.Batteries1">
+    <method name="GetDevices">
+      <arg type="s" name="devices" direction="out"/>
+    </method>
+    <method name="GetEstimates">
+      <arg type="a{sx}" name="estimates" direction="out"/>
+    </method>
+    <method name="GetParts">
+      <arg type="a{s(ibibib)}" name="parts" direction="out"/>
+    </method>
+    <method name="GetEarbuds">
+      <arg type="s" name="earbuds" direction="out"/>
+    </method>
+    <signal name="Changed"/>
+  </interface>
+</node>
+'''
+
+UPOWER = 'org.freedesktop.UPower'
+UPOWER_PATH = '/org/freedesktop/UPower'
+UPOWER_DEVICE = 'org.freedesktop.UPower.Device'
+DISPLAY_DEVICE = '/org/freedesktop/UPower/devices/DisplayDevice'
+
+STATE_FILE = os.path.join(GLib.get_user_state_dir(), 'hoeen-batteries', 'history.json')
+# the folder of the earlier MacTahoe Hardware: moved over once
+OLD_STATE_DIR = os.path.join(GLib.get_user_state_dir(), 'mactahoe-batteries')
+
+
+def move_old_state():
+    new = os.path.dirname(STATE_FILE)
+    if os.path.isdir(OLD_STATE_DIR) and not os.path.exists(new):
+        try:
+            os.makedirs(os.path.dirname(new), exist_ok=True)
+            os.rename(OLD_STATE_DIR, new)
+        except OSError as e:
+            print(f'could not move {OLD_STATE_DIR}: {e}', file=sys.stderr)
+
+TYPE_LINE_POWER = 1
+TYPE_HEADSET = 17
+STATE_CHARGING = 1
+STATE_DISCHARGING = 2
+STATE_FULLY_CHARGED = 4
+STATE_PENDING_CHARGE = 5
+CHARGING_STATES = (STATE_CHARGING, STATE_FULLY_CHARGED, STATE_PENDING_CHARGE)
+
+HEARTBEAT_SEC = 10 * 60          # a sample at least this often while a device is there
+KEEP_SEC = 30 * 24 * 3600        # samples kept per device
+KEEP_SAMPLES = 3000
+SAVE_DELAY_SEC = 60
+CHARGE_RISE = 3                  # a level this much higher than before means the device was charged
+MIN_DROP = 2                     # an estimate needs the level to have dropped this much ...
+MIN_SPAN_SEC = 30 * 60           # ... over at least this long
+MAX_ESTIMATE_SEC = 90 * 24 * 3600
+
+
+def device_id(props):
+    """Stays the same when the device reconnects (UPower's object path does not always)."""
+    serial = props.get('Serial') or ''
+    return serial if serial else props.get('NativePath') or ''
+
+
+def discharge_estimate(samples, percentage):
+    """Seconds left at the rate the level fell since the last charge, or None without enough of a fall yet."""
+    # the samples since the last charge, newest first: going back in time the level rises while discharging,
+    # a fall going back is where it was charged
+    segment = []
+    for t, level, state in reversed(samples):
+        if state in CHARGING_STATES:
+            break
+        if segment and level < segment[-1][1] - CHARGE_RISE + 1:
+            break
+        segment.append((t, level))
+    segment.reverse()
+
+    # the moments a lower level was first seen; the first sample is left out, as it is unknown how long the
+    # device was at that level already
+    steps = []
+    lowest = None
+    for t, level in segment:
+        if lowest is None:
+            lowest = level
+        elif level < lowest:
+            lowest = level
+            steps.append((t, level))
+
+    if len(steps) < 2:
+        return None
+    (t0, p0), (t1, p1) = steps[0], steps[-1]
+    if p0 - p1 < MIN_DROP or t1 - t0 < MIN_SPAN_SEC:
+        return None
+
+    rate = (p0 - p1) / (t1 - t0)           # percent per second
+    return min(percentage / rate, MAX_ESTIMATE_SEC)
+
+
+class BatteryService:
+    def __init__(self, system_bus):
+        self.bus = system_bus
+        self.devices = {}                  # UPower object path -> properties
+        self.history = self._load()        # device id -> [[time, level, state], ...]
+        self.seeded = set()
+        self.connection = None
+        self.save_id = 0
+        self.changed_id = 0
+        self.earbuds = Earbuds(system_bus, self._queue_changed)
+
+    # ---------- history file ----------
+
+    @staticmethod
+    def _load():
+        try:
+            with open(STATE_FILE) as f:
+                history = json.load(f)
+            return history if isinstance(history, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def save(self):
+        if self.save_id:
+            GLib.source_remove(self.save_id)
+            self.save_id = 0
+        os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+        tmp = STATE_FILE + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(self.history, f)
+        os.replace(tmp, STATE_FILE)
+        return GLib.SOURCE_REMOVE
+
+    def _queue_save(self):
+        if not self.save_id:
+            self.save_id = GLib.timeout_add_seconds(SAVE_DELAY_SEC, self.save)
+
+    # ---------- UPower ----------
+
+    def start(self):
+        self.bus.signal_subscribe(UPOWER, UPOWER, 'DeviceAdded', UPOWER_PATH, None, Gio.DBusSignalFlags.NONE,
+                                  lambda *args: self._add(args[5].unpack()[0]))
+        self.bus.signal_subscribe(UPOWER, UPOWER, 'DeviceRemoved', UPOWER_PATH, None, Gio.DBusSignalFlags.NONE,
+                                  lambda *args: self._remove(args[5].unpack()[0]))
+        self.bus.signal_subscribe(UPOWER, 'org.freedesktop.DBus.Properties', 'PropertiesChanged', None, UPOWER_DEVICE,
+                                  Gio.DBusSignalFlags.NONE, self._properties_changed)
+        try:
+            paths = self.bus.call_sync(UPOWER, UPOWER_PATH, UPOWER, 'EnumerateDevices', None, None,
+                                       Gio.DBusCallFlags.NONE, -1, None).unpack()[0]
+        except GLib.Error as e:
+            print(f'UPower: {e.message}', file=sys.stderr)
+            paths = []
+        for path in paths:
+            self._add(path)
+        GLib.timeout_add_seconds(HEARTBEAT_SEC, self._heartbeat)
+        self.earbuds.start()
+
+    def _add(self, path):
+        if path == DISPLAY_DEVICE:
+            return
+        try:
+            props = self.bus.call_sync(UPOWER, path, 'org.freedesktop.DBus.Properties', 'GetAll',
+                                       GLib.Variant('(s)', (UPOWER_DEVICE,)), None, Gio.DBusCallFlags.NONE, -1,
+                                       None).unpack()[0]
+        except GLib.Error:
+            return
+        if props.get('Type') == TYPE_LINE_POWER:
+            return
+        self.devices[path] = props
+        self._seed(path, props)
+        self._record(props)
+        self._queue_changed()
+
+    def _remove(self, path):
+        if self.devices.pop(path, None) is not None:
+            self._queue_changed()
+
+    def _properties_changed(self, _conn, _sender, path, _iface, _signal, params):
+        props = self.devices.get(path)
+        if props is None:
+            return
+        _interface, changed, _invalidated = params.unpack()
+        props.update(changed)
+        if {'Percentage', 'State', 'IsPresent', 'TimeToEmpty', 'TimeToFull'} & changed.keys():
+            self._record(props)
+            self._queue_changed()
+
+    def _seed(self, path, props):
+        """Start from UPower's own history where it keeps one (it does for some devices, with levels)."""
+        key = device_id(props)
+        if not key or key in self.seeded or not props.get('HasHistory'):
+            return
+        self.seeded.add(key)
+        try:
+            entries = self.bus.call_sync(UPOWER, path, UPOWER_DEVICE, 'GetHistory', GLib.Variant('(suu)', ('charge', 0, 1000)),
+                                         None, Gio.DBusCallFlags.NONE, -1, None).unpack()[0]
+        except GLib.Error:
+            return
+        samples = self.history.setdefault(key, [])
+        known = {sample[0] for sample in samples}
+        cutoff = time.time() - KEEP_SEC
+        for t, level, state in entries:
+            if state != 0 and level > 0 and t >= cutoff and t not in known:
+                samples.append([int(t), float(level), int(state)])
+        samples.sort(key=lambda sample: sample[0])
+
+    def _record(self, props, heartbeat=False):
+        key = device_id(props)
+        if not key or not props.get('IsPresent', True):
+            return
+        level = float(props.get('Percentage', 0))
+        state = int(props.get('State', 0))
+        if level <= 0:
+            return
+        now = int(time.time())
+        samples = self.history.setdefault(key, [])
+        if samples:
+            last_t, last_level, last_state = samples[-1]
+            if last_level == level and last_state == state and (not heartbeat or now - last_t < HEARTBEAT_SEC):
+                return
+        samples.append([now, level, state])
+        cutoff = now - KEEP_SEC
+        while samples and (samples[0][0] < cutoff or len(samples) > KEEP_SAMPLES):
+            samples.pop(0)
+        self._queue_save()
+
+    def _heartbeat(self):
+        for props in self.devices.values():
+            self._record(props, heartbeat=True)
+        return GLib.SOURCE_CONTINUE
+
+    # ---------- D-Bus service ----------
+
+    def _queue_changed(self):
+        if self.connection is not None and not self.changed_id:
+            self.changed_id = GLib.timeout_add(500, self._emit_changed)
+
+    def _emit_changed(self):
+        self.changed_id = 0
+        self.connection.emit_signal(None, OBJECT_PATH, 'io.github.rettungsreifen.Batteries1', 'Changed', None)
+        return GLib.SOURCE_REMOVE
+
+    def get_devices(self):
+        devices = []
+        earbuds = self.earbuds.get()
+        for path, props in self.devices.items():
+            state = int(props.get('State', 0))
+            level = float(props.get('Percentage', 0))
+            seconds = None
+            if state == STATE_DISCHARGING and props.get('TimeToEmpty', 0) > 0:
+                seconds = int(props['TimeToEmpty'])
+            elif state not in CHARGING_STATES and level > 0:
+                estimate = discharge_estimate(self.history.get(device_id(props), []), level)
+                seconds = int(estimate) if estimate is not None else None
+            devices.append({
+                'path': path,
+                'model': props.get('Model', ''),
+                'type': int(props.get('Type', 0)),
+                'power_supply': bool(props.get('PowerSupply', False)),
+                'percentage': level,
+                'state': state,
+                'time_to_full': int(props.get('TimeToFull', 0)) if state == STATE_CHARGING else 0,
+                'seconds': seconds,
+                'estimating': seconds is None and state not in CHARGING_STATES and level > 0,
+                'parts': self._parts(props, earbuds),
+            })
+        # earbuds that report no battery level of their own over Bluetooth: the lower bud is the level
+        for buds in earbuds:
+            if buds.get('listed'):
+                continue
+            levels = [p['level'] for p in (buds['left'], buds['right']) if p]
+            charging = all(p['charging'] for p in (buds['left'], buds['right']) if p)
+            devices.append({
+                'path': buds['path'],
+                'model': buds['name'],
+                'type': TYPE_HEADSET,
+                'power_supply': False,
+                'percentage': float(min(levels)) if levels else 0.0,
+                'state': STATE_CHARGING if levels and charging else STATE_DISCHARGING,
+                'time_to_full': 0,
+                'seconds': None,
+                'estimating': False,
+                'parts': {key: buds[key] for key in ('left', 'right', 'case')},
+            })
+        return devices
+
+    @staticmethod
+    def _parts(props, earbuds):
+        serial = (props.get('Serial') or '').upper()
+        native = props.get('NativePath') or ''
+        for buds in earbuds:
+            if buds['address'].upper() == serial or buds['path'] == native:
+                buds['listed'] = True
+                return {key: buds[key] for key in ('left', 'right', 'case')}
+        return None
+
+
+def main():
+    move_old_state()
+    if '--estimate' in sys.argv:
+        # print the estimates without running the service (for testing)
+        service = BatteryService(Gio.bus_get_sync(Gio.BusType.SYSTEM, None))
+        service.start()
+        print(json.dumps(service.get_devices(), indent=2))
+        return
+
+    service = BatteryService(Gio.bus_get_sync(Gio.BusType.SYSTEM, None))
+    node = Gio.DBusNodeInfo.new_for_xml(INTERFACE_XML)
+    loop = GLib.MainLoop()
+
+    def on_method_call(_conn, _sender, _path, _iface, method, _params, invocation):
+        if method == 'GetDevices':
+            invocation.return_value(GLib.Variant('(s)', (json.dumps(service.get_devices()),)))
+        elif method == 'GetParts':
+            parts = {}
+            for device in service.get_devices():
+                if device['parts'] and device['path'].startswith('/org/freedesktop/UPower/'):
+                    values = []
+                    for key in ('left', 'right', 'case'):
+                        p = device['parts'][key]
+                        values += [p['level'], p['charging']] if p else [-1, False]
+                    parts[device['path']] = tuple(values)
+            invocation.return_value(GLib.Variant('(a{s(ibibib)})', (parts,)))
+        elif method == 'GetEarbuds':
+            invocation.return_value(GLib.Variant('(s)', (json.dumps(service.earbuds.get()),)))
+        elif method == 'GetEstimates':
+            estimates = {device['path']: device['seconds'] if device['seconds'] is not None else -1
+                         for device in service.get_devices() if device['seconds'] is not None or device['estimating']}
+            invocation.return_value(GLib.Variant('(a{sx})', (estimates,)))
+
+    def on_bus_acquired(connection, _name):
+        service.connection = connection
+        connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
+
+    def quit_service():
+        service.earbuds.stop()
+        service.save()
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    service.start()
+    Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus_acquired, None,
+                     lambda *_: quit_service())
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_service)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_service)
+    loop.run()
+
+
+if __name__ == '__main__':
+    main()

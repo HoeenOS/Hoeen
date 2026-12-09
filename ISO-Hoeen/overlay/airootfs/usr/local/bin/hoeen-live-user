@@ -1,0 +1,5 @@
+#!/bin/bash
+# The live system's user "hoeen", without a password, logged in straight away (GDM), allowed to do everything
+id hoeen > /dev/null 2>&1 && exit 0
+useradd -m -G wheel -s /bin/bash -c Hoeen hoeen
+passwd -d hoeen > /dev/null

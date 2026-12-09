@@ -1,0 +1,72 @@
+# Hoeen's boot splash: its logo on black with a spinner below, like a Mac; when the computer restarts or shuts down,
+# "Restarting…" or "Shutting Down…" between them (Plymouth translates them: image/setup.sh adds them to its German
+# catalog). setup.sh makes the images: watermark.png (the logo), throbber-*.png (the spinner), the password
+# prompt's from Fedora's spinner theme.
+[Plymouth Theme]
+Name=Hoeen
+Description=Hoeen's logo with a spinner
+ModuleName=two-step
+
+[two-step]
+Font=Inter 12
+TitleFont=Inter Light 20
+ImageDir=/usr/share/plymouth/themes/hoeen
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.42
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.57
+HorizontalAlignment=.5
+VerticalAlignment=.64
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.64
+ProgressBarHorizontalAlignment=.5
+ProgressBarVerticalAlignment=.64
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x3a3a3c
+ProgressBarForegroundColor=0xffffff
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[shutdown]
+UseEndAnimation=false
+UseFirmwareBackground=false
+Title=Shutting Down…
+
+[reboot]
+UseEndAnimation=false
+UseFirmwareBackground=false
+Title=Restarting…
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading System...
+SubTitle=Do not turn off your computer
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading Firmware...
+SubTitle=Do not turn off your computer
+
+[system-reset]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Resetting System...
+SubTitle=Do not turn off your computer

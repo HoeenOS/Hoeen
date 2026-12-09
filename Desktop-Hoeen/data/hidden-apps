@@ -1,0 +1,35 @@
+# Desktop files hoeen-defaults hides from the app grid and search (hoeen-hide-apps: NoDisplay copies in
+# /usr/share/hoeen-defaults/xdg/applications, which comes first in XDG_DATA_DIRS):
+# tools that need no icon among the apps
+avahi-discover.desktop
+bssh.desktop
+bvnc.desktop
+cups.desktop
+org.gnome.ColorProfileViewer.desktop
+lstopo.desktop
+org.freedesktop.IBus.Setup.desktop
+qv4l2.desktop
+qvidcap.desktop
+# terminal system monitors (Universal Blue's image brings them; Vitals shows the same)
+htop.desktop
+nvtop.desktop
+# GNOME's apps Hoeen has its own of (Nautilus stays installed for GNOME's file chooser)
+org.gnome.Nautilus.desktop
+org.gnome.TextEditor.desktop
+org.gnome.Calculator.desktop
+org.gnome.Loupe.desktop
+org.gnome.Papers.desktop
+org.gnome.Evince.desktop
+org.gnome.Showtime.desktop
+org.gnome.Decibels.desktop
+org.gnome.Snapshot.desktop
+org.gnome.DiskUtility.desktop
+gnome-disk-image-mounter.desktop
+gnome-disk-image-writer.desktop
+org.gnome.SystemMonitor.desktop
+gnome-system-monitor-kde.desktop
+# GNOME's tour of GNOME (Hoeen's first start setup shows Hoeen; the Fedora image takes it out)
+org.gnome.Tour.desktop
+# Help and Parental Controls are pages at the bottom of Settings (they open these apps' windows from there)
+org.gnome.Yelp.desktop
+org.freedesktop.MalcontentControl.desktop

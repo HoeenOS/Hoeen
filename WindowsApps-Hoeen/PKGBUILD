@@ -1,0 +1,37 @@
+# Local package for Windows Apps Hoeen: apps made for Windows installed and started like any other (Wine on a Windows
+# drive of its own, no Wine windows). Built and installed by ../build-repo.sh.
+
+pkgname=hoeen-windows-apps
+_basever=1.0
+pkgver=1.0.20261117.1855
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Windows apps on the Hoeen desktop: double-click an installer, the app is among the others"
+arch=(any)
+url="https://github.com/vinceliuice/MacTahoe-gtk-theme"
+license=(GPL-3.0-or-later)
+depends=(gtk4 libadwaita python python-gobject python-pefile python-pillow wine wine-mono wine-gecko)
+
+package() {
+  local src="$startdir" share="$pkgdir/usr/share/hoeen-windows-apps"
+  install -Dm644 -t "$share/hoeenwindows" "$src"/hoeenwindows/*.py
+  python -m compileall -q -d /usr/share/hoeen-windows-apps/hoeenwindows "$share/hoeenwindows"
+
+  install -Dm755 "$src/hoeen-windows-apps" "$pkgdir/usr/bin/hoeen-windows-apps"
+  install -Dm644 "$src/data/io.github.rettungsreifen.WindowsApps.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.WindowsApps.desktop"
+  # the drive made ahead at the first login (Hoeen OS enables it for everyone; elsewhere:
+  # systemctl --user enable hoeen-windows-prepare)
+  install -Dm644 "$src/data/hoeen-windows-prepare.service" "$pkgdir/usr/lib/systemd/user/hoeen-windows-prepare.service"
+  # and while the first start's setup goes on (Hoeen OS's setup starts it)
+  install -Dm644 "$src/data/hoeen-windows-prepare@.service" "$pkgdir/usr/lib/systemd/system/hoeen-windows-prepare@.service"
+}

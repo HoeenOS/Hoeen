@@ -1,0 +1,5 @@
+# The first start's setup (profile gnome-initial-setup): behind its glass window the login screen's wallpaper, the
+# desktop's blurred and dimmed, so the glass shows a blur like the dock's
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/gnome-shell/extensions/login-screen-hoeen@rettungsreifen/wallpaper.jpg'
+picture-uri-dark='file:///usr/share/gnome-shell/extensions/login-screen-hoeen@rettungsreifen/wallpaper.jpg'

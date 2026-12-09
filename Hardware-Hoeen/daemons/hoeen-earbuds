@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+# Hoeen earbuds: the left, right and case batteries of wireless earbuds (earbuds.py: the makers' protocols, Apple's and
+# Google's announcements), for the battery service (hoeen-batteryd) and through it Vitals and GNOME Settings.
+#
+# Runs as the user on the session bus, only while earbuds may be there: hoeen-batteryd starts it (D-Bus activation,
+# the Watch call) when a Bluetooth audio device connects, and it ends a minute after the last one went.
+# GetEarbuds: JSON list of the connected earbuds whose parts are known (earbuds.py's Earbuds.get()). Changed: they
+# changed.
+
+import json
+import os
+import signal
+import sys
+import time
+
+from gi.repository import Gio, GLib, GLibUnix
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from earbuds import AUDIO_ICONS, Earbuds  # noqa: E402 -- beside this script
+
+BUS_NAME = 'io.github.rettungsreifen.Earbuds'
+OBJECT_PATH = '/io/github/rettungsreifen/Earbuds'
+INTERFACE = 'io.github.rettungsreifen.Earbuds1'
+INTERFACE_XML = f'''
+<node>
+  <interface name="{INTERFACE}">
+    <method name="Watch"/>
+    <method name="GetEarbuds">
+      <arg type="s" name="earbuds" direction="out"/>
+    </method>
+    <signal name="Changed"/>
+  </interface>
+</node>
+'''
+IDLE_SEC = int(os.environ.get('HOEEN_EARBUDS_IDLE', 60))   # ends this long after the last audio device went
+
+
+def main():
+    loop = GLib.MainLoop()
+    state = {'connection': None, 'changed': 0, 'last_audio': time.monotonic()}
+
+    def emit():
+        state['changed'] = 0
+        if state['connection']:
+            state['connection'].emit_signal(None, OBJECT_PATH, INTERFACE, 'Changed', None)
+        return GLib.SOURCE_REMOVE
+
+    def changed():
+        if not state['changed']:
+            state['changed'] = GLib.timeout_add(300, emit)
+
+    earbuds = Earbuds(Gio.bus_get_sync(Gio.BusType.SYSTEM, None), changed)
+
+    def on_method_call(_conn, _sender, _path, _iface, method, _params, invocation):
+        if method == 'GetEarbuds':
+            invocation.return_value(GLib.Variant('(s)', (json.dumps(earbuds.get()),)))
+        else:
+            invocation.return_value(None)
+
+    def on_bus_acquired(connection, _name):
+        state['connection'] = connection
+        node = Gio.DBusNodeInfo.new_for_xml(INTERFACE_XML)
+        connection.register_object(OBJECT_PATH, node.interfaces[0], on_method_call, None, None)
+
+    def quit_service():
+        earbuds.stop()
+        loop.quit()
+        return GLib.SOURCE_REMOVE
+
+    def idle():
+        audio = any(device.connected and device.props.get('Icon') in AUDIO_ICONS
+                    for device in earbuds.devices.values())
+        if audio:
+            state['last_audio'] = time.monotonic()
+        elif time.monotonic() - state['last_audio'] > IDLE_SEC:
+            Gio.bus_unown_name(owner)
+            GLib.timeout_add(200, quit_service)
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    earbuds.start()
+    owner = Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus_acquired, None,
+                             lambda *_: quit_service())
+    GLib.timeout_add_seconds(min(15, max(1, IDLE_SEC // 2)), idle)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_service)
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_service)
+    loop.run()
+
+
+if __name__ == '__main__':
+    main()

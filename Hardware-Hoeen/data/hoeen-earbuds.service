@@ -1,0 +1,12 @@
+[Unit]
+Description=Hoeen earbuds (left, right and case batteries of wireless earbuds, while they are connected)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=io.github.rettungsreifen.Earbuds
+ExecStart=/usr/lib/hardware-hoeen/hoeen-earbuds
+Restart=on-failure
+RestartSec=5
+Slice=background.slice

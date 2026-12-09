@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Name[de]=Fotos
+Comment=Your pictures and videos, albums and favorites; import from phones and cameras
+Comment[de]=Deine Bilder und Videos, Alben und Favoriten; Import vom Handy und von Kameras
+Exec=hoeen-photos
+Icon=org.gnome.Photos
+Categories=Graphics;Photography;Viewer;GTK;
+Keywords=photo;picture;image;album;gallery;import;camera;phone;foto;bild;
+StartupNotify=true
+X-GNOME-UsesNotifications=false

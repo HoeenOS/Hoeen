@@ -1,0 +1,19 @@
+{
+  "description": "The wobbly windows of the Hoeen desktop: windows that wobble as they are moved and resized, set up like the desktop it was made on. A fork of hermes83's Compiz windows effect (GPL-3.0).",
+  "name": "Wobbly Windows Hoeen",
+  "settings-schema": "org.gnome.shell.extensions.wobbly-windows-hoeen",
+  "shell-version": [
+    "49",
+    "50",
+    "51"
+  ],
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme",
+  "uuid": "wobbly-windows-hoeen@rettungsreifen",
+  "version": 33,
+  "forked-from": {
+    "uuid": "compiz-windows-effect@hermes83.github.com",
+    "name": "Compiz windows effect",
+    "url": "https://github.com/hermes83/compiz-windows-effect",
+    "version": 33
+  }
+}

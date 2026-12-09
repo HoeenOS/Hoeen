@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.search-hoeen" path="/org/gnome/shell/extensions/search-hoeen/">
+    <key name="show-search" type="as">
+      <default><![CDATA[['<Super>space']]]></default>
+      <summary>The keys that show the search window</summary>
+    </key>
+    <key name="search-files" type="b">
+      <default>true</default>
+      <summary>Search the names of the files and folders in the home folder (not hidden ones)</summary>
+    </key>
+    <key name="web-search-url" type="s">
+      <default>''</default>
+      <summary>The web search's address, %s the words searched for; empty: the browser's own search engine (Firefox), else DuckDuckGo</summary>
+    </key>
+  </schema>
+</schemalist>

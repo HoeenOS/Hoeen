@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Terminal
+Comment=Black Box in the glass look of the MacTahoe theme
+Exec=hoeen-terminal
+Actions=new-tab;
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;System;TerminalEmulator;
+StartupNotify=false
+Keywords=Terminal;terminal;shell;prompt;command;commandline;cmd;box;run;Black Box;
+Icon=utilities-terminal
+X-GNOME-UsesNotifications=true
+X-ExecArg=--
+X-TerminalArgDir=--working-directory
+
+[Desktop Action new-tab]
+Name=New Tab
+Exec=hoeen-terminal --tab

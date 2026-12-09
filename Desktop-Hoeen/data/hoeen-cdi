@@ -1,0 +1,562 @@
+#!/usr/bin/python3
+"""cdi: a folder chosen in the terminal, with the mouse or the keys, and gone to (Hoeen, package hoeen-defaults).
+
+    hoeen-cdi OUT [START] [SESSION]
+
+The shell function cdi (/etc/profile.d/hoeen-cdi.sh) runs this and changes into the folder written to OUT (nothing
+written: it stays). START: the folder shown first (the current one). SESSION: the folders this shell was in, a
+"count<TAB>path" line each (the shell function keeps them); the folders of all sessions are in
+~/.local/state/hoeen/cd-history ("seconds<TAB>path" lines, the shell function adds one at each change).
+
+Drawn with the terminal's lines and colours: the folder's folders on the right (a click opens one, a double click goes
+there), this session's folders, the ones gone to most and the usual places on the left."""
+
+import curses
+import locale
+import os
+import sys
+import time
+import unicodedata
+
+GERMAN = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("de")
+TEXT = {
+    "title": ("Ordner wechseln", "Change folder"),
+    "session": ("Diese Sitzung", "This session"),
+    "often": ("Oft besucht", "Visited often"),
+    "places": ("Orte", "Places"),
+    "home": ("Persönlicher Ordner", "Home"),
+    "root": ("Computer", "Computer"),
+    "go": ("⏎ Hierhin", "⏎ Go here"),
+    "cancel": ("Esc Abbrechen", "Esc Cancel"),
+    "hint": ("Klick öffnet · Doppelklick geht hin · Tippen sucht", "click opens · double click goes · type to search"),
+    "search": ("Suche", "Search"),
+    "empty": ("keine Ordner", "no folders"),
+    "nomatch": ("nichts gefunden", "nothing found"),
+    "denied": ("kein Zugriff", "no access"),
+    "small": ("Fenster zu klein", "window too small"),
+}
+
+
+class Done(Exception):
+    """the picker ends (Picker.result: where to, or None)"""
+
+
+def t(key):
+    return TEXT[key][0 if GERMAN else 1]
+
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state"), "hoeen")
+HISTORY = os.path.join(STATE, "cd-history")
+
+
+def width(text):
+    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
+
+
+def cut(text, room, left=False):
+    """text in at most room cells, shortened with … (at its start when left)"""
+    if width(text) <= room:
+        return text
+    if room <= 1:
+        return "…"[:room]
+    chars = list(reversed(text)) if left else list(text)
+    out, used = [], 0
+    for c in chars:
+        if used + width(c) > room - 1:
+            break
+        out.append(c)
+        used += width(c)
+    return "…" + "".join(reversed(out)) if left else "".join(out) + "…"
+
+
+def pad(text, room, left=False):
+    text = cut(text, room, left)
+    return text + " " * (room - width(text))
+
+
+def tilde(path):
+    if path == HOME:
+        return "~"
+    if path.startswith(HOME + "/"):
+        return "~" + path[len(HOME):]
+    return path
+
+
+def is_dir(path):
+    try:
+        return os.path.isdir(path)
+    except OSError:
+        return False
+
+
+def session_folders(path):
+    folders = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                count, _, folder = line.rstrip("\n").partition("\t")
+                if folder and is_dir(folder):
+                    folders.append((int(count) if count.isdigit() else 1, folder))
+    except OSError:
+        pass
+    folders.sort(key=lambda item: -item[0])
+    return folders
+
+
+def often_folders():
+    """the folders of all sessions, by how often and how lately they were gone to"""
+    try:
+        with open(HISTORY, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return []
+    if len(lines) > 4000:  # the oldest go
+        lines = lines[-2000:]
+        try:
+            with open(HISTORY + ".new", "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
+            os.replace(HISTORY + ".new", HISTORY)
+        except OSError:
+            pass
+    now = time.time()
+    score = {}
+    for line in lines:
+        when, _, folder = line.partition("\t")
+        if not folder:
+            continue
+        try:
+            age = now - float(when)
+        except ValueError:
+            continue
+        weight = 4 if age < 3600 else 2 if age < 86400 else 1 if age < 7 * 86400 else 0.25
+        score[folder] = score.get(folder, 0) + weight
+    return [folder for folder, _ in sorted(score.items(), key=lambda item: -item[1]) if is_dir(folder)]
+
+
+def places():
+    found = [(t("home"), HOME)]
+    dirs = {}
+    try:
+        with open(os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"),
+                               "user-dirs.dirs"), encoding="utf-8") as f:
+            for line in f:
+                name, _, value = line.strip().partition("=")
+                if name.startswith("XDG_") and value:
+                    dirs[name] = value.strip('"').replace("$HOME", HOME)
+    except OSError:
+        pass
+    for key in ("XDG_DESKTOP_DIR", "XDG_DOCUMENTS_DIR", "XDG_DOWNLOAD_DIR", "XDG_MUSIC_DIR", "XDG_PICTURES_DIR",
+                "XDG_VIDEOS_DIR"):
+        path = dirs.get(key)
+        if path and path != HOME and is_dir(path):
+            found.append((os.path.basename(path), path))
+    found.append((t("root"), "/"))
+    return found
+
+
+class Picker:
+    def __init__(self, screen, start, session_file):
+        self.screen = screen
+        self.result = None
+        self.focus = "right"
+        self.filter = ""
+        self.message = ""
+        self.sel_right = 0
+        self.top_right = 0
+        self.sel_side = None
+        self.last_click = (0, None, None)
+        self.opened = None  # what the last click opened (a double click goes there)
+        self.side_w = 0
+        self.right_x = 1
+        self.rows = {}  # screen row -> ("right", index) | ("side", index) | ("go",) …
+        self.buttons = []  # (row, col from, col to, action)
+        self.make_side(session_file)
+        self.open(start)
+
+    # ---------- what is shown ----------
+
+    def make_side(self, session_file):
+        side = []
+        session = session_folders(session_file)[:6]
+        shown = {folder for _, folder in session}
+        if session:
+            side.append(("head", t("session"), None))
+            for count, folder in session:
+                side.append(("item", f"{self.name(folder)}", folder, f"{count}×"))
+        often = [folder for folder in often_folders() if folder not in shown and folder != HOME][:6]
+        if often:
+            if side:
+                side.append(("gap",))
+            side.append(("head", t("often"), None))
+            for folder in often:
+                side.append(("item", self.name(folder), folder, ""))
+        if side:
+            side.append(("gap",))
+        side.append(("head", t("places"), None))
+        for name, path in places():
+            side.append(("item", name, path, ""))
+        self.side = side
+
+    @staticmethod
+    def name(folder):
+        return "~" if folder == HOME else "/" if folder == "/" else os.path.basename(folder.rstrip("/"))
+
+    def open(self, path, select=None):
+        path = os.path.abspath(path)
+        try:
+            names = [entry.name for entry in os.scandir(path) if entry.is_dir()]
+        except PermissionError:
+            self.message = t("denied")
+            return False
+        except OSError as e:
+            self.message = e.strerror or str(e)
+            return False
+        self.cwd = path
+        self.all = sorted(names, key=lambda n: (locale.strxfrm(n.lower()), n))
+        self.filter = ""
+        self.message = ""
+        self.refilter(select)
+        return True
+
+    def refilter(self, select=None):
+        needle = self.filter.lower()
+        hidden = needle.startswith(".")
+        names = [n for n in self.all if (hidden or not n.startswith(".")) and needle in n.lower()]
+        if needle:  # names starting with what was typed first
+            names.sort(key=lambda n: (not n.lower().startswith(needle), n.lower()))
+        self.entries = ([("up", "..")] if self.cwd != "/" and not needle else []) + [("dir", n) for n in names]
+        self.sel_right = 0
+        if select is not None:
+            for i, (_, n) in enumerate(self.entries):
+                if n == select:
+                    self.sel_right = i
+        elif needle and self.entries:
+            self.sel_right = 0
+        elif len(self.entries) > 1:
+            self.sel_right = 1  # the first folder, not ..
+        self.top_right = 0
+
+    def target(self, index):
+        kind, name = self.entries[index]
+        return os.path.dirname(self.cwd) if kind == "up" else os.path.join(self.cwd, name)
+
+    # ---------- drawing ----------
+
+    def put(self, y, x, text, attr=0):
+        try:
+            self.screen.addstr(y, x, text, attr)
+        except curses.error:  # the last cell of the screen
+            pass
+
+    def draw(self):
+        screen = self.screen
+        screen.erase()
+        h, w = screen.getmaxyx()
+        self.rows, self.buttons = {}, []
+        line = curses.color_pair(1)
+        if w < 36 or h < 9:
+            self.put(0, 0, cut(t("small"), w))
+            screen.refresh()
+            return
+        side_w = self.side_w = min(30, max(18, w // 3)) if w >= 64 else 0
+        right_x = self.right_x = 1 + side_w + (1 if side_w else 0)
+        right_w = w - right_x - 1
+        body_top, body_bottom = 3, h - 4  # rows of the lists, inclusive
+
+        # frame
+        title = f" {t('title')} "
+        self.put(0, 0, "╭─", line)
+        self.put(0, 2, title, curses.A_BOLD)
+        self.put(0, 2 + width(title), "─" * (w - 3 - width(title)) + "╮", line)
+        self.put(1, 0, "│", line)
+        self.put(1, w - 1, "│", line)
+        if self.filter:
+            search = f"{t('search')}: {self.filter}▏"
+            room = w - 4 - width(search) - 2
+            self.put(1, 2, pad(tilde(self.cwd), room, left=True), curses.A_BOLD)
+            self.put(1, w - 2 - width(search), search, curses.color_pair(2) | curses.A_BOLD)
+        else:
+            self.put(1, 2, pad(tilde(self.cwd), w - 4, left=True), curses.A_BOLD)
+        tee = "┬" if side_w else "─"
+        self.put(2, 0, "├" + ("─" * side_w + tee if side_w else "") + "─" * right_w + "┤", line)
+        for y in range(body_top, body_bottom + 1):
+            self.put(y, 0, "│", line)
+            if side_w:
+                self.put(y, side_w + 1, "│", line)
+            self.put(y, w - 1, "│", line)
+        tee = "┴" if side_w else "─"
+        self.put(h - 3, 0, "├" + ("─" * side_w + tee if side_w else "") + "─" * right_w + "┤", line)
+        self.put(h - 2, 0, "│", line)
+        self.put(h - 2, w - 1, "│", line)
+        self.put(h - 1, 0, "╰" + "─" * (w - 2) + "╯", line)
+
+        # left: this session, visited often, places
+        if side_w:
+            for i, item in enumerate(self.side[:body_bottom - body_top + 1]):
+                y = body_top + i
+                if item[0] == "gap":
+                    continue
+                if item[0] == "head":
+                    self.put(y, 2, cut(item[1], side_w - 2), curses.color_pair(2) | curses.A_BOLD)
+                    continue
+                _, label, path, extra = item
+                selected = self.focus == "side" and self.sel_side == i
+                attr = curses.A_REVERSE if selected else 0
+                if extra:  # under its title, a step in
+                    text = "   " + pad(label, side_w - 5 - width(extra)) + " " + extra + " "
+                else:
+                    text = "   " + pad(label, side_w - 4) + " "
+                self.put(y, 1, text, attr)
+                if extra and not selected:
+                    self.put(y, side_w - width(extra), extra, curses.A_DIM)
+                self.rows[y, "side"] = i
+
+        # right: the folder's folders
+        room = body_bottom - body_top + 1
+        if self.sel_right < self.top_right:
+            self.top_right = self.sel_right
+        if self.sel_right >= self.top_right + room:
+            self.top_right = self.sel_right - room + 1
+        visible = self.entries[self.top_right:self.top_right + room]
+        if not any(kind == "dir" for kind, _ in self.entries):
+            note = t("nomatch") if self.filter else t("empty")
+            self.put(body_top + (1 if self.entries else 0), right_x + 2, f"({note})", curses.A_DIM)
+        for i, (kind, name) in enumerate(visible):
+            index = self.top_right + i
+            y = body_top + i
+            selected = self.focus == "right" and self.sel_right == index
+            icon = "↑" if kind == "up" else "▸"
+            attr = curses.A_REVERSE if selected else 0
+            self.put(y, right_x, " " + pad(f"{icon} {name}", right_w - 2) + " ", attr)
+            if not selected:
+                self.put(y, right_x + 1, icon, curses.color_pair(2) if kind == "dir" else curses.A_DIM)
+            self.rows[y, "right"] = index
+        if len(self.entries) > room:  # where in the list: a bar in the frame's line
+            bar = max(1, room * room // len(self.entries))
+            start = (room - bar) * self.top_right // max(1, len(self.entries) - room)
+            for y in range(body_top + start, body_top + start + bar):
+                self.put(y, w - 1, "┃", line)
+
+        # bottom: the buttons, what a click on the selected one would go to, or a message
+        x = 2
+        for label, action in ((t("go"), "go"), (t("cancel"), "cancel")):
+            text = f"[ {label} ]"
+            self.put(h - 2, x, text, curses.color_pair(2) | curses.A_BOLD if action == "go" else curses.A_BOLD)
+            self.buttons.append((h - 2, x, x + width(text), action))
+            x += width(text) + 2
+        status = self.message or t("hint")
+        if self.message:
+            self.put(h - 2, x, cut(status, w - x - 2), curses.color_pair(3) | curses.A_BOLD)
+        else:
+            self.put(h - 2, x, cut(status, w - x - 2), curses.A_DIM)
+        screen.refresh()
+
+    # ---------- acting ----------
+
+    def finish(self, path):
+        self.result = path
+        raise Done
+
+    def side_items(self):
+        return [i for i, item in enumerate(self.side) if item[0] == "item"]
+
+    def move(self, step):
+        if self.focus == "right" and self.entries:
+            self.sel_right = max(0, min(len(self.entries) - 1, self.sel_right + step))
+        elif self.focus == "side":
+            items = self.side_items()
+            if self.sel_side not in items:
+                self.sel_side = items[0]
+                return
+            pos = max(0, min(len(items) - 1, items.index(self.sel_side) + (1 if step > 0 else -1)))
+            self.sel_side = items[pos]
+
+    def enter_selected(self):
+        """→ or a click: the selected folder shown (True: it opened)"""
+        if self.focus == "side" and self.sel_side is not None:
+            if self.open(self.side[self.sel_side][2]):
+                self.focus = "right"
+                return True
+        elif self.entries:
+            kind, _ = self.entries[self.sel_right]
+            if kind == "up":
+                return self.up()
+            return self.open(self.target(self.sel_right))
+        return False
+
+    def up(self):
+        if self.cwd != "/":
+            return self.open(os.path.dirname(self.cwd), select=os.path.basename(self.cwd))
+        return False
+
+    def pane_at(self, y, x):
+        """("side" or "right", index) of the line at y, x, or None"""
+        for pane in ("side", "right"):
+            index = self.rows.get((y, pane))
+            if index is None:
+                continue
+            if pane == "side" and 1 <= x <= self.side_w:
+                return pane, index
+            if pane == "right" and x >= self.right_x:
+                return pane, index
+        return None
+
+    def click(self, y, x, double):
+        for row, start, end, action in self.buttons:
+            if y == row and start <= x < end:
+                if action == "go":
+                    self.finish(self.cwd)
+                raise Done
+        if double and self.opened:  # the first click opened it: there
+            self.finish(self.opened)
+        hit = self.pane_at(y, x)
+        self.opened = None
+        if not hit:
+            return
+        pane, index = hit
+        if pane == "right":
+            self.focus, self.sel_right = "right", index
+        else:
+            self.focus, self.sel_side = "side", index
+        if self.enter_selected():
+            self.opened = self.cwd
+
+    def hover(self, y, x):
+        hit = self.pane_at(y, x)
+        if hit:
+            pane, index = hit
+            if pane == "right":
+                self.focus, self.sel_right = "right", index
+            else:
+                self.focus, self.sel_side = "side", index
+
+    def key(self, k):
+        self.message = ""
+        if k in (curses.KEY_UP,):
+            self.move(-1)
+        elif k in (curses.KEY_DOWN,):
+            self.move(1)
+        elif k == curses.KEY_PPAGE:
+            self.move(-10)
+        elif k == curses.KEY_NPAGE:
+            self.move(10)
+        elif k == curses.KEY_HOME:
+            self.move(-10 ** 6)
+        elif k == curses.KEY_END:
+            self.move(10 ** 6)
+        elif k in (9, curses.KEY_BTAB):
+            if self.side_w:
+                self.focus = "side" if self.focus == "right" else "right"
+                if self.focus == "side" and self.sel_side is None:
+                    self.sel_side = self.side_items()[0]
+        elif k == curses.KEY_RIGHT:
+            self.enter_selected()
+        elif k == curses.KEY_LEFT:
+            self.focus = "right"
+            self.up()
+        elif k in (curses.KEY_BACKSPACE, 127, 8):
+            if self.filter:
+                self.filter = self.filter[:-1]
+                self.refilter()
+            else:
+                self.focus = "right"
+                self.up()
+        elif k in (10, 13, curses.KEY_ENTER):
+            if self.focus == "side" and self.sel_side is not None:
+                self.finish(self.side[self.sel_side][2])
+            elif self.entries:
+                self.finish(self.target(self.sel_right))
+            else:
+                self.finish(self.cwd)
+        elif k == 27:
+            if self.filter:
+                self.filter = ""
+                self.refilter()
+            else:
+                raise Done
+        elif isinstance(k, str) and k.isprintable():
+            self.focus = "right"
+            self.filter += k
+            self.refilter()
+
+    def run(self):
+        double_after = 0.4
+        try:
+            while True:
+                self.draw()
+                try:
+                    k = self.screen.get_wch()
+                except curses.error:
+                    continue
+                if k == curses.KEY_RESIZE:
+                    continue
+                if k == curses.KEY_MOUSE:
+                    try:
+                        _, x, y, _, state = curses.getmouse()
+                    except curses.error:
+                        continue
+                    wheel_down = getattr(curses, "BUTTON5_PRESSED", 0x200000)
+                    if state & curses.BUTTON1_PRESSED or state & curses.BUTTON1_CLICKED:
+                        now = time.monotonic()
+                        last, ly, lx = self.last_click
+                        double = now - last < double_after and ly == y and lx is not None and abs(lx - x) < 3
+                        self.last_click = (0 if double else now, y, x)
+                        self.message = ""
+                        self.click(y, x, double)
+                    elif state & curses.BUTTON4_PRESSED:
+                        self.focus = "right"
+                        self.move(-3)
+                    elif state & wheel_down:
+                        self.focus = "right"
+                        self.move(3)
+                    elif state & curses.REPORT_MOUSE_POSITION:
+                        self.hover(y, x)
+                    continue
+                if isinstance(k, str) and len(k) == 1 and ord(k) < 32 or isinstance(k, str) and k == "\x7f":
+                    k = ord(k)
+                self.key(k)
+        except Done:
+            pass
+
+
+def main(screen, start, session_file):
+    curses.curs_set(0)
+    curses.use_default_colors()
+    curses.init_pair(1, -1, -1)                      # the lines: the terminal's own colour, dimmed below
+    curses.init_pair(2, curses.COLOR_BLUE, -1)       # titles, folder signs, the search
+    curses.init_pair(3, curses.COLOR_RED, -1)        # a message
+    curses.mousemask(curses.ALL_MOUSE_EVENTS | curses.REPORT_MOUSE_POSITION)
+    curses.mouseinterval(0)
+    # the pointer's moves too (hover), not only its buttons
+    sys.stdout.write("\033[?1003h")
+    sys.stdout.flush()
+    try:
+        picker = Picker(screen, start, session_file)
+        picker.run()
+        return picker.result
+    finally:
+        sys.stdout.write("\033[?1003l")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    out = sys.argv[1]
+    start = sys.argv[2] if len(sys.argv) > 2 and is_dir(sys.argv[2]) else os.getcwd()
+    session = sys.argv[3] if len(sys.argv) > 3 else ""
+    os.environ.setdefault("ESCDELAY", "25")
+    for name in ("", "C.UTF-8"):  # the user's, or at least one with UTF-8 (the lines are Unicode)
+        try:
+            locale.setlocale(locale.LC_ALL, name)
+            break
+        except locale.Error:
+            pass
+    try:
+        chosen = curses.wrapper(main, start, session)
+    except KeyboardInterrupt:
+        chosen = None
+    if chosen:
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(chosen)

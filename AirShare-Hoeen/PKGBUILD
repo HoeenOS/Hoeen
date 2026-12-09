@@ -1,0 +1,77 @@
+# Local package for Air Share Hoeen: the service behind the Air Share switch in the quick settings (AirDrop through
+# omdrop's receiver, Quick Share of its own). The AirDrop radio is omdrop-owl, which build-radio.sh builds first.
+# Built and installed by install.sh; remove with uninstall.sh.
+
+pkgname=airshare-hoeen
+_basever=2.0
+pkgver=2.0.20261119.1841
+pkgrel=1
+
+# the version grows with the newest of this part's files (not this PKGBUILD, which makepkg writes the version into: a
+# change of only it needs pkgrel raised)
+pkgver() {
+  local newest
+  newest=$(cd "$startdir" && find . -type f -not -path ./PKGBUILD -not -path '*/__pycache__/*' -not -path '*/.git/*' \
+             -printf '%T@\n' | sort -n | tail -1)
+  printf '%s.%s' "$_basever" "$(date -u -d "@${newest%.*}" +%Y%m%d.%H%M)"
+}
+
+pkgdesc="Air Share for the Hoeen desktop: send and receive files with nearby iPhones, iPads and Macs (AirDrop) and Android phones (Quick Share)"
+arch=(any)
+url="https://github.com/brentkearney/omdrop-plugin"
+# our files GPL-2.0-or-later like the other Hoeen services, omdrop's receiver MIT
+license=(GPL-2.0-or-later MIT)
+depends=(
+  iproute2
+  iw
+  omdrop-owl
+  openssl
+  polkit
+  python
+  python-cryptography
+  python-gobject
+  python-ifaddr
+  python-libarchive-c
+  python-zeroconf
+)
+makedepends=(git)
+provides=(mactahoe-airdrop)
+conflicts=(mactahoe-airdrop)
+replaces=(mactahoe-airdrop)
+
+# omdrop 0.16.1
+_omdrop_commit=6af4908310a4fcd1ba7800fcc7b83156bbd7ee77
+source=("omdrop-plugin::git+https://github.com/brentkearney/omdrop-plugin.git#commit=${_omdrop_commit}")
+sha256sums=('SKIP')
+
+package() {
+  local src="$startdir" omdrop="$srcdir/omdrop-plugin" lib="$pkgdir/usr/lib/airshare-hoeen" f
+  local receiver="$lib/receiver"
+
+  install -Dm755 "$src/daemon/hoeen-airshared" "$lib/hoeen-airshared"
+  install -Dm644 "$src/daemon/quickshare.py" "$lib/quickshare.py"
+  # sending: the window (Files', Photos' and Preview's Share) and Quick Share's sending half
+  install -Dm644 "$src/daemon/quickshare_send.py" "$lib/quickshare_send.py"
+  install -Dm755 "$src/daemon/hoeen-airshare-send" "$lib/hoeen-airshare-send"
+  install -d "$pkgdir/usr/bin"
+  ln -s ../lib/airshare-hoeen/hoeen-airshare-send "$pkgdir/usr/bin/hoeen-airshare-send"
+
+  # omdrop's AirDrop receiver, laid out as in the plugin: contacts.py finds Apple's certificates from its own place
+  for f in airdrop-serve.py contacts.py debugdump.py identity.py lifecycle.py; do
+    install -Dm644 "$omdrop/bin/$f" "$receiver/bin/$f"
+  done
+  chmod 755 "$receiver/bin/airdrop-serve.py"
+  install -Dm644 -t "$receiver/bin/apple-ca" "$omdrop"/bin/apple-ca/*.pem
+  install -Dm644 "$omdrop/share/certs/apple_root_ca.pem" "$receiver/share/certs/apple_root_ca.pem"
+  install -Dm644 "$omdrop/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/omdrop-LICENSE"
+
+  install -Dm644 "$src/data/hoeen-airshared.service" "$pkgdir/usr/lib/systemd/user/hoeen-airshared.service"
+  install -Dm644 "$src/data/hoeen-airshare-receiver.service" \
+    "$pkgdir/usr/lib/systemd/user/hoeen-airshare-receiver.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.AirShare.service" \
+    "$pkgdir/usr/share/dbus-1/services/io.github.rettungsreifen.AirShare.service"
+  install -Dm644 "$src/data/io.github.rettungsreifen.AirShare.desktop" \
+    "$pkgdir/usr/share/applications/io.github.rettungsreifen.AirShare.desktop"
+  install -Dm644 "$src/data/icons/hoeen-airshare-symbolic.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/hoeen-airshare-symbolic.svg"
+}

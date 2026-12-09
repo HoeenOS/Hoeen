@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = gnome-control-center
+
+[Action]
+Description = Checking the Hoeen pages of GNOME Settings...
+When = PostTransaction
+Exec = /usr/lib/hardware-hoeen/check-settings-panels

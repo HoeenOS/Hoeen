@@ -1,0 +1,14 @@
+# Internal drives are there after login as on Windows: GNOME mounts their partitions for data as it mounts USB sticks
+# (at /run/media/<user>/<name>, in the sidebar of Files), since udisks hints them so. Not those udisks leaves out
+# (EFI, boot loader, Microsoft reserved, recovery: 80-udisks2.rules), nor encrypted ones (they would ask at login),
+# nor what the system mounts itself. 50-hoeen-internal-drives.rules (polkit) lets it mount them without a password.
+# Every file system Hoeen can read is here: GNOME doesn't even list an internal drive it wouldn't mount by itself (a
+# Mac's HFS+ is read only when it has a journal, as most have).
+ACTION=="remove", GOTO="hoeen_drives_end"
+SUBSYSTEM!="block", GOTO="hoeen_drives_end"
+KERNEL=="loop*|ram*|zram*|sr*|dm-*|nbd*", GOTO="hoeen_drives_end"
+ENV{UDISKS_IGNORE}=="1", GOTO="hoeen_drives_end"
+ENV{ID_FS_USAGE}!="filesystem", GOTO="hoeen_drives_end"
+ENV{ID_FS_TYPE}!="ext4|ext3|ext2|btrfs|xfs|f2fs|ntfs|ntfs3|exfat|vfat|hfsplus|udf", GOTO="hoeen_drives_end"
+ENV{UDISKS_AUTO}="1"
+LABEL="hoeen_drives_end"

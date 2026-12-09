@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Air Share
+Comment=Receive files from nearby iPhones, iPads, Macs and Android phones
+Icon=hoeen-airshare-symbolic
+Exec=/usr/lib/airshare-hoeen/hoeen-airshared
+NoDisplay=true
+X-GNOME-UsesNotifications=true

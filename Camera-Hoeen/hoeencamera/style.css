@@ -1,0 +1,52 @@
+/* Camera Hoeen: Photo Booth on top of the MacTahoe theme: the picture with round corners on dark grey, the red
+   shutter, the countdown in big white numbers, a white flash when a photo is taken */
+
+window.camera-window .camera-stage { margin: 0 14px 6px; border-radius: 14px; background-color: black; }
+.camera-view { background-color: black; }
+.camera-view.camera-mirrored { transform: scale(-1, 1); }
+
+.camera-controls { padding: 6px 16px 8px; }
+.camera-shutter {
+  min-width: 58px;
+  min-height: 58px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: inset 0 0 0 3px alpha(currentColor, 0.85);
+}
+.camera-shutter-inner {
+  min-width: 46px;
+  min-height: 46px;
+  border-radius: 999px;
+  background-color: #ff3b30;
+  transition: all 200ms ease-out;
+}
+.camera-shutter:not(.video) .camera-shutter-inner { background-color: white; }
+.camera-shutter:hover .camera-shutter-inner { filter: brightness(0.92); }
+.camera-shutter:active .camera-shutter-inner { filter: brightness(0.8); }
+.camera-shutter.recording .camera-shutter-inner { min-width: 24px; min-height: 24px; border-radius: 6px; }
+.camera-shutter:disabled { opacity: 0.4; }
+
+.camera-countdown {
+  font-size: 160px;
+  font-weight: 200;
+  color: white;
+  text-shadow: 0 2px 18px alpha(black, 0.6);
+  opacity: 0.4;
+}
+.camera-countdown.tick { opacity: 1; transition: opacity 350ms ease-out; }
+.camera-flash { background-color: white; opacity: 0; transition: opacity 450ms ease-out; }
+.camera-flash.on { opacity: 0.9; transition: none; }
+.camera-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: alpha(#ff3b30, 0.9);
+  color: white;
+  font-weight: 600;
+}
+
+.camera-strip { padding: 4px 14px 10px; }
+.camera-thumb-button { padding: 0; border-radius: 8px; }
+.camera-thumb { border-radius: 8px; background-color: alpha(currentColor, 0.08); }
+.camera-thumb-video { color: white; -gtk-icon-shadow: 0 1px 3px alpha(black, 0.7); -gtk-icon-size: 12px; }
+.camera-effect { min-width: 96px; }

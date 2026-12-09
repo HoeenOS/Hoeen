@@ -1,0 +1,14 @@
+#!/usr/bin/python3
+# Install Hoeen: runs from this checkout or from where the package puts it (/usr/share/hoeen-installer)
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for path in (here, '/usr/share/hoeen-installer'):
+    if os.path.isdir(os.path.join(path, 'hoeeninstaller')):
+        sys.path.insert(0, path)
+        break
+
+from hoeeninstaller.main import main  # noqa: E402
+
+sys.exit(main(sys.argv))

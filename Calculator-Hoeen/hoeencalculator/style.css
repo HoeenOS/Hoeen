@@ -1,0 +1,26 @@
+/* Calculator Hoeen: macOS's Calculator on top of the MacTahoe theme: round keys, dark digits, grey functions, orange
+   operators, thin big numbers */
+
+window.background { background-color: #1c1c1e; }
+.calc-top { padding: 4px 6px 6px; }
+.calc-expression { font-size: 17px; color: alpha(white, 0.55); min-height: 22px; }
+.calc-display { font-size: 58px; font-weight: 300; color: white; font-feature-settings: "tnum"; }
+.calc-display-medium { font-size: 42px; }
+.calc-display-small { font-size: 28px; }
+
+.calc-key {
+  min-width: 58px;
+  min-height: 58px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 24px;
+  font-weight: 400;
+  box-shadow: none;
+  transition: filter 150ms ease-out, background-color 150ms ease-out;
+}
+.calc-digit { background-color: #333336; color: white; }
+.calc-function { background-color: #a5a5a5; color: #111; font-size: 21px; }
+.calc-operator { background-color: #ff9f0a; color: white; font-size: 28px; }
+.calc-science { background-color: #232325; color: white; font-size: 15px; min-width: 52px; min-height: 52px; }
+.calc-key:hover { filter: brightness(1.18); }
+.calc-key:active, .calc-key.calc-pressed { filter: brightness(1.45); }

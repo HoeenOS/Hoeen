@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mail
+Name[de]=Mail
+Comment=Read and write e-mail
+Comment[de]=E-Mails lesen und schreiben
+Exec=hoeen-mail %u
+Icon=internet-mail
+Categories=Network;Email;GTK;
+Keywords=mail;email;e-mail;imap;smtp;inbox;post;
+StartupNotify=true
+MimeType=x-scheme-handler/mailto;

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.widgets-hoeen" path="/org/gnome/shell/extensions/widgets-hoeen/">
+    <key name="layout" type="s">
+      <default>''</default>
+      <summary>The widgets on the desktop and their places (JSON: [{id, size, monitor, col, row}]); empty is the default layout</summary>
+    </key>
+    <key name="desktop-icons" type="s">
+      <default>'[]'</default>
+      <summary>Where the desktop folder's icons are on the desktop, in the order they came (JSON: [{name, monitor, col, row}], name the file's, col counted from the right, in slots of the icon size)</summary>
+    </key>
+    <key name="desktop-apps" type="s">
+      <default>'[]'</default>
+      <summary>No longer used: the first app icons (JSON: [{app, monitor, col, row}]), which become launchers in the desktop folder</summary>
+    </key>
+    <key name="desktop-icon-size" type="s">
+      <choices>
+        <choice value="large"/>
+        <choice value="medium"/>
+        <choice value="small"/>
+      </choices>
+      <default>'medium'</default>
+      <summary>The size of the icons on the desktop</summary>
+    </key>
+    <key name="desktop-icons-shown" type="b">
+      <default>true</default>
+      <summary>Show the icons on the desktop</summary>
+    </key>
+    <key name="dynamic-island" type="b">
+      <default>true</default>
+      <summary>Show music and a running timer in the top bar's clock island</summary>
+    </key>
+    <key name="battery-island" type="b">
+      <default>true</default>
+      <summary>Show the batteries of connected devices (mouse, keyboard, controller, headphones …) in a glass bubble beside the top bar's left island</summary>
+    </key>
+    <key name="weather-location" type="s">
+      <default>''</default>
+      <summary>Weather location (JSON: name, latitude, longitude)</summary>
+    </key>
+    <key name="temperature-unit" type="s">
+      <choices>
+        <choice value="celsius"/>
+        <choice value="fahrenheit"/>
+      </choices>
+      <default>'celsius'</default>
+      <summary>Temperature unit</summary>
+    </key>
+    <key name="timer-duration" type="i">
+      <range min="10" max="86400"/>
+      <default>300</default>
+      <summary>Timer length in seconds</summary>
+    </key>
+    <key name="timer-end" type="x">
+      <default>0</default>
+      <summary>When the running timer ends (microseconds since 1970), 0 when not running</summary>
+    </key>
+    <key name="timer-remaining" type="i">
+      <default>0</default>
+      <summary>Seconds left on a paused timer, 0 when not paused</summary>
+    </key>
+  </schema>
+</schemalist>

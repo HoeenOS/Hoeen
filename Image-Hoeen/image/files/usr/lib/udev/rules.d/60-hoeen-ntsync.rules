@@ -1,0 +1,2 @@
+# Wine opens /dev/ntsync as the user (it is for every process: it only synchronises its own objects)
+KERNEL=="ntsync", MODE="0666"

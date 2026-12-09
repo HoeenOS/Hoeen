@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Utility
+Name[de]=Festplattendienstprogramm
+Comment=Check, erase and restore drives and volumes
+Comment[de]=Laufwerke und Volumes prüfen, löschen und wiederherstellen
+Exec=hoeen-disk-utility
+Icon=org.gnome.DiskUtility
+Categories=GTK;System;Utility;Filesystem;X-GNOME-Utilities;
+Keywords=disk;drive;volume;partition;format;erase;usb;iso;image;smart;
+StartupNotify=true
+MimeType=application/x-cd-image;application/x-raw-disk-image;

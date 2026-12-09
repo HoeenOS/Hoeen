@@ -1,0 +1,16 @@
+[Unit]
+Description=Hoeen batteries (estimates how long wireless devices' batteries last)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# only in the sessions of people (not the login screen's, not the first start's setup)
+ExecCondition=/bin/sh -c '[ "$(id -u)" -ge 1000 ] && [ "$(id -u)" -lt 60000 ]'
+Type=dbus
+BusName=io.github.rettungsreifen.Batteries
+ExecStart=/usr/lib/hardware-hoeen/hoeen-batteryd
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

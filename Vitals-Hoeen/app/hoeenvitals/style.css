@@ -1,0 +1,14 @@
+/* Vitals: on top of the MacTahoe theme (libadwaita), Vitals' groups in their colors (added by main.py), a big value
+   and graph at the top, macOS's dense process table */
+
+.vitals-top { padding: 18px 24px 8px; }
+.vitals-title { font-size: 15px; font-weight: 700; }
+.vitals-big { font-size: 34px; font-weight: 300; font-feature-settings: "tnum"; }
+.vitals-stats { padding: 4px 24px 12px; font-size: 13px; }
+.vitals-table { font-size: 13px; }
+.vitals-table > listview > row { min-height: 22px; padding: 0; }
+.vitals-table > listview > row > cell { padding: 1px 8px; }
+.vitals-table > listview > row:nth-child(even) { background-color: alpha(currentColor, 0.035); }
+.numeric { font-feature-settings: "tnum"; }
+.activity-graph { border-radius: 8px; }
+.vitals-count { font-size: 11px; padding: 0 6px; border-radius: 9px; background-color: alpha(currentColor, 0.08); }

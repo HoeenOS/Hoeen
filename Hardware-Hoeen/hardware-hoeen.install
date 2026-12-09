@@ -1,0 +1,33 @@
+# The fan chip's driver is found once, when the package first comes (hoeen-fand --detect writes
+# /etc/modules-load.d/hoeen-fans.conf and /etc/modprobe.d/hoeen-fans.conf); the fan settings of the earlier
+# MacTahoe Hardware move along.
+
+move_state() {
+  if [ -d /var/lib/mactahoe-fand ] && [ ! -e /var/lib/hoeen-fand ]; then
+    mv /var/lib/mactahoe-fand /var/lib/hoeen-fand
+  fi
+}
+
+find_fan_driver() {
+  if [ ! -e /etc/modules-load.d/hoeen-fans.conf ]; then
+    echo "==> Looking for the fan chip's driver"
+    /usr/lib/hardware-hoeen/hoeen-fand --detect || true
+  fi
+}
+
+post_install() {
+  move_state
+  find_fan_driver
+  systemctl enable --now hoeen-fand.service 2>/dev/null || true
+  echo "==> As your user: systemctl --user enable --now hoeen-rgb-server hoeen-rgbd hoeen-batteryd hoeen-guardd"
+}
+
+post_upgrade() {
+  move_state
+  find_fan_driver
+  systemctl try-restart hoeen-fand.service 2>/dev/null || true
+}
+
+pre_remove() {
+  systemctl disable --now hoeen-fand.service 2>/dev/null || true
+}

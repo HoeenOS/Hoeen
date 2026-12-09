@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>Air Share</short>
+  <description>Receiving with Air Share (only while it is switched on): AirDrop from iPhones and Macs, Quick Share from Android phones.</description>
+  <port protocol="tcp" port="8771"/>
+  <port protocol="tcp" port="45721"/>
+</service>

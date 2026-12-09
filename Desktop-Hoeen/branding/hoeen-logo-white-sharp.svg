@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Hoeen</title>
+  <desc>four diamonds tiled into a larger one, plain white, sharp tips (made by make-logos-pro.py)</desc>
+  <g fill="#e8e8e8">
+    <path d="M256.00 32.00L360.60 136.60L256.00 241.21L151.40 136.60Z"/>
+    <path d="M375.40 151.40L480.00 256.00L375.40 360.60L270.79 256.00Z"/>
+    <path d="M256.00 270.79L360.60 375.40L256.00 480.00L151.40 375.40Z"/>
+    <path d="M136.60 151.40L241.21 256.00L136.60 360.60L32.00 256.00Z"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "uuid": "search-hoeen@rettungsreifen",
+  "name": "Search Hoeen",
+  "description": "A search window like macOS's Spotlight: Super+Space, type, Enter. Finds apps, settings, files in the home folder, calculates, and searches the web; also what other apps' search providers find.",
+  "shell-version": [
+    "51"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.search-hoeen",
+  "gettext-domain": "search-hoeen",
+  "url": "https://github.com/vinceliuice/MacTahoe-gtk-theme"
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar Reminders
+Comment=Reminders of Calendar Hoeen's events, and the events for the Calendar widget
+Exec=/usr/lib/hoeen-calendar/hoeen-calendar-events
+Icon=org.gnome.Calendar
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications
+X-GNOME-UsesNotifications=true

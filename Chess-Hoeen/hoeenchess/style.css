@@ -1,0 +1,106 @@
+/* Chess Hoeen: the moves beside the board, in a sidebar's colour, numbers lined up */
+.chess-side {
+  background: alpha(@window_fg_color, 0.04);
+  border-left: 1px solid alpha(@window_fg_color, 0.08);
+}
+.chess-moves {
+  font-feature-settings: "tnum";
+  line-height: 1.5;
+}
+
+/* above and below the board: who plays, what they took, their clock */
+.chess-player {
+  min-height: 34px;
+  padding: 5px 0;
+}
+.chess-clock {
+  font-feature-settings: "tnum";
+  font-weight: 700;
+  font-size: 1.15em;
+  padding: 3px 10px;
+  min-width: 58px;
+  border-radius: 8px;
+  background: alpha(@window_fg_color, 0.07);
+  color: alpha(@window_fg_color, 0.65);
+}
+.chess-clock.running {
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+}
+.chess-clock.low {
+  color: #ff3b30;
+}
+.chess-clock.running.low {
+  background: #ff3b30;
+  color: white;
+}
+
+/* the start menu's time controls */
+.chess-time-choice {
+  padding: 8px 4px;
+  border-radius: 12px;
+}
+.chess-time {
+  font-size: 1.3em;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+/* the analysis: the kinds of moves as signs, the accuracies, the list of moves */
+.chess-mark {
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 9px;
+  padding: 0 3px;
+  font-size: 0.72em;
+  font-weight: 800;
+}
+.chess-score {
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: alpha(@window_fg_color, 0.07);
+}
+.chess-accuracy {
+  padding: 8px 6px;
+}
+.chess-accuracy-number {
+  font-size: 1.8em;
+  font-weight: 800;
+}
+.chess-graph {
+  margin-top: 4px;
+}
+.chess-move {
+  padding: 2px 6px;
+  min-height: 24px;
+  font-weight: normal;
+}
+.chess-move.current {
+  background: alpha(@accent_bg_color, 0.28);
+}
+
+/* the earlier games: how each ended, from the view of the one at the computer */
+.chess-result {
+  min-width: 40px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-feature-settings: "tnum";
+  background: alpha(@window_fg_color, 0.08);
+}
+.chess-result-won {
+  background: alpha(#34c759, 0.25);
+}
+.chess-result-lost {
+  background: alpha(#ff3b30, 0.22);
+}
+.chess-note {
+  padding: 14px 12px;
+}
+
+/* the preferences: boards and piece sets to choose */
+.chess-look-choice {
+  padding: 8px;
+  border-radius: 12px;
+}

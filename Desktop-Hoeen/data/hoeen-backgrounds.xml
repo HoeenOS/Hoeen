@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!-- Hoeen's wallpaper in Settings' Appearance (package hoeen-look) -->
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Hoeen</name>
+    <filename>/usr/share/backgrounds/hoeen/hoeen-l.jxl</filename>
+    <filename-dark>/usr/share/backgrounds/hoeen/hoeen-d.jxl</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0c1330</pcolor>
+    <scolor>#dceafa</scolor>
+  </wallpaper>
+</wallpapers>

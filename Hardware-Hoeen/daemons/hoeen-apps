@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+# Hoeen apps: the apps of the app grid as Windows' "Installed apps" and the Finder's Applications know them, for GNOME
+# Settings' Apps page and Files' Apps: what kind each is (part of the system, a Flatpak from the app store, a Windows
+# program, a Steam game, an AppImage, a launcher of your own), how much room it takes, whether and how it can be
+# uninstalled, and where its things are (its program, settings, data, cache). As JSON on stdout.
+#
+#   hoeen-apps list          all of them, with their sizes (a while: folders are measured)
+#   hoeen-apps places ID     one app (its desktop file's id), without its size
+#   hoeen-apps uninstall ID  uninstalls it: a Flatpak through Flatpak (which asks for a password where it must), a
+#                            Windows program and a Steam game through Windows Apps and Steam (which ask first
+#                            themselves: "asks" in the list), an AppImage to the trash with its launcher; exit status
+#                            1 and the reason on stderr when it can't
+
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+
+import gi
+from gi.repository import Gio, GLib
+
+try:
+    gi.require_version('Flatpak', '1.0')
+    from gi.repository import Flatpak
+except (ValueError, ImportError):
+    Flatpak = None
+# newer GLib has the desktop files' apps in GioUnix (Gio's name for them is deprecated there and warns on stderr,
+# which Settings shows when uninstalling fails)
+try:
+    gi.require_version('GioUnix', '2.0')
+    from gi.repository import GioUnix
+    DesktopAppInfo = GioUnix.DesktopAppInfo
+except (ValueError, ImportError):
+    DesktopAppInfo = Gio.DesktopAppInfo
+
+HOME = GLib.get_home_dir()
+WINDOWS = os.path.join(GLib.get_user_data_dir(), 'hoeen-windows')
+WINDOWS_PREFIX = 'hoeen-windows-'     # Windows Apps' launchers (applications/hoeen-windows/…)
+STEAM_ROOTS = [os.path.join(GLib.get_user_data_dir(), 'Steam'), os.path.join(HOME, '.steam', 'steam'),
+               os.path.join(HOME, '.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam')]
+
+
+def folder_size(path):
+    """bytes used below a folder (each file once, no other file systems)"""
+    try:
+        device = os.lstat(path).st_dev
+    except OSError:
+        return -1
+    total, seen, stack = 0, set(), [path]
+    while stack:
+        try:
+            entries = os.scandir(stack.pop())
+        except OSError:
+            continue
+        with entries:
+            for entry in entries:
+                try:
+                    info = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                if info.st_dev != device:
+                    continue
+                if stat.S_ISDIR(info.st_mode):
+                    stack.append(entry.path)
+                elif stat.S_ISREG(info.st_mode):
+                    if info.st_nlink > 1:
+                        if (info.st_dev, info.st_ino) in seen:
+                            continue
+                        seen.add((info.st_dev, info.st_ino))
+                    total += info.st_blocks * 512
+    return total
+
+
+def existing(*paths):
+    return next((path for path in paths if path and os.path.isdir(path)), None)
+
+
+# ---------- what kind of app ----------
+
+def executable(info):
+    """the program a launcher runs, as a path (None for one that isn't there)"""
+    program = info.get_executable() or ''
+    found = program if os.path.isabs(program) else shutil.which(program)
+    return found if found and os.path.exists(found) else None
+
+
+def kind_of(info):
+    if info.get_string('X-Flatpak'):
+        return 'flatpak'
+    if info.get_id().startswith(WINDOWS_PREFIX):
+        return 'windows'
+    if steam_id(info):
+        return 'steam'
+    program = executable(info) or ''
+    if program.lower().endswith('.appimage'):
+        return 'appimage'
+    filename = info.get_filename() or ''
+    if filename.startswith(('/usr/', '/etc/')):
+        return 'system'
+    return 'own'
+
+
+def steam_id(info):
+    match = re.search(r'steam://rungameid/(\d+)', info.get_commandline() or '')
+    return match.group(1) if match else None
+
+
+# ---------- Flatpak ----------
+
+_flatpak_refs = None
+
+
+def flatpak_ref(app_id):
+    """the installed Flatpak app of that id (user's or system's), or None"""
+    global _flatpak_refs
+    if Flatpak is None:
+        return None
+    if _flatpak_refs is None:
+        _flatpak_refs = {}
+        for make in (Flatpak.Installation.new_user, Flatpak.Installation.new_system):
+            try:
+                installation = make(None)
+                for ref in installation.list_installed_refs_by_kind(Flatpak.RefKind.APP, None):
+                    _flatpak_refs.setdefault(ref.get_name(), (installation, ref))
+            except GLib.Error:
+                continue
+    return _flatpak_refs.get(app_id)
+
+
+# ---------- Steam ----------
+
+def steam_manifest(appid):
+    """the game's manifest (its name, folder, size) in any of Steam's libraries: {key: value}"""
+    libraries = []
+    for root in STEAM_ROOTS:
+        steamapps = os.path.join(root, 'steamapps')
+        libraries.append(steamapps)
+        try:
+            with open(os.path.join(steamapps, 'libraryfolders.vdf'), encoding='utf-8', errors='replace') as vdf:
+                libraries += [os.path.join(path, 'steamapps') for path in re.findall(r'"path"\s+"([^"]+)"', vdf.read())]
+        except OSError:
+            pass
+    for steamapps in dict.fromkeys(os.path.realpath(path) for path in libraries):
+        try:
+            with open(os.path.join(steamapps, f'appmanifest_{appid}.acf'), encoding='utf-8', errors='replace') as acf:
+                values = dict(re.findall(r'"(\w+)"\s+"([^"]*)"', acf.read()))
+        except OSError:
+            continue
+        values['steamapps'] = steamapps
+        return values
+    return None
+
+
+# ---------- Windows programs ----------
+
+def windows_app(desktop_id):
+    """Windows Apps' record of the program a launcher belongs to (name, publisher…), or {}"""
+    try:
+        with open(os.path.join(WINDOWS, 'hoeen', 'apps.json'), encoding='utf-8') as file:
+            apps = json.load(file)
+    except (OSError, ValueError):
+        return {}
+    return next((app for app in apps if desktop_id in app.get('launchers', [])), {})
+
+
+def windows_folder(info):
+    """the program's folder on the Windows drive (where its launcher starts it), if it is one of its own"""
+    try:
+        folder = GLib.KeyFile()
+        folder.load_from_file(info.get_filename(), GLib.KeyFileFlags.NONE)
+        path = folder.get_string('Desktop Entry', 'Path')
+    except GLib.Error:
+        return None
+    drive = os.path.join(WINDOWS, 'drive_c')
+    relative = os.path.relpath(path, drive) if path else '..'
+    # not the drive itself or one of Windows' folders of all programs
+    if relative.startswith('..') or len(relative.split(os.sep)) < 2:
+        return None
+    return existing(path)
+
+
+# ---------- the places of an app ----------
+
+def candidates(info):
+    """the names an app's folders in ~/.config, ~/.local/share and ~/.cache may have"""
+    names = [info.get_id().removesuffix('.desktop')]
+    program = os.path.basename(info.get_executable() or '')
+    if program:
+        names.append(program)
+    name = info.get_name() or ''
+    names += [name, name.lower(), name.replace(' ', ''), name.lower().replace(' ', '-')]
+    return [n for n in dict.fromkeys(names) if n and '/' not in n and n not in ('.', '..')]
+
+
+def system_program(info):
+    """an app of the system's folder: /usr/share/NAME (ours) or /usr/lib*/NAME where its program lies"""
+    program = executable(info)
+    if not program:
+        return None
+    real = os.path.realpath(program)
+    name = os.path.basename(program)
+    found = existing(os.path.join('/usr/share', name), os.path.join('/usr/lib', name), os.path.join('/usr/lib64', name))
+    if found:
+        return found
+    # a program in a folder of its own (/opt/NAME, /usr/lib64/NAME…), not one of the shared ones
+    parent = os.path.dirname(real)
+    shared = ('/usr/bin', '/usr/sbin', '/usr/lib', '/usr/lib64', '/usr/libexec', '/usr/local/bin')
+    return parent if parent.startswith(('/opt/', '/usr/lib')) and parent not in shared else None
+
+
+def places(info, kind):
+    """{what: folder} of an app: program, settings, data, cache, and for Windows ones their Windows files"""
+    found = {}
+    app_id = info.get_id().removesuffix('.desktop')
+    if kind == 'flatpak':
+        flatpak_id = info.get_string('X-Flatpak') or app_id
+        ref = flatpak_ref(flatpak_id)
+        found['program'] = existing(os.path.join(ref[1].get_deploy_dir(), 'files'), ref[1].get_deploy_dir()) \
+            if ref else None
+        sandbox = os.path.join(HOME, '.var', 'app', flatpak_id)
+        for what in ('config', 'data', 'cache'):
+            found['settings' if what == 'config' else what] = existing(os.path.join(sandbox, what))
+        return {what: path for what, path in found.items() if path}
+    if kind == 'windows':
+        found['program'] = windows_folder(info)
+        record = windows_app(info.get_id())
+        users = os.path.join(WINDOWS, 'drive_c', 'users', GLib.get_user_name(), 'AppData')
+        names = [n for n in (record.get('publisher'), record.get('name')) if n]
+        found['data'] = existing(*[os.path.join(users, 'Roaming', n) for n in names])
+        found['cache'] = existing(*[os.path.join(users, 'Local', n) for n in names])
+        return {what: path for what, path in found.items() if path}
+    if kind == 'steam':
+        manifest = steam_manifest(steam_id(info)) or {}
+        if manifest.get('installdir'):
+            found['program'] = existing(os.path.join(manifest['steamapps'], 'common', manifest['installdir']))
+        found['windows'] = existing(os.path.join(manifest.get('steamapps', ''), 'compatdata', steam_id(info), 'pfx',
+                                                 'drive_c'))
+        return {what: path for what, path in found.items() if path}
+    if kind == 'appimage':
+        found['program'] = existing(os.path.dirname(executable(info) or ''))
+    elif kind == 'system':
+        found['program'] = system_program(info)
+    names = candidates(info)
+    found['settings'] = existing(*[os.path.join(GLib.get_user_config_dir(), n) for n in names])
+    found['data'] = existing(*[os.path.join(GLib.get_user_data_dir(), n) for n in names])
+    found['cache'] = existing(*[os.path.join(GLib.get_user_cache_dir(), n) for n in names])
+    found['home'] = existing(*[os.path.join(HOME, '.' + n) for n in names if n == n.lower()])
+    return {what: path for what, path in found.items() if path}
+
+
+# ---------- sizes ----------
+
+def package_size(path):
+    """the size of the system package a file is part of (rpm on Hoeen OS, pacman on Arch), or None"""
+    if shutil.which('rpm'):
+        result = subprocess.run(['rpm', '-qf', '--qf', '%{SIZE}\n', path], capture_output=True, text=True)
+        first = result.stdout.split('\n')[0].strip()
+        if result.returncode == 0 and first.isdigit():
+            return int(first)
+    if shutil.which('pacman'):
+        owner = subprocess.run(['pacman', '-Qqo', path], capture_output=True, text=True)
+        if owner.returncode == 0 and owner.stdout.strip():
+            details = subprocess.run(['pacman', '-Qi', owner.stdout.split()[0]], capture_output=True, text=True,
+                                     env={**os.environ, 'LC_ALL': 'C'})
+            match = re.search(r'^Installed Size\s*:\s*([\d.]+)\s*(\w+)', details.stdout, re.M)
+            if match:
+                units = {'B': 1, 'KiB': 1024, 'MiB': 1024 ** 2, 'GiB': 1024 ** 3, 'TiB': 1024 ** 4}
+                return int(float(match.group(1)) * units.get(match.group(2), 1))
+    return None
+
+
+def size_of(info, kind, where):
+    if kind == 'flatpak':
+        ref = flatpak_ref(info.get_string('X-Flatpak') or info.get_id().removesuffix('.desktop'))
+        return ref[1].get_installed_size() if ref else -1
+    if kind == 'steam':
+        manifest = steam_manifest(steam_id(info)) or {}
+        return int(manifest['SizeOnDisk']) if manifest.get('SizeOnDisk', '').isdigit() else -1
+    if kind == 'appimage':
+        try:
+            return os.stat(executable(info)).st_blocks * 512
+        except (OSError, TypeError):
+            return -1
+    if kind == 'system':
+        size = package_size(info.get_filename())
+        if size is not None:
+            return size
+    # ours (copied into the image without a package) and Windows programs: their program's folder
+    return folder_size(where['program']) if where.get('program') else -1
+
+
+# ---------- the list ----------
+
+def describe(info, with_size):
+    kind = kind_of(info)
+    where = places(info, kind)
+    described = {
+        'id': info.get_id(),
+        'name': info.get_name(),
+        'kind': kind,
+        'removable': kind in ('flatpak', 'windows', 'steam', 'appimage'),
+        # Windows Apps and Steam ask before uninstalling themselves
+        'asks': kind in ('windows', 'steam'),
+        'places': where,
+    }
+    if with_size:
+        described['size'] = size_of(info, kind, where)
+    return described
+
+
+def all_apps():
+    return sorted((info for info in Gio.AppInfo.get_all() if info.should_show()),
+                  key=lambda info: GLib.utf8_collate_key(info.get_name().casefold(), -1))
+
+
+def find(desktop_id):
+    try:
+        return DesktopAppInfo.new(desktop_id)
+    except TypeError:
+        return None
+
+
+def uninstall(info):
+    kind = kind_of(info)
+    if kind == 'flatpak':
+        flatpak_id = info.get_string('X-Flatpak')
+        ref = flatpak_ref(flatpak_id)
+        where = '--user' if ref and ref[0].get_is_user() else '--system'
+        return subprocess.run(['flatpak', 'uninstall', '--noninteractive', '-y', where, flatpak_id]).returncode == 0
+    if kind == 'windows':
+        return subprocess.run(['hoeen-windows-apps', '--uninstall', info.get_id()]).returncode == 0
+    if kind == 'steam':
+        return subprocess.run(['steam', f'steam://uninstall/{steam_id(info)}'],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if kind == 'appimage':
+        # to the trash, the program and its launcher: Undo stays possible there
+        for path in (executable(info), info.get_filename()):
+            Gio.File.new_for_path(path).trash(None)
+        return True
+    print(f'“{info.get_name()}” is part of the system' if kind == 'system'
+          else f'“{info.get_name()}” is a launcher of your own: remove it in Files', file=sys.stderr)
+    return False
+
+
+def main(args):
+    if len(args) == 1 and args[0] == 'list':
+        print(json.dumps([describe(info, True) for info in all_apps()]))
+        return 0
+    if len(args) == 2 and args[0] in ('places', 'uninstall'):
+        info = find(args[1])
+        if info is None:
+            print(f'No app “{args[1]}”', file=sys.stderr)
+            return 1
+        if args[0] == 'places':
+            print(json.dumps(describe(info, False)))
+            return 0
+        try:
+            return 0 if uninstall(info) else 1
+        except GLib.Error as error:
+            print(error.message, file=sys.stderr)
+            return 1
+    print('hoeen-apps list | places ID | uninstall ID', file=sys.stderr)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

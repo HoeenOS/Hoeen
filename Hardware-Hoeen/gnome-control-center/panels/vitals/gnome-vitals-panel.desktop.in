@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Vitals
+Comment=Sensors in the top bar: processor, graphics card, memory, temperatures, fans, network and the gaming overlay
+Exec=gnome-control-center vitals
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.Settings-vitals-symbolic
+Terminal=false
+Type=Application
+NoDisplay=true
+StartupNotify=true
+Categories=GNOME;GTK;Settings;HardwareSettings;X-GNOME-Settings-Panel;X-GNOME-DevicesSettings;
+OnlyShowIn=GNOME;
+# Translators: Search terms to find the Vitals panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+Keywords=Vitals;Sensor;Sensors;Monitor;Temperature;Processor;CPU;Graphics;GPU;Memory;RAM;Fan;Voltage;Network;Storage;Battery;Top Bar;Overlay;Game;FPS;

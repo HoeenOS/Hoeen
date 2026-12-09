@@ -1,0 +1,34 @@
+# Air Share's AirDrop receiver: omdrop's airdrop-serve.py (MIT, github.com/brentkearney/omdrop-plugin), serving HTTPS
+# on awdl0 port 8771 as the user, so received files are the user's. Never enabled: hoeen-airshared starts it for a
+# window and stops it again, after omdrop-owl's helper made awdl0. Its name and folder come from
+# ~/.config/hoeen-airshare/receiver.toml, which hoeen-airshared writes. Adapted from the plugin's
+# share/airdrop-receiver.service.
+
+[Unit]
+Description=Air Share AirDrop receiver
+# awdl0 exists only while visible; an assert, so a start without it fails instead of being skipped
+AssertPathExists=/sys/class/net/awdl0
+
+[Service]
+Type=simple
+WorkingDirectory=/usr/lib/airshare-hoeen/receiver
+# a restart can outrun the old socket's teardown, and awdl0 carries its link-local a moment after it appears
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 40); do ss -Hltn 2>/dev/null | grep -q ":8771 " || exit 0; sleep 0.25; done; echo "port 8771 still busy after 10s" >&2; exit 1'
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do ip -6 addr show dev awdl0 scope link 2>/dev/null | grep -q inet6 && exit 0; sleep 0.5; done; echo "awdl0 has no link-local after 30s" >&2; exit 1'
+ExecStart=/usr/bin/python3 /usr/lib/airshare-hoeen/receiver/bin/airdrop-serve.py --iface awdl0 --port 8771 --config %E/hoeen-airshare/receiver.toml
+Restart=on-failure
+RestartSec=2s
+# it takes connections from anyone nearby: it may write only its folder and its identity (~/.omdrop)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=-%h/Downloads %h/.omdrop
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET6 AF_INET AF_UNIX AF_NETLINK
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+# the identity's private key is in this process's memory
+LimitCORE=0

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+Name[de]=Kamera
+Comment=Take photos and videos with your camera
+Comment[de]=Fotos und Videos mit deiner Kamera aufnehmen
+Exec=hoeen-camera
+Icon=org.gnome.Cheese
+Categories=AudioVideo;Video;Recorder;GTK;
+Keywords=photo;video;webcam;selfie;photo booth;camera;
+StartupNotify=true

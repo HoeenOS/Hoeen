@@ -1,0 +1,11 @@
+// Hoeen: the first start's setup may start the making of the new user's Windows drive
+// (hoeen-windows-prepare@USER.service, Windows Apps), and nothing else of systemd's
+polkit.addRule(function(action, subject) {
+    if (action.id !== 'org.freedesktop.systemd1.manage-units' || !subject.local ||
+        !subject.isInGroup('gnome-initial-setup'))
+        return polkit.Result.NOT_HANDLED;
+    var unit = action.lookup('unit') || '';
+    if (action.lookup('verb') === 'start' && /^hoeen-windows-prepare@[a-z_][a-z0-9_.-]*\.service$/.test(unit))
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

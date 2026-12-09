@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+# Hoeen system report: everything that helps someone find a problem, in one text file to send them (GNOME Settings:
+# System → System Report, as macOS's System Information makes one): the system and its version, the hardware, the
+# drives, what failed, the errors since this start and of the start before, crashed programs, the apps. Nothing is
+# sent anywhere; the file is put on the desktop (else in the home folder) and its path printed.
+#
+# Passwords and keys are not in it; the logs name the computer and the user, so it is worth a look before sharing.
+
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+
+from gi.repository import GLib
+
+SECTIONS = [
+    ('System', [['cat', '/etc/os-release'], ['uname', '-a'], ['rpm-ostree', 'status', '-v'], ['uptime']]),
+    ('Hardware', [['lspci', '-nnk'], ['lsusb'], ['cat', '/proc/cpuinfo', '--only-model'], ['free', '-h'],
+                  ['upower', '-d']]),
+    ('Drives', [['lsblk', '-o', 'NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINTS'], ['df', '-h', '-x', 'tmpfs',
+                                                                          '-x', 'devtmpfs', '-x', 'overlay']]),
+    ('Displays and graphics', [['glxinfo', '-B']]),
+    ('Network', [['nmcli', 'general'], ['nmcli', 'device']]),
+    ('What failed', [['systemctl', '--failed', '--no-pager'], ['systemctl', '--user', '--failed', '--no-pager']]),
+    ('Crashed programs', [['coredumpctl', 'list', '--no-pager', '--since=-7d']]),
+    ('Errors since this start', [['journalctl', '-b', '-p', 'err', '--no-pager', '-n', '1500', '-o', 'short-iso']]),
+    ('Warnings since this start', [['journalctl', '-b', '-p', 'warning..warning', '--no-pager', '-n', '800',
+                                    '-o', 'short-iso']]),
+    ('Errors of the start before', [['journalctl', '-b', '-1', '-p', 'err', '--no-pager', '-n', '800',
+                                     '-o', 'short-iso']]),
+    ('Apps', [['flatpak', 'list', '--columns=application,version,branch,installation'],
+              ['gnome-extensions', 'list', '--enabled']]),
+]
+
+
+def run(argv):
+    if argv[:2] == ['cat', '/proc/cpuinfo']:  # the processor once, not every core
+        try:
+            with open('/proc/cpuinfo') as f:
+                models = {line.split(':', 1)[1].strip() for line in f if line.startswith('model name')}
+            return '\n'.join(sorted(models)) or '(not known)'
+        except OSError as error:
+            return f'({error.strerror})'
+    if shutil.which(argv[0]) is None:
+        return f'({argv[0]} is not installed)'
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=60, errors='replace')
+    except subprocess.TimeoutExpired:
+        return '(took too long)'
+    out = (done.stdout or '').rstrip()
+    if done.returncode != 0 and not out:
+        out = (done.stderr or '').strip() or f'(ended with {done.returncode})'
+    return out or '(nothing)'
+
+
+def main():
+    german = (os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES')
+              or os.environ.get('LANG') or '').startswith('de')
+    now = datetime.datetime.now()
+    folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
+    if not folder or not os.path.isdir(folder):
+        folder = GLib.get_home_dir()
+    name = ('Systembericht' if german else 'System Report') + now.strftime(' %Y-%m-%d %H.%M') + '.txt'
+    path = os.path.join(folder, name)
+    lines = [f'Hoeen OS system report, {now:%Y-%m-%d %H:%M}', '']
+    for title, commands in SECTIONS:
+        lines += ['=' * 78, title, '=' * 78]
+        for argv in commands:
+            lines += [f'$ {" ".join(argv)}', run(argv), '']
+    with open(path + '.part', 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    os.replace(path + '.part', path)
+    print(path)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

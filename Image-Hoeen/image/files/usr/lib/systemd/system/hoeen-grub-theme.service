@@ -1,0 +1,12 @@
+[Unit]
+Description=Hoeen's boot menu: reFind-Hoeen's look, the other systems on the computer
+Documentation=file:///usr/libexec/hoeen-grub-theme
+After=local-fs.target ostree-remount.service
+ConditionPathExists=/boot/grub2/grub.cfg
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hoeen-grub-theme
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Name[de]=Notizen
+Comment=Write down what you don't want to forget
+Comment[de]=Aufschreiben, was du nicht vergessen willst
+Exec=hoeen-notes %U
+Icon=accessories-notes
+Categories=Utility;TextTools;
+Keywords=note;notes;memo;checklist;
+StartupNotify=true
+Actions=new;
+
+[Desktop Action new]
+Name=New Note
+Name[de]=Neue Notiz
+Exec=hoeen-notes --new

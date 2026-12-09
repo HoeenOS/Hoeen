@@ -1,0 +1,58 @@
+.vitals-panel-item{spacing: 0;}
+.vitals-panel-menu{spacing: 11px; padding: 3px; }
+.vitals-panel-icon-temperature { margin: 0 1px 0 0; padding: 0; }
+.vitals-panel-icon-voltage { margin: 0 0 0 0; padding: 0; }
+.vitals-panel-icon-fan { margin: 0 4px 0 0; padding: 0; }
+.vitals-panel-icon-memory { margin: 0 2px 0 0; padding: 0; }
+.vitals-panel-icon-processor { margin: 0 3px 0 0; padding: 0; }
+.vitals-panel-icon-system { margin: 0 3px 0 0; padding: 0; }
+.vitals-panel-icon-network { margin: 0 3px 0 0; padding: 0; }
+.vitals-panel-icon-storage { margin: 0 2px 0 0; padding: 0; }
+.vitals-panel-icon-battery { margin: 0 4px 0 0; padding: 0; }
+
+/* The dropdown reuses the shell's quick settings classes (quick-settings, quick-toggle-has-menu,
+   quick-slider, quick-settings-system-item, quick-toggle-menu) so MacTahoe styles it like its own
+   quick settings. Rules below only cover parts the theme has no counterpart for. */
+/* a bit wider than the shell's quick settings so titles like "Temperature" are not cut */
+.vitals-quick-settings .quick-settings-grid { min-width: 420px; }
+
+.vitals-action-row > StBoxLayout { spacing: 8px; }
+.vitals-action-row-title { color: white; font-weight: 700; font-size: 1.182em; padding: 8px 18px; border-radius: 9999px;
+  background-color: rgba(28, 28, 30, 0.72); box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35); }
+.vitals-button-action > StIcon { -st-icon-style: symbolic; }
+
+.vitals-meter > StBoxLayout { spacing: 8px; }
+.vitals-meter-icon { color: white; }
+.vitals-meter-value { color: white; font-weight: 700; font-feature-settings: "tnum"; min-width: 3.6em; text-align: right; padding-right: 4px; }
+
+.vitals-tile-value { font-feature-settings: "tnum"; }
+
+.vitals-menu-value { font-feature-settings: "tnum"; padding-left: 12px; }
+
+/* fans that are not connected (0 RPM), below their "Not Connected" heading */
+.vitals-menu-item-idle .vitals-menu-label,
+.vitals-menu-item-idle .vitals-menu-value { color: rgba(255, 255, 255, 0.5); }
+
+/* gaming overlay: a small glass card in the game's top left corner, like the islands of Glass Panel Hoeen; each
+   group in its color of Widgets Hoeen, values in Vitals' warning color past a threshold */
+.vitals-game-overlay {
+  color: white;
+  background-color: rgba(28, 28, 30, 0.72);
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  padding: 7px 12px 9px;
+  spacing: 3px;
+  font-feature-settings: "tnum";
+}
+
+.vitals-game-overlay-fps-row { spacing: 4px; }
+.vitals-game-overlay-fps { font-size: 22px; font-weight: 800; }
+.vitals-game-overlay-unit,
+.vitals-game-overlay-frametime { font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.6); padding-bottom: 4px; }
+.vitals-game-overlay-frametime { padding-left: 14px; }
+
+.vitals-game-overlay-name { font-size: 10px; font-weight: 800; padding-top: 1px; }
+.vitals-game-overlay-value { font-size: 12px; font-weight: 700; }
+.vitals-game-overlay-gpu { color: #bf5af2; }
+.vitals-game-overlay-processor { color: #0a84ff; }
+.vitals-game-overlay-memory { color: #30d158; }
